@@ -51,6 +51,10 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
     }
 
     const formule = await tx.formule.findFirst({ where: { actif: true }, orderBy: { ordre: 'asc' }, select: { id: true } });
+    if (!formule) {
+      console.error('Inscription impossible : formules non initialisées (aucune formule active). Lancer le seed.');
+      throw new Error('formules non initialisées');
+    }
     const dureeEssai = await lireDureeEssaiJours(tx);
 
     const user = await tx.utilisateur.create({
@@ -64,13 +68,13 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
         ville: boutique.ville,
         proprietaire_id: user.id,
         statut: 'essai',
-        formule_id: formule ? formule.id : null,
+        formule_id: formule.id,
         date_fin_essai: new Date(Date.now() + dureeEssai * JOUR_MS),
       },
       select: CHAMPS_BOUTIQUE,
     });
     return { user, boutique: nouvelleBoutique };
-  });
+  }, { maxWait: 5000, timeout: 10000 });
 }
 
 async function inscrire({ nom, email, telephone, mot_de_passe, boutique }) {

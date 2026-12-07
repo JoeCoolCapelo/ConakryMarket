@@ -34,12 +34,17 @@ function validerSlug(slug) {
 // (trop courts, réservés) et en tronquant la base pour rester sous 40 caractères.
 async function trouverSlugLibre(base, tx) {
   const racine = slugifier(base) || BASE_PAR_DEFAUT;
+  // 40 - 5 : un suffixe « -1000 » tronque au plus la base à 35 caractères.
+  const existants = await tx.boutique.findMany({
+    where: { slug: { startsWith: racine.slice(0, LONGUEUR_MAX - 5) } },
+    select: { slug: true },
+  });
+  const pris = new Set(existants.map((b) => b.slug));
   for (let n = 1; n <= TENTATIVES_MAX; n++) {
     const suffixe = n === 1 ? '' : `-${n}`;
     const candidat = `${sansTiretsExtremes(racine.slice(0, LONGUEUR_MAX - suffixe.length))}${suffixe}`;
     if (!validerSlug(candidat).ok) continue;
-    const existe = await tx.boutique.findUnique({ where: { slug: candidat }, select: { id: true } });
-    if (!existe) return candidat;
+    if (!pris.has(candidat)) return candidat;
   }
   throw new Error(`Aucun slug libre trouvé pour « ${racine} »`);
 }

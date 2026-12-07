@@ -1,4 +1,5 @@
-const env = process.env.NODE_ENV || 'development';
+// Sans NODE_ENV explicite on est en production (jamais de stack dans les réponses par défaut).
+const env = process.env.NODE_ENV || 'production';
 
 function requis(nom) {
   const valeur = process.env[nom];

@@ -38,6 +38,11 @@ describe('resolveBoutiqueFromSlug', () => {
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('BOUTIQUE_INTROUVABLE');
   });
+  test.each(['%00', 'a%00b', 'AB', 'a', 'x'.repeat(41), '-abc', 'a--b'])('slug invalide %s → 404 (pas de 500)', async (slug) => {
+    const res = await request(app).get(`/t/vitrine/${slug}`);
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('BOUTIQUE_INTROUVABLE');
+  });
   test('slug existant → 200', async () => {
     const b = await creerBoutique();
     const res = await request(app).get(`/t/vitrine/${b.slug}`);

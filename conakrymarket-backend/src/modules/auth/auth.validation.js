@@ -24,7 +24,7 @@ const inscription = z
 
 const connexion = z
   .object({
-    email: z.string().trim().toLowerCase().min(1).max(254),
+    email: z.string().trim().toLowerCase().email('Email invalide').max(254),
     mot_de_passe: z.string().min(1).max(200),
   })
   .strict();

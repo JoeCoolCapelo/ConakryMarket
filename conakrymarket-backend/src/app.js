@@ -16,7 +16,10 @@ function createApp({ extraRoutes } = {}) {
   );
 
   app.use(helmet());
-  app.use(cors({ origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)) }));
+  app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
+  exposedHeaders: ['X-Abonnement-Alerte'],
+}));
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', healthRoutes);

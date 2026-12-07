@@ -21,7 +21,10 @@ test('validerSlug', () => {
 
 // Faux client de transaction : seuls les slugs de `pris` existent.
 const fauxTx = (pris) => ({
-  boutique: { findUnique: async ({ where }) => (pris.includes(where.slug) ? { id: 'x' } : null) },
+  boutique: {
+    findMany: async ({ where }) =>
+      pris.filter((slug) => slug.startsWith(where.slug.startsWith)).map((slug) => ({ slug })),
+  },
 });
 
 test('trouverSlugLibre essaie base, puis base-2, base-3…', async () => {
@@ -39,4 +42,12 @@ test('trouverSlugLibre garde un suffixe dans la limite de 40 caractères', async
   const base = 'a'.repeat(40);
   const s = await trouverSlugLibre(base, fauxTx([base]));
   expect(s).toBe(`${'a'.repeat(38)}-2`);
+});
+
+test('trouverSlugLibre fait une seule requête, même avec de nombreux slugs pris', async () => {
+  const pris = ['chez-fanta', ...Array.from({ length: 200 }, (_, i) => `chez-fanta-${i + 2}`)];
+  const tx = fauxTx(pris);
+  const findMany = jest.spyOn(tx.boutique, 'findMany');
+  expect(await trouverSlugLibre('chez-fanta', tx)).toBe('chez-fanta-202');
+  expect(findMany).toHaveBeenCalledTimes(1);
 });

@@ -1,12 +1,17 @@
 // Résolution de la boutique courante : par slug (vitrine publique) ou par propriétaire (back-office).
 const { prismaAdmin } = require('../core/db/admin');
 const { AppError } = require('../core/errors');
+const { validerSlug } = require('../modules/boutiques/slug');
 
 const introuvable = () => new AppError('Boutique introuvable.', 404, 'BOUTIQUE_INTROUVABLE');
 
 async function resolveBoutiqueFromSlug(req, res, next) {
   try {
-    const boutique = await prismaAdmin.boutique.findUnique({ where: { slug: String(req.params.slug) } });
+    const slug = String(req.params.slug);
+    // Slug mal formé (octet NUL, trop long…) : 404 sans interroger la base.
+    // SLUG_RESERVE reste « valide » en forme : aucun slug réservé n'existe en base, la requête rendra null.
+    if (validerSlug(slug).code === 'SLUG_INVALIDE') return next(introuvable());
+    const boutique = await prismaAdmin.boutique.findUnique({ where: { slug } });
     if (!boutique) return next(introuvable());
     req.boutique = boutique;
     return next();

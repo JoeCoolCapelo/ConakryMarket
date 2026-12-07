@@ -29,6 +29,10 @@ test('CORS : origine autorisée reflétée, autre refusée', async () => {
   const ko = await request(app).get('/api/health').set('Origin', 'http://evil.com');
   expect(ko.headers['access-control-allow-origin']).toBeUndefined();
 });
+test('CORS : X-Abonnement-Alerte exposé aux origines autorisées', async () => {
+  const r = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
+  expect(r.headers['access-control-expose-headers']).toMatch(/X-Abonnement-Alerte/i);
+});
 test('corps JSON > 100 ko → 413', async () => {
   const r = await request(app).post('/api/health').set('Content-Type', 'application/json').send(JSON.stringify({ x: 'a'.repeat(110000) }));
   expect(r.status).toBe(413);
