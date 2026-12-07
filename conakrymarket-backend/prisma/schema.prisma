@@ -215,6 +215,7 @@ model Categorie {
   produits Produit[]
 
   @@unique([boutique_id, slug])
+  @@unique([boutique_id, id]) // cible des FK composites intra-boutique
   @@map("categories")
 }
 
@@ -237,11 +238,12 @@ model Produit {
   modifie_le       DateTime @updatedAt @db.Timestamptz(6)
 
   boutique  Boutique          @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  categorie Categorie?        @relation(fields: [categorie_id], references: [id], onDelete: SetNull)
+  categorie Categorie?        @relation(fields: [boutique_id, categorie_id], references: [boutique_id, id], onDelete: NoAction)
   articles  CommandeArticle[]
   avis      Avis[]
 
   @@unique([boutique_id, slug])
+  @@unique([boutique_id, id]) // cible des FK composites intra-boutique
   @@index([boutique_id, categorie_id])
   @@index([boutique_id, actif])
   @@map("produits")
@@ -261,6 +263,7 @@ model ClientBoutique {
   commandes Commande[]
 
   @@unique([boutique_id, telephone])
+  @@unique([boutique_id, id]) // cible des FK composites intra-boutique
   @@map("clients_boutique")
 }
 
@@ -284,12 +287,13 @@ model Commande {
   modifie_le       DateTime       @updatedAt @db.Timestamptz(6)
 
   boutique   Boutique             @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  client     ClientBoutique?      @relation(fields: [client_id], references: [id], onDelete: SetNull)
+  client     ClientBoutique?      @relation(fields: [boutique_id, client_id], references: [boutique_id, id], onDelete: NoAction)
   articles   CommandeArticle[]
   historique CommandeHistorique[]
   avis       Avis[]
 
   @@unique([boutique_id, numero])
+  @@unique([boutique_id, id]) // cible des FK composites intra-boutique
   @@index([boutique_id, statut])
   @@index([boutique_id, client_id])
   @@index([boutique_id, cree_le])
@@ -307,8 +311,8 @@ model CommandeArticle {
   sous_total    BigInt
 
   boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
-  produit  Produit? @relation(fields: [produit_id], references: [id], onDelete: SetNull)
+  commande Commande @relation(fields: [boutique_id, commande_id], references: [boutique_id, id], onDelete: Cascade)
+  produit  Produit? @relation(fields: [boutique_id, produit_id], references: [boutique_id, id], onDelete: NoAction)
 
   @@index([boutique_id, commande_id])
   @@index([boutique_id, produit_id])
@@ -324,7 +328,7 @@ model CommandeHistorique {
   par         String // id utilisateur ou 'client'
 
   boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
+  commande Commande @relation(fields: [boutique_id, commande_id], references: [boutique_id, id], onDelete: Cascade)
 
   @@index([boutique_id, commande_id])
   @@map("commande_historique")
@@ -341,8 +345,8 @@ model Avis {
   masque      Boolean @default(false)
 
   boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  produit  Produit  @relation(fields: [produit_id], references: [id], onDelete: Cascade)
-  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
+  produit  Produit  @relation(fields: [boutique_id, produit_id], references: [boutique_id, id], onDelete: Cascade)
+  commande Commande @relation(fields: [boutique_id, commande_id], references: [boutique_id, id], onDelete: Cascade)
 
   @@unique([commande_id, produit_id])
   @@index([boutique_id, produit_id])

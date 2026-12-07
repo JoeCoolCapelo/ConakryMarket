@@ -1,0 +1,2 @@
+# Les migrations Prisma sont vérifiées par somme de contrôle : fins de ligne LF partout.
+*.sql text eol=lf

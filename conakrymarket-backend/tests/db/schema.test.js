@@ -8,7 +8,9 @@ afterAll(async () => {
 });
 
 test('RLS activée sur toutes les tables tenant', async () => {
-  const rows = await prismaAdmin.$queryRaw`SELECT relname FROM pg_class WHERE relrowsecurity AND relkind='r'`;
+  const rows = await prismaAdmin.$queryRaw`
+    SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relrowsecurity AND c.relkind = 'r' AND n.nspname = 'public'`;
   expect(rows.map(r => r.relname).sort()).toEqual(['avis','boutiques','categories','clients_boutique',
     'commande_articles','commande_historique','commandes','moyens_paiement','produits']);
 });
@@ -16,4 +18,64 @@ test('RLS activée sur toutes les tables tenant', async () => {
 test('le rôle app_user ne contourne pas la RLS', async () => {
   const [r] = await prismaAdmin.$queryRaw`SELECT rolbypassrls FROM pg_roles WHERE rolname='app_user'`;
   expect(r.rolbypassrls).toBe(false);
+});
+
+test("app_user ne peut modifier que les colonnes de réglages d'une boutique", async () => {
+  const droit = async (colonne) => {
+    const [r] = await prismaAdmin.$queryRaw`
+      SELECT has_column_privilege('app_user', 'boutiques', ${colonne}, 'UPDATE') AS ok`;
+    return r.ok;
+  };
+  for (const col of ['nom', 'logo_url', 'couleur_principale', 'prochain_numero_commande', 'modifie_le']) {
+    expect([col, await droit(col)]).toEqual([col, true]);
+  }
+  for (const col of ['id', 'proprietaire_id', 'slug', 'statut', 'bloquee_par_admin', 'formule_id',
+    'date_fin_essai', 'date_fin_abonnement', 'cree_le']) {
+    expect([col, await droit(col)]).toEqual([col, false]);
+  }
+});
+
+describe('clés étrangères intra-boutique', () => {
+  let boutiqueA;
+  let boutiqueB;
+
+  beforeAll(async () => {
+    const proprio = await prismaAdmin.utilisateur.create({
+      data: { nom: 'FK', email: `fk-${Date.now()}@test.local`, mot_de_passe_hash: 'x' },
+    });
+    const suffixe = Date.now();
+    boutiqueA = await prismaAdmin.boutique.create({
+      data: { slug: `fk-a-${suffixe}`, nom: 'A', proprietaire_id: proprio.id },
+    });
+    boutiqueB = await prismaAdmin.boutique.create({
+      data: { slug: `fk-b-${suffixe}`, nom: 'B', proprietaire_id: proprio.id },
+    });
+  });
+
+  afterAll(async () => {
+    const ids = [boutiqueA?.id, boutiqueB?.id].filter(Boolean);
+    const proprioIds = [boutiqueA?.proprietaire_id].filter(Boolean);
+    await prismaAdmin.boutique.deleteMany({ where: { id: { in: ids } } });
+    await prismaAdmin.utilisateur.deleteMany({ where: { id: { in: proprioIds } } });
+  });
+
+  test("un produit de la boutique A ne peut pas référencer une catégorie de la boutique B", async () => {
+    const categorieB = await prismaAdmin.categorie.create({
+      data: { boutique_id: boutiqueB.id, nom: 'Cat B', slug: 'cat-b' },
+    });
+    await expect(prismaAdmin.$executeRaw`
+      INSERT INTO produits (id, boutique_id, categorie_id, nom, slug, prix, modifie_le)
+      VALUES (gen_random_uuid(), ${boutiqueA.id}::uuid, ${categorieB.id}::uuid, 'P', 'p', 1000, now())`)
+      .rejects.toThrow(/foreign key/i);
+  });
+
+  test('une catégorie de la même boutique est acceptée', async () => {
+    const categorieA = await prismaAdmin.categorie.create({
+      data: { boutique_id: boutiqueA.id, nom: 'Cat A', slug: 'cat-a' },
+    });
+    const produit = await prismaAdmin.produit.create({
+      data: { boutique_id: boutiqueA.id, categorie_id: categorieA.id, nom: 'P', slug: 'p-ok', prix: 1000n },
+    });
+    expect(produit.categorie_id).toBe(categorieA.id);
+  });
 });
