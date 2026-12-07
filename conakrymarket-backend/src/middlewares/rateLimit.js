@@ -12,7 +12,11 @@ function creerLimiteur(windowMs, limit) {
   });
 }
 
-const limiteurConnexion = creerLimiteur(config.rateLimit.loginWindowMs, config.rateLimit.loginMax);
-const limiteurInscription = creerLimiteur(config.rateLimit.registerWindowMs, config.rateLimit.registerMax);
+// Fabriques : chaque app (createApp) instancie ses propres compteurs en mémoire.
+const creerLimiteurConnexion = () => creerLimiteur(config.rateLimit.loginWindowMs, config.rateLimit.loginMax);
+const creerLimiteurInscription = () => creerLimiteur(config.rateLimit.registerWindowMs, config.rateLimit.registerMax);
 
-module.exports = { limiteurConnexion, limiteurInscription };
+const limiteurConnexion = creerLimiteurConnexion();
+const limiteurInscription = creerLimiteurInscription();
+
+module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription };

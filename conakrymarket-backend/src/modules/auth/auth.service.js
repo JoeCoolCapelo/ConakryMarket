@@ -1,0 +1,134 @@
+// Service auth : inscription marchand + boutique, connexion, profil.
+// Accès plateforme via prismaAdmin (zone autorisée : src/modules/auth/**).
+const { prismaAdmin } = require('../../core/db/admin');
+const { AppError } = require('../../core/errors');
+const { signerJeton } = require('../../core/jwt');
+const { hacherMotDePasse, verifierMotDePasse } = require('../../core/password');
+const { slugifier, validerSlug, trouverSlugLibre } = require('../boutiques/slug');
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const DUREE_ESSAI_PAR_DEFAUT = 14;
+const TENTATIVES_SLUG_DERIVE = 3;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true };
+const CHAMPS_BOUTIQUE = { id: true, slug: true, nom: true, statut: true, date_fin_essai: true };
+
+const MESSAGES = {
+  SLUG_INVALIDE: 'Adresse de boutique invalide : 3 à 40 caractères, lettres minuscules, chiffres et tirets.',
+  SLUG_RESERVE: 'Cette adresse de boutique est réservée.',
+};
+
+const erreurEmailUtilise = () => new AppError('Cet email est déjà utilisé.', 409, 'EMAIL_UTILISE');
+const erreurSlugIndisponible = () => new AppError('Cette adresse de boutique est déjà prise.', 409, 'SLUG_INDISPONIBLE');
+const erreurIdentifiants = () => new AppError('Email ou mot de passe incorrect.', 401, 'IDENTIFIANTS_INVALIDES');
+
+// Champ en conflit d'une violation d'unicité Prisma (P2002), ou null.
+function champEnConflit(err) {
+  if (!err || err.code !== 'P2002') return null;
+  const cible = err.meta && err.meta.target;
+  const texte = Array.isArray(cible) ? cible.join(',') : String(cible || '');
+  if (texte.includes('email')) return 'email';
+  if (texte.includes('slug')) return 'slug';
+  return null;
+}
+
+async function lireDureeEssaiJours(tx) {
+  const reglage = await tx.reglagePlateforme.findUnique({ where: { cle: 'duree_essai_jours' } });
+  const jours = Number(reglage && reglage.valeur);
+  return Number.isFinite(jours) && jours > 0 ? jours : DUREE_ESSAI_PAR_DEFAUT;
+}
+
+function creerCompte({ nom, email, telephone, hash, boutique }) {
+  return prismaAdmin.$transaction(async (tx) => {
+    if (await tx.utilisateur.findUnique({ where: { email }, select: { id: true } })) throw erreurEmailUtilise();
+
+    let slug = boutique.slug;
+    if (slug !== undefined) {
+      if (await tx.boutique.findUnique({ where: { slug }, select: { id: true } })) throw erreurSlugIndisponible();
+    } else {
+      slug = await trouverSlugLibre(slugifier(boutique.nom), tx);
+    }
+
+    const formule = await tx.formule.findFirst({ where: { actif: true }, orderBy: { ordre: 'asc' }, select: { id: true } });
+    const dureeEssai = await lireDureeEssaiJours(tx);
+
+    const user = await tx.utilisateur.create({
+      data: { nom, email, telephone, mot_de_passe_hash: hash, role: 'marchand' },
+      select: CHAMPS_USER,
+    });
+    const nouvelleBoutique = await tx.boutique.create({
+      data: {
+        slug,
+        nom: boutique.nom,
+        ville: boutique.ville,
+        proprietaire_id: user.id,
+        statut: 'essai',
+        formule_id: formule ? formule.id : null,
+        date_fin_essai: new Date(Date.now() + dureeEssai * JOUR_MS),
+      },
+      select: CHAMPS_BOUTIQUE,
+    });
+    return { user, boutique: nouvelleBoutique };
+  });
+}
+
+async function inscrire({ nom, email, telephone, mot_de_passe, boutique }) {
+  if (boutique.slug !== undefined) {
+    const v = validerSlug(boutique.slug);
+    if (!v.ok) throw new AppError(MESSAGES[v.code], 400, v.code);
+  }
+  const hash = await hacherMotDePasse(mot_de_passe);
+
+  for (let tentative = 1; ; tentative++) {
+    try {
+      const { user, boutique: b } = await creerCompte({ nom, email, telephone, hash, boutique });
+      return { token: signerJeton({ sub: user.id, role: user.role }), user, boutique: b };
+    } catch (err) {
+      const champ = champEnConflit(err);
+      if (champ === 'email') throw erreurEmailUtilise();
+      if (champ === 'slug') {
+        // Slug dérivé pris entre-temps par une inscription concurrente : on recalcule.
+        if (boutique.slug === undefined && tentative < TENTATIVES_SLUG_DERIVE) continue;
+        throw erreurSlugIndisponible();
+      }
+      throw err;
+    }
+  }
+}
+
+function boutiqueDe(utilisateurId) {
+  return prismaAdmin.boutique.findFirst({
+    where: { proprietaire_id: utilisateurId },
+    orderBy: { cree_le: 'asc' },
+    select: CHAMPS_BOUTIQUE,
+  });
+}
+
+// Hash factice : un email inconnu coûte autant qu'un mauvais mot de passe.
+let hashFactice;
+const obtenirHashFactice = () => (hashFactice ??= hacherMotDePasse('mot-de-passe-factice'));
+
+async function connecter({ email, mot_de_passe }) {
+  const trouve = await prismaAdmin.utilisateur.findUnique({
+    where: { email },
+    select: { ...CHAMPS_USER, mot_de_passe_hash: true },
+  });
+  const valide = await verifierMotDePasse(mot_de_passe, trouve ? trouve.mot_de_passe_hash : await obtenirHashFactice());
+  if (!trouve || !valide) throw erreurIdentifiants();
+
+  const { mot_de_passe_hash, ...user } = trouve; // eslint-disable-line no-unused-vars
+  return { token: signerJeton({ sub: user.id, role: user.role }), user, boutique: await boutiqueDe(user.id) };
+}
+
+async function profil(user) {
+  return { user, boutique: await boutiqueDe(user.id) };
+}
+
+// Utilisé par le middleware protect : null si l'id est invalide ou l'utilisateur supprimé.
+async function trouverUtilisateurActif(id) {
+  if (typeof id !== 'string' || !UUID_REGEX.test(id)) return null;
+  return prismaAdmin.utilisateur.findUnique({ where: { id }, select: CHAMPS_USER });
+}
+
+module.exports = { inscrire, connecter, profil, trouverUtilisateurActif };

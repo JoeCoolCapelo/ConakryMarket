@@ -5,6 +5,7 @@ const config = require('./core/config');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { AppError } = require('./core/errors');
 const healthRoutes = require('./modules/public/health.routes');
+const { creerRoutesAuth } = require('./modules/auth/auth.routes');
 
 // extraRoutes : option réservée aux tests, reçoit un express.Router() monté sur / avant le 404.
 function createApp({ extraRoutes } = {}) {
@@ -19,6 +20,7 @@ function createApp({ extraRoutes } = {}) {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', healthRoutes);
+  app.use('/api/auth', creerRoutesAuth()); // limiteurs instanciés par app
 
   if (extraRoutes) {
     const router = express.Router();

@@ -1,0 +1,32 @@
+// Schémas zod du module auth (.strict() : champs inconnus refusés).
+const { z } = require('zod');
+
+// Email normalisé (trim + minuscules) avant validation, stockage et recherche.
+const email = z.string().trim().toLowerCase().email('Email invalide').max(254);
+
+const inscription = z
+  .object({
+    nom: z.string().trim().min(2).max(100),
+    email,
+    telephone: z.string().trim().regex(/^\+?[0-9 ()-]{6,30}$/, 'Téléphone invalide'),
+    // bcrypt ne considère que les 72 premiers octets.
+    mot_de_passe: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères').max(72),
+    boutique: z
+      .object({
+        nom: z.string().trim().min(1).max(100),
+        // Règles métier (format, mots réservés) vérifiées par validerSlug → SLUG_INVALIDE / SLUG_RESERVE.
+        slug: z.string().trim().max(100).optional(),
+        ville: z.string().trim().max(100).optional(),
+      })
+      .strict(),
+  })
+  .strict();
+
+const connexion = z
+  .object({
+    email: z.string().trim().toLowerCase().min(1).max(254),
+    mot_de_passe: z.string().min(1).max(200),
+  })
+  .strict();
+
+module.exports = { inscription, connexion };
