@@ -8,7 +8,7 @@ const SRC = path.join(RACINE, 'src');
 
 // Chemins relatifs à la racine du backend, séparateurs « / ».
 const ADMIN_AUTORISES = [
-  /^src\/modules\/(admin|auth|public)\//,
+  /^src\/modules\/(admin|auth|public|reglages)\//,
   /^src\/jobs\//,
   /^src\/middlewares\/(resolveBoutique|gardeAbonnement)\.js$/,
   /^src\/core\/db\//,

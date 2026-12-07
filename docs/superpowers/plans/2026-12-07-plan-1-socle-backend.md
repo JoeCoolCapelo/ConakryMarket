@@ -30,7 +30,7 @@ Les plans 2 à 8 seront écrits à la fin du plan précédent, à partir du code
 - Noms : modèles Prisma en PascalCase français (`Boutique`, `Produit`…), champs et tables en snake_case français (`@@map("boutiques")`), tels que listés au §7.2 de la spec.
 - Format d'erreur JSON unique : `{ "status": "fail"|"error", "code": "<CODE>", "message": "<texte FR>" }`.
 - Aucun contrôleur n'accepte `boutique_id` depuis le corps ou la query d'une requête.
-- `prismaAdmin` n'est importable que depuis : `src/modules/{admin,auth,public}/**`, `src/jobs/**`, `src/middlewares/{resolveBoutique,gardeAbonnement}.js`, `src/core/db/**`, `prisma/seed.js`, `scripts/**`, `tests/**`.
+- `prismaAdmin` n'est importable que depuis : `src/modules/{admin,auth,public,reglages}/**`, `src/jobs/**`, `src/middlewares/{resolveBoutique,gardeAbonnement}.js`, `src/core/db/**`, `prisma/seed.js`, `scripts/**`, `tests/**`.
 - Slug boutique : regex `^[a-z0-9]+(?:-[a-z0-9]+)*$`, longueur 3–40, mots réservés : `admin, api, app, aide, assets, b, connexion, conakrymarket, dashboard, inscription, static, support, www`.
 - Statuts boutique : `essai | active | alerte | suspendue` + drapeau `bloquee_par_admin`. Seuil d'alerte par défaut 7 jours, essai par défaut 14 jours (réglages plateforme `seuil_alerte_jours`, `duree_essai_jours`).
 - Toutes les commandes `npm` de ce plan s'exécutent dans `conakrymarket-backend/`.
