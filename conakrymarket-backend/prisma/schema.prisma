@@ -1,0 +1,350 @@
+// Schéma PostgreSQL de la plateforme multi-boutiques (spec §7.2).
+// Les politiques RLS, le rôle app_user et les contraintes CHECK sont écrits en SQL
+// dans la migration `rls` (prisma/migrations/*_rls/migration.sql).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  marchand
+  admin
+}
+
+enum StatutBoutique {
+  essai
+  active
+  alerte
+  suspendue
+}
+
+enum TypePaiement {
+  especes_livraison
+  orange_money
+  mtn_momo
+}
+
+enum DureeAbonnement {
+  mensuel
+  annuel
+}
+
+enum StatutAbonnement {
+  en_attente
+  valide
+  refuse
+}
+
+enum StatutCommande {
+  nouvelle
+  confirmee
+  payee
+  livree
+  annulee
+}
+
+enum StatutNotification {
+  en_attente
+  envoye
+  echec
+}
+
+// ---------------------------------------------------------------------------
+// Plateforme (hors RLS)
+// ---------------------------------------------------------------------------
+
+model Utilisateur {
+  id                 String    @id @default(uuid()) @db.Uuid
+  nom                String
+  email              String    @unique // stocké en minuscules par le code
+  telephone          String?
+  mot_de_passe_hash  String
+  role               Role      @default(marchand)
+  photo_url          String?
+  reset_token_hash   String?
+  reset_token_expire DateTime? @db.Timestamptz(6)
+  cree_le            DateTime  @default(now()) @db.Timestamptz(6)
+  modifie_le         DateTime  @updatedAt @db.Timestamptz(6)
+
+  boutiques           Boutique[]
+  abonnements_valides Abonnement[]
+
+  @@map("utilisateurs")
+}
+
+model Formule {
+  id              String  @id @default(uuid()) @db.Uuid
+  nom             String  @unique
+  prix_mensuel    BigInt
+  prix_annuel     BigInt
+  max_produits    Int? // null = illimité
+  retirer_mention Boolean @default(false)
+  domaine_perso   Boolean @default(false)
+  actif           Boolean @default(true)
+  ordre           Int     @default(0)
+
+  boutiques   Boutique[]
+  abonnements Abonnement[]
+
+  @@map("formules")
+}
+
+model ReglagePlateforme {
+  cle    String @id
+  valeur Json
+
+  @@map("reglages_plateforme")
+}
+
+model Notification {
+  id           String             @id @default(uuid()) @db.Uuid
+  type         String
+  destinataire String
+  sujet        String
+  contenu      String
+  statut       StatutNotification @default(en_attente)
+  tentatives   Int                @default(0)
+  erreur       String?
+  cree_le      DateTime           @default(now()) @db.Timestamptz(6)
+  modifie_le   DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@index([statut])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Boutique (RLS : sa propre ligne)
+// ---------------------------------------------------------------------------
+
+model Boutique {
+  id                       String         @id @default(uuid()) @db.Uuid
+  slug                     String         @unique
+  nom                      String
+  proprietaire_id          String         @db.Uuid
+  logo_url                 String?
+  banniere_url             String?
+  couleur_principale       String         @default("#F97316")
+  description              String?
+  telephone                String?
+  whatsapp                 String?
+  adresse                  String?
+  ville                    String?
+  statut                   StatutBoutique @default(essai)
+  bloquee_par_admin        Boolean        @default(false)
+  formule_id               String?        @db.Uuid
+  date_fin_essai           DateTime?      @db.Timestamptz(6)
+  date_fin_abonnement      DateTime?      @db.Timestamptz(6)
+  prochain_numero_commande Int            @default(1)
+  cree_le                  DateTime       @default(now()) @db.Timestamptz(6)
+  modifie_le               DateTime       @updatedAt @db.Timestamptz(6)
+
+  proprietaire Utilisateur @relation(fields: [proprietaire_id], references: [id])
+  formule      Formule?    @relation(fields: [formule_id], references: [id])
+
+  moyens_paiement     MoyenPaiement[]
+  abonnements         Abonnement[]
+  categories          Categorie[]
+  produits            Produit[]
+  clients             ClientBoutique[]
+  commandes           Commande[]
+  commande_articles   CommandeArticle[]
+  commande_historique CommandeHistorique[]
+  avis                Avis[]
+
+  @@index([proprietaire_id])
+  @@map("boutiques")
+}
+
+model Abonnement {
+  id            String           @id @default(uuid()) @db.Uuid
+  boutique_id   String           @db.Uuid
+  formule_id    String           @db.Uuid
+  duree         DureeAbonnement
+  montant       BigInt
+  statut        StatutAbonnement @default(en_attente)
+  mode_paiement String
+  reference     String?
+  date_debut    DateTime?        @db.Timestamptz(6)
+  date_fin      DateTime?        @db.Timestamptz(6)
+  valide_par    String?          @db.Uuid
+  note          String?
+  cree_le       DateTime         @default(now()) @db.Timestamptz(6)
+  modifie_le    DateTime         @updatedAt @db.Timestamptz(6)
+
+  boutique   Boutique     @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  formule    Formule      @relation(fields: [formule_id], references: [id])
+  validateur Utilisateur? @relation(fields: [valide_par], references: [id], onDelete: SetNull)
+
+  @@index([boutique_id, statut])
+  @@index([statut])
+  @@map("abonnements")
+}
+
+// ---------------------------------------------------------------------------
+// Tables tenant (RLS stricte sur boutique_id)
+// ---------------------------------------------------------------------------
+
+model MoyenPaiement {
+  id          String       @id @default(uuid()) @db.Uuid
+  boutique_id String       @db.Uuid
+  type        TypePaiement
+  numero      String?
+  actif       Boolean      @default(true)
+
+  boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+
+  @@index([boutique_id])
+  @@map("moyens_paiement")
+}
+
+model Categorie {
+  id          String  @id @default(uuid()) @db.Uuid
+  boutique_id String  @db.Uuid
+  nom         String
+  slug        String
+  ordre       Int     @default(0)
+  image_url   String?
+
+  boutique Boutique  @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  produits Produit[]
+
+  @@unique([boutique_id, slug])
+  @@map("categories")
+}
+
+model Produit {
+  id               String   @id @default(uuid()) @db.Uuid
+  boutique_id      String   @db.Uuid
+  categorie_id     String?  @db.Uuid
+  nom              String
+  slug             String
+  prix             BigInt
+  prix_barre       BigInt?
+  stock            Int      @default(0) // CHECK (stock >= 0) dans la migration rls
+  images           String[]
+  description      String?
+  caracteristiques Json     @default("[]") // [{ nom, valeur }]
+  actif            Boolean  @default(true)
+  mis_en_avant     Boolean  @default(false)
+  note_moyenne     Float    @default(0)
+  cree_le          DateTime @default(now()) @db.Timestamptz(6)
+  modifie_le       DateTime @updatedAt @db.Timestamptz(6)
+
+  boutique  Boutique          @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  categorie Categorie?        @relation(fields: [categorie_id], references: [id], onDelete: SetNull)
+  articles  CommandeArticle[]
+  avis      Avis[]
+
+  @@unique([boutique_id, slug])
+  @@index([boutique_id, categorie_id])
+  @@index([boutique_id, actif])
+  @@map("produits")
+}
+
+model ClientBoutique {
+  id           String  @id @default(uuid()) @db.Uuid
+  boutique_id  String  @db.Uuid
+  nom          String
+  telephone    String
+  email        String?
+  adresse      String?
+  nb_commandes Int     @default(0)
+  total_achats BigInt  @default(0)
+
+  boutique  Boutique   @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  commandes Commande[]
+
+  @@unique([boutique_id, telephone])
+  @@map("clients_boutique")
+}
+
+model Commande {
+  id               String         @id @default(uuid()) @db.Uuid
+  boutique_id      String         @db.Uuid
+  numero           Int
+  jeton_suivi      String         @unique
+  client_id        String?        @db.Uuid
+  // Snapshot du client au moment de la commande
+  client_nom       String
+  client_telephone String
+  client_email     String?
+  client_ville     String?
+  client_quartier  String?
+  client_details   String?
+  montant_total    BigInt
+  mode_paiement    TypePaiement
+  statut           StatutCommande @default(nouvelle)
+  cree_le          DateTime       @default(now()) @db.Timestamptz(6)
+  modifie_le       DateTime       @updatedAt @db.Timestamptz(6)
+
+  boutique   Boutique             @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  client     ClientBoutique?      @relation(fields: [client_id], references: [id], onDelete: SetNull)
+  articles   CommandeArticle[]
+  historique CommandeHistorique[]
+  avis       Avis[]
+
+  @@unique([boutique_id, numero])
+  @@index([boutique_id, statut])
+  @@index([boutique_id, client_id])
+  @@index([boutique_id, cree_le])
+  @@map("commandes")
+}
+
+model CommandeArticle {
+  id            String  @id @default(uuid()) @db.Uuid
+  boutique_id   String  @db.Uuid
+  commande_id   String  @db.Uuid
+  produit_id    String? @db.Uuid
+  nom           String
+  prix_unitaire BigInt
+  quantite      Int
+  sous_total    BigInt
+
+  boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
+  produit  Produit? @relation(fields: [produit_id], references: [id], onDelete: SetNull)
+
+  @@index([boutique_id, commande_id])
+  @@index([boutique_id, produit_id])
+  @@map("commande_articles")
+}
+
+model CommandeHistorique {
+  id          String         @id @default(uuid()) @db.Uuid
+  boutique_id String         @db.Uuid
+  commande_id String         @db.Uuid
+  statut      StatutCommande
+  date        DateTime       @default(now()) @db.Timestamptz(6)
+  par         String // id utilisateur ou 'client'
+
+  boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
+
+  @@index([boutique_id, commande_id])
+  @@map("commande_historique")
+}
+
+model Avis {
+  id          String  @id @default(uuid()) @db.Uuid
+  boutique_id String  @db.Uuid
+  produit_id  String  @db.Uuid
+  commande_id String  @db.Uuid
+  nom_client  String
+  note        Int // CHECK (note BETWEEN 1 AND 5) dans la migration rls
+  commentaire String?
+  masque      Boolean @default(false)
+
+  boutique Boutique @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  produit  Produit  @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+  commande Commande @relation(fields: [commande_id], references: [id], onDelete: Cascade)
+
+  @@unique([commande_id, produit_id])
+  @@index([boutique_id, produit_id])
+  @@map("avis")
+}
