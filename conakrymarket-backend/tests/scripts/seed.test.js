@@ -1,6 +1,8 @@
 const { resetDb, disconnect } = require('../helpers/db');
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { appliquerDefauts } = require('../../src/modules/reglages/defaults');
+const bcrypt = require('bcryptjs');
+const { executerSeed } = require('../../prisma/seed');
 const { creerOuPromouvoirAdmin } = require('../../scripts/lib/creerAdmin');
 
 beforeEach(async () => {
@@ -34,6 +36,39 @@ describe('creerOuPromouvoirAdmin', () => {
     expect(p.id).toBe(m.id);
     expect(p.role).toBe('admin');
     expect(await prismaAdmin.utilisateur.count()).toBe(2);
+  });
+
+  test('promouvoir un utilisateur existant conserve son mot de passe', async () => {
+    const hash = await bcrypt.hash('ancien-mdp-ok', 4);
+    await prismaAdmin.utilisateur.create({ data: { nom: 'M', email: 'p@test.local', mot_de_passe_hash: hash, role: 'marchand' } });
+    const r = await creerOuPromouvoirAdmin(prismaAdmin, { email: 'p@test.local', motDePasse: 'nouveau-mdp-ok' });
+    expect(r.action).toBe('promu');
+    const apres = await prismaAdmin.utilisateur.findUnique({ where: { email: 'p@test.local' } });
+    expect(apres.role).toBe('admin');
+    expect(apres.mot_de_passe_hash).toBe(hash);
+    expect(await bcrypt.compare('ancien-mdp-ok', apres.mot_de_passe_hash)).toBe(true);
+  });
+
+  test('relancer le seed ne change pas le hash d\'un admin existant', async () => {
+    const silence = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const env = { ADMIN_EMAIL: 's@test.local', ADMIN_PASSWORD: 'premier-mdp-ok' };
+    await executerSeed(prismaAdmin, env);
+    const avant = await prismaAdmin.utilisateur.findUnique({ where: { email: 's@test.local' } });
+    await executerSeed(prismaAdmin, { ...env, ADMIN_PASSWORD: 'second-mdp-ok' });
+    silence.mockRestore();
+    const apres = await prismaAdmin.utilisateur.findUnique({ where: { email: 's@test.local' } });
+    expect(apres.mot_de_passe_hash).toBe(avant.mot_de_passe_hash);
+    expect(await prismaAdmin.utilisateur.count({ where: { role: 'admin' } })).toBe(1);
+  });
+
+  test('reinitialiserMdp change explicitement le hash', async () => {
+    await creerOuPromouvoirAdmin(prismaAdmin, { email: 'r@test.local', motDePasse: 'premier-mdp-ok' });
+    const avant = await prismaAdmin.utilisateur.findUnique({ where: { email: 'r@test.local' } });
+    const r = await creerOuPromouvoirAdmin(prismaAdmin, { email: 'r@test.local', motDePasse: 'second-mdp-ok', reinitialiserMdp: true });
+    expect(r.action).toBe('mdp_reinitialise');
+    const apres = await prismaAdmin.utilisateur.findUnique({ where: { email: 'r@test.local' } });
+    expect(apres.mot_de_passe_hash).not.toBe(avant.mot_de_passe_hash);
+    expect(await bcrypt.compare('second-mdp-ok', apres.mot_de_passe_hash)).toBe(true);
   });
 
   test('refuse un mot de passe de moins de 8 caractères', async () => {
