@@ -1,0 +1,194 @@
+// Comportement de l'isolation par boutique (RLS + withBoutique), spec §7.1.
+const { prismaAdmin } = require('../../src/core/db/admin');
+const { withBoutique } = require('../../src/core/db/tenant');
+const { AppError } = require('../../src/core/errors');
+const { resetDb, disconnect } = require('../helpers/db');
+const { creerBoutique, creerProduit, creerMarchand } = require('../helpers/factories');
+
+beforeEach(resetDb);
+afterAll(disconnect);
+
+// Peuple une boutique avec une ligne dans chaque table tenant.
+async function peupler(boutique, suffixe) {
+  const bid = boutique.id;
+  const categorie = await prismaAdmin.categorie.create({
+    data: { boutique_id: bid, nom: `Cat ${suffixe}`, slug: `cat-${suffixe}` },
+  });
+  const produit = await creerProduit(bid, { nom: `P${suffixe}`, categorie_id: categorie.id });
+  await prismaAdmin.moyenPaiement.create({ data: { boutique_id: bid, type: 'orange_money', numero: '620000000' } });
+  const client = await prismaAdmin.clientBoutique.create({
+    data: { boutique_id: bid, nom: `Client ${suffixe}`, telephone: '620000001' },
+  });
+  const commande = await prismaAdmin.commande.create({
+    data: {
+      boutique_id: bid, numero: 1, jeton_suivi: `jeton-${suffixe}-${bid}`, client_id: client.id,
+      client_nom: client.nom, client_telephone: client.telephone, montant_total: 1000n,
+      mode_paiement: 'especes_livraison',
+    },
+  });
+  await prismaAdmin.commandeArticle.create({
+    data: {
+      boutique_id: bid, commande_id: commande.id, produit_id: produit.id, nom: produit.nom,
+      prix_unitaire: 1000n, quantite: 1, sous_total: 1000n,
+    },
+  });
+  await prismaAdmin.commandeHistorique.create({
+    data: { boutique_id: bid, commande_id: commande.id, statut: 'nouvelle', par: 'client' },
+  });
+  await prismaAdmin.avis.create({
+    data: { boutique_id: bid, produit_id: produit.id, commande_id: commande.id, nom_client: 'X', note: 5 },
+  });
+  return { categorie, produit, client, commande };
+}
+
+const MODELES_TENANT = ['moyenPaiement', 'categorie', 'produit', 'clientBoutique', 'commande',
+  'commandeArticle', 'commandeHistorique', 'avis'];
+
+describe('lecture', () => {
+  test('sans contexte, app_user ne voit aucun produit', async () => {
+    const b = await creerBoutique(); await creerProduit(b.id);
+    const rows = await prismaAdmin.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE app_user');
+      return tx.produit.findMany();
+    });
+    expect(rows).toHaveLength(0);
+  });
+
+  test('sans contexte, app_user ne voit aucune ligne dans aucune table tenant ni boutique', async () => {
+    const b = await creerBoutique(); await peupler(b, 'a');
+    const comptes = await prismaAdmin.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE app_user');
+      const res = {};
+      for (const m of [...MODELES_TENANT, 'boutique']) res[m] = await tx[m].count();
+      return res;
+    });
+    for (const m of [...MODELES_TENANT, 'boutique']) expect([m, comptes[m]]).toEqual([m, 0]);
+  });
+
+  test('withBoutique(A) ne voit que les produits de A', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await creerProduit(a.id, { nom: 'PA' }); await creerProduit(b.id, { nom: 'PB' });
+    const rows = await withBoutique(a.id, tx => tx.produit.findMany());
+    expect(rows.map(p => p.nom)).toEqual(['PA']);
+  });
+
+  test('withBoutique(A) ne voit que les lignes de A dans chaque table tenant', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await peupler(a, 'a'); await peupler(b, 'b');
+    const res = await withBoutique(a.id, async tx => {
+      const out = {};
+      for (const m of MODELES_TENANT) out[m] = await tx[m].findMany();
+      out.boutique = await tx.boutique.findMany();
+      return out;
+    });
+    for (const m of MODELES_TENANT) {
+      expect([m, res[m].length]).toEqual([m, 1]);
+      expect([m, res[m][0].boutique_id]).toEqual([m, a.id]);
+    }
+    expect(res.boutique.map(x => x.id)).toEqual([a.id]);
+  });
+
+  test('withBoutique avec un UUID inexistant ne renvoie rien', async () => {
+    const a = await creerBoutique(); await creerProduit(a.id);
+    expect(await withBoutique('00000000-0000-4000-8000-000000000000', tx => tx.produit.findMany())).toEqual([]);
+  });
+});
+
+describe('écriture', () => {
+  test('withBoutique(A) ne peut pas insérer un produit pour B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.produit.create({ data: { boutique_id: b.id, nom: 'X', slug: 'x', prix: 1n, stock: 1 } })))
+      .rejects.toThrow(/row-level security/);
+    expect(await prismaAdmin.produit.count()).toBe(0);
+  });
+
+  test('withBoutique(A) peut insérer un produit pour A', async () => {
+    const a = await creerBoutique();
+    const p = await withBoutique(a.id, tx => tx.produit.create({ data: { boutique_id: a.id, nom: 'X', slug: 'x', prix: 1n, stock: 1 } }));
+    expect(p.boutique_id).toBe(a.id);
+  });
+
+  test('withBoutique(A) ne peut pas modifier la boutique B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique({ nom: 'B' });
+    const res = await withBoutique(a.id, tx => tx.boutique.updateMany({ where: { id: b.id }, data: { nom: 'pirate' } }));
+    expect(res.count).toBe(0);
+    expect((await prismaAdmin.boutique.findUnique({ where: { id: b.id } })).nom).toBe('B');
+  });
+
+  test("withBoutique(A) : modifier un produit de B n'affecte aucune ligne", async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const pb = await creerProduit(b.id, { nom: 'PB' });
+    const res = await withBoutique(a.id, tx => tx.produit.updateMany({ where: { id: pb.id }, data: { nom: 'pirate' } }));
+    expect(res.count).toBe(0);
+    const del = await withBoutique(a.id, tx => tx.produit.deleteMany({ where: { id: pb.id } }));
+    expect(del.count).toBe(0);
+    expect((await prismaAdmin.produit.findUnique({ where: { id: pb.id } })).nom).toBe('PB');
+  });
+
+  test('withBoutique(A) ne peut pas déplacer un produit de A vers B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const pa = await creerProduit(a.id);
+    await expect(withBoutique(a.id, tx => tx.produit.update({ where: { id: pa.id }, data: { boutique_id: b.id } })))
+      .rejects.toThrow(/row-level security/);
+    expect((await prismaAdmin.produit.findUnique({ where: { id: pa.id } })).boutique_id).toBe(a.id);
+  });
+});
+
+describe('tables plateforme', () => {
+  test('app_user ne peut pas lire les utilisateurs', async () => {
+    const a = await creerBoutique(); await creerMarchand();
+    await expect(withBoutique(a.id, tx => tx.utilisateur.findMany())).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('validation et contexte', () => {
+  test('withBoutique refuse un identifiant non UUID', async () => {
+    const err = await withBoutique('abc', tx => tx.produit.findMany()).catch(e => e);
+    expect(err).toBeInstanceOf(AppError);
+    expect(err).toMatchObject({ statusCode: 400, code: 'BOUTIQUE_INVALIDE', status: 'fail', isOperational: true });
+  });
+
+  test.each([undefined, null, '', "00000000-0000-4000-8000-000000000000' OR 1=1 --"])(
+    'withBoutique refuse %p', async (id) => {
+      await expect(withBoutique(id, tx => tx.produit.findMany())).rejects.toMatchObject({ code: 'BOUTIQUE_INVALIDE' });
+    });
+
+  test('le contexte ne fuit pas après la transaction', async () => {
+    const a = await creerBoutique(); await creerProduit(a.id);
+    await withBoutique(a.id, tx => tx.produit.findMany());
+    const [r] = await prismaAdmin.$queryRaw`SELECT current_user AS u, current_setting('app.boutique_id', true) AS b`;
+    expect(r.u).not.toBe('app_user'); expect(r.b || '').toBe('');
+  });
+
+  test('le contexte ne fuit pas sur la connexion réutilisée du pool', async () => {
+    const a = await creerBoutique(); await creerProduit(a.id);
+    const pid = await withBoutique(a.id, async tx => {
+      const [r] = await tx.$queryRaw`SELECT pg_backend_pid() AS pid`;
+      return r.pid;
+    });
+    let memeConnexion = false;
+    for (let i = 0; i < 20; i++) {
+      const [r] = await prismaAdmin.$queryRaw`
+        SELECT pg_backend_pid() AS pid, current_user AS u, current_setting('app.boutique_id', true) AS b`;
+      if (r.pid === pid) memeConnexion = true;
+      expect(r.u).not.toBe('app_user');
+      expect(r.b || '').toBe('');
+      // Une transaction suivante en app_user sans contexte ne voit rien.
+      const n = await prismaAdmin.$transaction(async tx => {
+        await tx.$executeRawUnsafe('SET LOCAL ROLE app_user');
+        return tx.produit.count();
+      });
+      expect(n).toBe(0);
+    }
+    expect(memeConnexion).toBe(true);
+  });
+
+  test('une erreur dans fn annule la transaction', async () => {
+    const a = await creerBoutique();
+    await expect(withBoutique(a.id, async tx => {
+      await tx.produit.create({ data: { boutique_id: a.id, nom: 'X', slug: 'x', prix: 1n } });
+      throw new Error('boom');
+    })).rejects.toThrow('boom');
+    expect(await prismaAdmin.produit.count()).toBe(0);
+  });
+});

@@ -1,7 +1,4 @@
-// TODO Task 3 : remplacer par l'import de prismaAdmin depuis src/core/db/admin.
-const { PrismaClient } = require('@prisma/client');
-
-const prismaAdmin = new PrismaClient();
+const { prismaAdmin } = require('../../src/core/db/admin');
 
 afterAll(async () => {
   await prismaAdmin.$disconnect();
