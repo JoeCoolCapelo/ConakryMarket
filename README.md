@@ -13,29 +13,42 @@ Le projet est divisé en deux parties :
 ## 🚀 Démarrage Rapide
 
 ### Prérequis
-- Node.js (v18+)
-- MongoDB en cours d'exécution localement (port 27017 par défaut)
+- Node.js (v20+)
+- PostgreSQL (une base Supabase en production, ou n'importe quel PostgreSQL 16 en local)
+- Docker (uniquement pour la base de test)
 
 ### 1. Configuration du Backend
 
 ```bash
 cd conakrymarket-backend
-npm install --legacy-peer-deps
+npm install
+cp .env.example .env   # puis renseigner DATABASE_URL, DIRECT_URL, JWT_SECRET (32 caractères min.), CORS_ORIGINS
+npm run db:migrate     # applique les migrations (prisma migrate deploy)
 ```
 
-*Remarque : Assurez-vous que votre fichier `.env` est correctement configuré avec vos identifiants Cloudinary si vous souhaitez tester l'upload d'images.*
+Avec Supabase, `DATABASE_URL` pointe vers le pooler (port 6543, `?pgbouncer=true`) et `DIRECT_URL` vers la connexion directe (port 5432) utilisée par les migrations.
 
-#### Seed de la Base de Données
-Pour générer les données de test (clients, 200+ produits, 500+ commandes, 100+ avis) :
+#### Seed et compte administrateur
 ```bash
-npm run seed
+npm run db:seed        # formules Starter/Pro et réglages plateforme par défaut (idempotent)
+
+# Créer ou promouvoir un administrateur (le mot de passe n'est jamais passé en argument) :
+ADMIN_PASSWORD='<mot-de-passe-8-caracteres-min>' npm run admin:create -- --email admin@exemple.com --nom "Admin"
 ```
+Le seed crée aussi un admin si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont définis.
 
 #### Lancement du serveur backend
 ```bash
 npm run dev
 ```
 Le serveur démarrera sur `http://localhost:5000`.
+
+#### Tests (PostgreSQL de test via Docker)
+```bash
+npm run db:test:up     # postgres:16 sur localhost:54329
+npm test
+npm run db:test:down
+```
 
 ### 2. Configuration du Frontend
 
