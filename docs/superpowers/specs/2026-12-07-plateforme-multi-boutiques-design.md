@@ -191,7 +191,7 @@ Clés primaires UUID. Montants en GNF stockés en `BIGINT` (entiers, pas de déc
 
 **Stock atomique** : à la création d'une commande, dans la transaction : `UPDATE produits SET stock = stock - $q WHERE id = $id AND boutique_id = $b AND stock >= $q` ; si une ligne n'est pas mise à jour → rupture, rollback complet. Numéro de commande : `UPDATE boutiques SET prochain_numero_commande = prochain_numero_commande + 1 ... RETURNING` dans la même transaction.
 
-Index : tous les index composites commencent par `boutique_id`. Migrations gérées par **Prisma Migrate** ; les politiques RLS, rôles et `FORCE RLS` sont écrits en SQL dans les fichiers de migration.
+Index : tous les index composites commencent par `boutique_id`. Migrations gérées par **Prisma Migrate** ; les politiques RLS et le rôle `app_user` sont écrits en SQL dans les fichiers de migration.
 
 ### 7.3 API (préfixes)
 
