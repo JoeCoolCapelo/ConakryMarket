@@ -1,9 +1,7 @@
-// Temporaire : application vide, réécrite en Task 4.
 require('dotenv').config();
-const express = require('express');
+const config = require('./src/core/config');
+const { createApp } = require('./src/app');
 
-const app = express();
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+createApp().listen(config.port, () => {
+  console.log(`Serveur démarré sur le port ${config.port}`);
 });

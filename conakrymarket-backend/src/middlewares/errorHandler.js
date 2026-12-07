@@ -1,0 +1,27 @@
+const config = require('../core/config');
+const { AppError } = require('../core/errors');
+
+function reponse(res, statusCode, code, message, extra = {}) {
+  return res.status(statusCode).json({
+    status: statusCode >= 500 ? 'error' : 'fail',
+    code,
+    message,
+    ...extra,
+  });
+}
+
+// eslint-disable-next-line no-unused-vars
+function errorHandler(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  if (err instanceof AppError) return reponse(res, err.statusCode, err.code, err.message);
+  if (err && err.code === 'P2002') return reponse(res, 409, 'CONFLIT', 'Cette valeur existe déjà.');
+  if (err && err.code === 'P2025') return reponse(res, 404, 'INTROUVABLE', 'Ressource introuvable.');
+  if (err && err.type === 'entity.too.large') return reponse(res, 413, 'CORPS_TROP_GROS', 'Corps de la requête trop volumineux.');
+  if (err && err.type === 'entity.parse.failed') return reponse(res, 400, 'JSON_INVALIDE', 'JSON invalide.');
+
+  if (config.env !== 'test') console.error(err);
+  const extra = config.env === 'development' && err && err.stack ? { stack: err.stack } : {};
+  return reponse(res, 500, 'ERREUR_SERVEUR', 'Une erreur interne est survenue.', extra);
+}
+
+module.exports = { errorHandler };
