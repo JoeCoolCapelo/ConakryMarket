@@ -1,0 +1,33 @@
+const env = process.env.NODE_ENV || 'development';
+
+function requis(nom) {
+  const valeur = process.env[nom];
+  if (!valeur) throw new Error(`Variable d'environnement manquante : ${nom}`);
+  return valeur;
+}
+
+const databaseUrl = requis('DATABASE_URL');
+const jwtSecret = requis('JWT_SECRET');
+if (env !== 'test' && jwtSecret.length < 32) {
+  throw new Error("JWT_SECRET doit contenir au moins 32 caractères");
+}
+
+const config = Object.freeze({
+  env,
+  port: Number(process.env.PORT) || 5000,
+  databaseUrl,
+  jwtSecret,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  corsOrigins: (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+  rateLimit: Object.freeze({
+    loginMax: 10,
+    loginWindowMs: 15 * 60 * 1000,
+    registerMax: 5,
+    registerWindowMs: 60 * 60 * 1000,
+  }),
+});
+
+module.exports = config;
