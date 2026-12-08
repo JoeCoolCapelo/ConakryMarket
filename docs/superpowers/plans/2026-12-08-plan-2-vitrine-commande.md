@@ -313,3 +313,10 @@ git commit -m "feat(vitrine): suivi de commande par jeton et avis après livrais
 - Plan 3 (dashboard marchand) : changement de statut de commande (règles §6.4.5), annulation qui remet le stock (`UPDATE produits SET stock = stock + q`) et ajuste `clients_boutique.nb_commandes`/`total_achats`, masquage d'un avis (recalculer `note_moyenne`), réutiliser `formaterReference` et `produitsVisiblesWhere`.
 - Plan 6 (notifications) : brancher `commande.creee` à la fin de `creerCommande` (après validation de la transaction) et `commande.statut_change` au plan 3 ; `app_user` n'a aucun droit sur `notifications`.
 - Plan 7 (frontend) : montants JSON en nombres ; afficher `CMD-xxxx` via `reference` ; le panier est par boutique.
+
+### Ajouts après la relecture finale du plan 2
+
+- Plan 3 : l'annulation remet le stock en verrouillant les produits dans l'ordre des `produit_id` (jamais la ligne `boutiques` en premier) ; la suppression d'un produit met `commande_articles.produit_id` à null explicitement (clé NoAction, mapper P2003) ; masquer/démasquer un avis recalcule `note_moyenne` en verrouillant la ligne produit.
+- Plan 7 : n'afficher les instructions de paiement que si le statut est `nouvelle` ou `confirmee` ; masquer les champs facultatifs vides ; le 409 `STOCK_INSUFFISANT` ne liste que le premier produit en défaut. Les avis exposent le nom abrégé (« Mariama D. »).
+- Plan 8 : ajouter un limiteur de lecture tolérant sur `/api/vitrine` ; vérifier que `req.ip` est la vraie IP client derrière le proxy Render (les limiteurs sont indexés `ip|slug`, IPv6 regroupé par /64 via `ipSure`, à remplacer par `ipKeyGenerator` si express-rate-limit est mis à jour).
+- Limites retenues : 50 unités par ligne, 200 par commande ; 30 commandes et 30 avis par IP et par boutique toutes les 15 min (variables `RATE_LIMIT_*`).
