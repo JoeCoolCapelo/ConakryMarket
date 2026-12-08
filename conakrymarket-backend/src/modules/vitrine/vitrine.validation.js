@@ -54,4 +54,12 @@ const commandeBody = z
   })
   .strict();
 
-module.exports = { listeProduitsQuery, avisQuery, commandeBody };
+const avisBody = z
+  .object({
+    produit_id: z.string().uuid(),
+    note: z.number().int().min(1).max(5),
+    commentaire: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+module.exports = { listeProduitsQuery, avisQuery, commandeBody, avisBody };

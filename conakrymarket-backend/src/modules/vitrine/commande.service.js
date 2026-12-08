@@ -20,14 +20,22 @@ function fusionnerLignes(articles) {
     .sort((a, b) => (a.produit_id < b.produit_id ? -1 : a.produit_id > b.produit_id ? 1 : 0));
 }
 
-async function choisirMoyenPaiement(tx, boutiqueId, mode) {
+// Moyen de paiement correspondant au mode, ou null s'il n'est pas (ou plus) proposé.
+// Une boutique sans moyen actif n'accepte que les espèces à la livraison.
+async function trouverMoyenPaiement(tx, boutiqueId, mode) {
   const moyens = await tx.moyenPaiement.findMany({ where: { boutique_id: boutiqueId, actif: true } });
   if (moyens.length === 0 && mode === ESPECES) return { type: ESPECES, numero: null };
   const moyen = moyens.find((m) => m.type === mode);
+  if (!moyen) return null;
+  return { type: moyen.type, numero: mode === ESPECES ? null : moyen.numero ?? null };
+}
+
+async function choisirMoyenPaiement(tx, boutiqueId, mode) {
+  const moyen = await trouverMoyenPaiement(tx, boutiqueId, mode);
   if (!moyen) {
     throw new AppError("Ce mode de paiement n'est pas proposé par la boutique.", 400, 'MODE_PAIEMENT_INDISPONIBLE');
   }
-  return { type: moyen.type, numero: mode === ESPECES ? null : moyen.numero ?? null };
+  return moyen;
 }
 
 async function creerCommande(boutique, donnees) {
@@ -127,4 +135,4 @@ async function creerCommande(boutique, donnees) {
   });
 }
 
-module.exports = { creerCommande, fusionnerLignes };
+module.exports = { creerCommande, fusionnerLignes, trouverMoyenPaiement };
