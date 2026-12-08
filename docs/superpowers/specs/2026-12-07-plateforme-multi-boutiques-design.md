@@ -88,6 +88,7 @@ Pages : accueil boutique (bannière, catégories, produits mis en avant, nouveau
 3. Numéro de commande lisible par boutique (ex. `CMD-0042`), plus un **jeton de suivi** aléatoire.
 4. Page de confirmation : récapitulatif + instructions de paiement de la boutique (ex. « Envoyez 150 000 GNF par Orange Money au 62X XX XX XX en indiquant CMD-0042 ») + lien de suivi `/b/<slug>/suivi/<jeton>`.
 5. Le commerçant change le statut depuis son dashboard : `nouvelle → confirmée → payée → livrée`, ou `annulée` (l'annulation **remet le stock**). Chaque changement est horodaté (historique visible). Règles : on avance uniquement vers l'avant mais on peut sauter des étapes (ex. `nouvelle → livrée` pour un paiement en espèces) ; `annulée` est possible depuis tout statut sauf `livrée` ; `livrée` et `annulée` sont définitifs.
+   **Expiration automatique** (décision du concepteur, 2026-12-08) : une commande restée `nouvelle` plus de **72 h** après sa création passe automatiquement à `annulée` (stock remis, fiche client ajustée, historique `par = 'systeme'`), par une tâche planifiée horaire. *Choix de Claude : les boutiques suspendues ou bloquées ne sont pas concernées tant qu'elles le restent (le commerçant ne peut pas traiter ses commandes pendant la coupure).*
 6. Un client « fiche » est créé/mis à jour par boutique à partir du téléphone (carnet clients du commerçant), sans mot de passe.
 
 Avis : un client peut laisser un avis depuis son lien de suivi une fois la commande `livrée` (achat vérifié, un avis par article commandé). Le commerçant peut masquer un avis.
@@ -313,3 +314,4 @@ Décision du concepteur : **Supabase (PostgreSQL)**, utilisé comme **base Postg
 - Données actuelles = démo uniquement.
 - Notifications par email uniquement.
 - Base de données : Supabase (PostgreSQL), en gardant Express comme backend (approche A).
+- Commandes `nouvelle` jamais confirmées : annulées automatiquement après 72 h (stock remis) — 2026-12-08.
