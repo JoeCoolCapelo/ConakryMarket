@@ -3,9 +3,8 @@ const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { formaterReference } = require('./reference');
 const { transitionAutorisee } = require('./transitions');
+const { analyserRecherche, numeroValide } = require('../../core/recherche');
 
-const NUMERO_MAX = 2147483647; // colonne Int
-const FORMAT_REFERENCE = /^(?:CMD-)?(\d+)$/i;
 
 const introuvable = () => new AppError('Commande introuvable.', 404, 'COMMANDE_INTROUVABLE');
 const conflit = () => new AppError(
@@ -18,20 +17,18 @@ const formeListe = (c) => ({
   statut: c.statut, cree_le: c.cree_le,
 });
 
-// Recherche : une référence (CMD-0002) ou un nombre seul vise le numéro exact,
-// sinon nom ou téléphone du client, insensible à la casse.
+// Recherche : « CMD-0002 » vise le numéro exact seulement ; des chiffres (téléphone saisi avec
+// espaces, +224, 00224…) visent le numéro de commande égal OU le téléphone ; sinon nom du client.
 function filtreRecherche(q) {
-  const m = FORMAT_REFERENCE.exec(q);
-  if (m) {
-    const numero = Number(m[1]);
-    return { numero: numero <= NUMERO_MAX ? numero : -1 };
+  const r = analyserRecherche(q);
+  if (r.reference !== undefined) return { numero: numeroValide(r.reference) ? r.reference : -1 };
+  if (r.chiffres) {
+    const ou = [{ client_telephone: { contains: r.chiffres } }];
+    const n = Number(r.chiffres);
+    if (numeroValide(n)) ou.push({ numero: n });
+    return { OR: ou };
   }
-  return {
-    OR: [
-      { client_nom: { contains: q, mode: 'insensitive' } },
-      { client_telephone: { contains: q, mode: 'insensitive' } },
-    ],
-  };
+  return { client_nom: { contains: r.texte, mode: 'insensitive' } };
 }
 
 async function lister(boutique, q) {

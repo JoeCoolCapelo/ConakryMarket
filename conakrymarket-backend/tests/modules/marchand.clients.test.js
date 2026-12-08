@@ -40,6 +40,19 @@ describe('clients', () => {
     expect(parNom.body.clients.map((c) => c.nom)).toEqual(['Mamadou']);
   });
 
+  test('recherche par téléphone saisi avec espaces, +224 ou 00224', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id, { prix: 1000n });
+    await creerCommande(boutique.id, { articles: [{ produit: p, quantite: 1 }], client: { nom: 'Aminata', telephone: '+224621000001' } });
+    await creerCommande(boutique.id, { articles: [{ produit: p, quantite: 1 }], client: { nom: 'Mamadou', telephone: '+224622222222' } });
+    const noms = async (q) => (await get(auth, `?q=${encodeURIComponent(q)}`)).body.clients.map((c) => c.nom);
+    expect(await noms('622 22 22 22')).toEqual(['Mamadou']);
+    expect(await noms('+224622222222')).toEqual(['Mamadou']);
+    expect(await noms('00224 622-22-22-22')).toEqual(['Mamadou']);
+    expect(await noms('622222222')).toEqual(['Mamadou']);
+    expect(await noms('mama')).toEqual(['Mamadou']);
+  });
+
   test('détail : client et 20 dernières commandes ; client de B → 404, absent de la liste', async () => {
     const { boutique, auth } = await marchandAvecBoutique();
     const autre = await marchandAvecBoutique();

@@ -3,6 +3,8 @@ const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { formeListe } = require('../commandes/commande.service');
 
+const { analyserRecherche } = require('../../core/recherche');
+
 const DERNIERES_COMMANDES = 20;
 
 const formeClient = (c) => ({
@@ -14,10 +16,9 @@ async function lister(boutique, q) {
   return withBoutique(boutique.id, async (tx) => {
     const where = { boutique_id: boutique.id };
     if (q.q) {
-      where.OR = [
-        { nom: { contains: q.q, mode: 'insensitive' } },
-        { telephone: { contains: q.q, mode: 'insensitive' } },
-      ];
+      const r = analyserRecherche(q.q);
+      if (r.chiffres) where.telephone = { contains: r.chiffres };
+      else where.nom = { contains: r.reference !== undefined ? String(q.q).trim() : r.texte, mode: 'insensitive' };
     }
     const [lignes, total] = await Promise.all([
       tx.clientBoutique.findMany({

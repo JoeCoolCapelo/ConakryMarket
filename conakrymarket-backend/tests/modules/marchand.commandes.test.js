@@ -77,8 +77,28 @@ describe('liste', () => {
     expect(await ids('1')).toEqual([c1.id]);
     expect(await ids('99999999999')).toEqual([]);
     expect(await ids('mariama')).toEqual([c1.id]);
-    expect(await ids('2222')).toEqual([]); // chiffres seuls : numéro exact, pas le téléphone
+    expect(await ids('2222')).toEqual([c2.id]); // chiffres : numéro exact OU téléphone
     expect(await ids('+22462222')).toEqual([c2.id]);
+  });
+
+  test('GET ?q : téléphone saisi avec espaces, +224, 00224 ; CMD-n exact seulement', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id);
+    const c1 = await creerCommande(boutique.id, {
+      articles: [{ produit: p, quantite: 1 }], client: { nom: 'Mariama Diallo', telephone: '+224621111111' },
+    });
+    const c2 = await creerCommande(boutique.id, {
+      articles: [{ produit: p, quantite: 1 }], client: { nom: 'Ibrahima Sow', telephone: '+224622222222' },
+    });
+    const ids = async (q) => (await get(auth, '', `?q=${encodeURIComponent(q)}`)).body.commandes.map((c) => c.id);
+    expect(await ids('622 22 22 22')).toEqual([c2.id]);
+    expect(await ids('+224622222222')).toEqual([c2.id]);
+    expect(await ids('00224 622-22-22-22')).toEqual([c2.id]);
+    expect(await ids('622222222')).toEqual([c2.id]);
+    expect(await ids('(622) 22.22.22')).toEqual([c2.id]);
+    expect(await ids('CMD-0002')).toEqual([c2.id]);
+    expect(await ids('  cmd-0001 ')).toEqual([c1.id]);
+    expect(await ids('CMD-622222222')).toEqual([]); // CMD- : numéro seulement, jamais le téléphone
   });
 
   test('les commandes de B ne sont pas listées', async () => {
