@@ -140,6 +140,7 @@ model Boutique {
   formule_id               String?        @db.Uuid
   date_fin_essai           DateTime?      @db.Timestamptz(6)
   date_fin_abonnement      DateTime?      @db.Timestamptz(6)
+  reactivee_le             DateTime?      @db.Timestamptz(6)
   prochain_numero_commande Int            @default(1)
   cree_le                  DateTime       @default(now()) @db.Timestamptz(6)
   modifie_le               DateTime       @updatedAt @db.Timestamptz(6)
@@ -159,6 +160,14 @@ model Boutique {
 
   @@index([proprietaire_id])
   @@map("boutiques")
+}
+
+// Verrou de tâche planifiée à bail (réservé à prismaAdmin).
+model VerrouTache {
+  nom       String   @id
+  expire_le DateTime @db.Timestamptz(6)
+
+  @@map("verrous_taches")
 }
 
 model Abonnement {

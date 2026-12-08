@@ -3,7 +3,7 @@ const { prismaAdmin } = require('../../src/core/db/admin');
 const { withBoutique } = require('../../src/core/db/tenant');
 const { AppError } = require('../../src/core/errors');
 const { resetDb, disconnect } = require('../helpers/db');
-const { creerBoutique, creerProduit, creerMarchand } = require('../helpers/factories');
+const { creerBoutique, creerProduit, creerMarchand, creerAbonnement } = require('../helpers/factories');
 
 beforeEach(resetDb);
 afterAll(disconnect);
@@ -143,6 +143,74 @@ describe('écriture', () => {
     await expect(withBoutique(a.id, tx => tx.produit.update({ where: { id: pa.id }, data: { boutique_id: b.id } })))
       .rejects.toThrow(/row-level security/);
     expect((await prismaAdmin.produit.findUnique({ where: { id: pa.id } })).boutique_id).toBe(a.id);
+  });
+});
+
+describe('abonnements, verrous et réactivation', () => {
+  const demande = (boutique, formule, overrides = {}) => ({
+    boutique_id: boutique.id, formule_id: formule.id, duree: 'mensuel', montant: formule.prix_mensuel,
+    mode_paiement: 'orange_money', ...overrides,
+  });
+  let formule;
+  beforeEach(async () => { formule = await prismaAdmin.formule.findFirst(); });
+
+  test('withBoutique(A) ne voit que les abonnements de A', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const aa = await creerAbonnement(a.id, { formule_id: formule.id });
+    await creerAbonnement(b.id, { formule_id: formule.id });
+    const rows = await withBoutique(a.id, tx => tx.abonnement.findMany());
+    expect(rows.map(r => r.id)).toEqual([aa.id]);
+  });
+
+  test('withBoutique(A) ne peut pas créer un abonnement pour B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.abonnement.create({ data: demande(b, formule) })))
+      .rejects.toThrow(/row-level security/);
+    expect(await prismaAdmin.abonnement.count()).toBe(0);
+  });
+
+  test('withBoutique(A) peut créer un abonnement pour A', async () => {
+    const a = await creerBoutique();
+    const ab = await withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule) }));
+    expect(ab.statut).toBe('en_attente');
+  });
+
+  test('app_user ne peut pas modifier un abonnement', async () => {
+    const a = await creerBoutique();
+    const ab = await creerAbonnement(a.id, { formule_id: formule.id });
+    await expect(withBoutique(a.id, tx => tx.abonnement.update({ where: { id: ab.id }, data: { statut: 'valide' } })))
+      .rejects.toThrow(/permission denied/);
+    await expect(withBoutique(a.id, tx => tx.abonnement.deleteMany({ where: { id: ab.id } })))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  test('une seconde demande en_attente pour A échoue (P2002), pas pour B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule) }));
+    await expect(withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule) })))
+      .rejects.toMatchObject({ code: 'P2002' });
+    await expect(withBoutique(b.id, tx => tx.abonnement.create({ data: demande(b, formule) }))).resolves.toBeTruthy();
+  });
+
+  test('une demande déjà traitée ne bloque pas une nouvelle demande', async () => {
+    const a = await creerBoutique();
+    await creerAbonnement(a.id, { formule_id: formule.id, statut: 'valide' });
+    await creerAbonnement(a.id, { formule_id: formule.id, statut: 'refuse' });
+    await expect(withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule) }))).resolves.toBeTruthy();
+  });
+
+  test('app_user ne peut ni lire ni écrire verrous_taches', async () => {
+    const a = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.$queryRaw`SELECT nom FROM verrous_taches`))
+      .rejects.toThrow(/permission denied/);
+    await expect(withBoutique(a.id, tx => tx.$executeRaw`INSERT INTO verrous_taches (nom, expire_le) VALUES ('x', now())`))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  test('app_user ne peut pas modifier boutiques.reactivee_le', async () => {
+    const a = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.boutique.updateMany({ where: { id: a.id }, data: { reactivee_le: new Date() } })))
+      .rejects.toThrow(/permission denied/);
   });
 });
 

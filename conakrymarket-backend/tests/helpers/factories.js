@@ -19,6 +19,10 @@ async function creerMarchand(overrides = {}) {
   });
 }
 
+async function creerAdmin(overrides = {}) {
+  return creerMarchand({ role: 'admin', ...overrides });
+}
+
 async function creerBoutique(overrides = {}) {
   const u = unique();
   const proprietaire_id = overrides.proprietaire_id ?? (await creerMarchand()).id;
@@ -99,9 +103,33 @@ async function creerCommande(boutiqueId, { statut = 'nouvelle', articles = [], c
   });
 }
 
+// Demande d'abonnement (par défaut : en attente, mensuelle, sur la formule de la boutique).
+async function creerAbonnement(boutiqueId, overrides = {}) {
+  let { formule_id } = overrides;
+  if (!formule_id) {
+    ({ formule_id } = await prismaAdmin.boutique.findUniqueOrThrow({ where: { id: boutiqueId }, select: { formule_id: true } }));
+  }
+  const formule = formule_id
+    ? await prismaAdmin.formule.findUniqueOrThrow({ where: { id: formule_id } })
+    : await prismaAdmin.formule.findFirstOrThrow({ orderBy: { ordre: 'asc' } });
+  const duree = overrides.duree ?? 'mensuel';
+  return prismaAdmin.abonnement.create({
+    data: {
+      duree,
+      montant: duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel,
+      statut: 'en_attente',
+      mode_paiement: 'orange_money',
+      reference: `OM-${unique()}`,
+      ...overrides,
+      formule_id: formule.id,
+      boutique_id: boutiqueId,
+    },
+  });
+}
+
 // En-tête Authorization (Bearer) pour un utilisateur créé par creerMarchand.
 const jetonMarchand = (utilisateur) => `Bearer ${signerJeton({ sub: utilisateur.id, role: utilisateur.role })}`;
 
 module.exports = {
-  jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement, creerCommande,
+  jetonMarchand, creerMarchand, creerAdmin, creerAbonnement, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement, creerCommande,
 };
