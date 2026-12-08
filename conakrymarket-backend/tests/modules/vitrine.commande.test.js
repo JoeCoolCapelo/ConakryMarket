@@ -1,0 +1,302 @@
+const request = require('supertest');
+const { createApp } = require('../../src/app');
+const { prismaAdmin } = require('../../src/core/db/admin');
+const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
+const { resetDb, disconnect } = require('../helpers/db');
+const { creerBoutique, creerProduit, creerMoyenPaiement } = require('../helpers/factories');
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+
+let app;
+beforeEach(async () => {
+  await resetDb();
+  viderCacheReglages();
+  app = createApp();
+});
+afterAll(disconnect);
+
+const commander = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send(corps);
+
+const client = (overrides = {}) => ({ nom: 'Mariama Diallo', telephone: '621234567', ...overrides });
+
+const corps = (articles, overrides = {}) => ({
+  client: client(),
+  mode_paiement: 'orange_money',
+  articles,
+  ...overrides,
+});
+
+const stock = async (id) => (await prismaAdmin.produit.findUnique({ where: { id } })).stock;
+
+describe('commande nominale', () => {
+  test('201, référence CMD-0001, prix recalculés, stocks décrémentés, historique, instructions', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p1 = await creerProduit(b.id, { prix: 15000n, stock: 5 });
+    const p2 = await creerProduit(b.id, { prix: 2500n, stock: 3 });
+    const res = await commander(b.slug, corps([
+      { produit_id: p1.id, quantite: 2 },
+      { produit_id: p2.id, quantite: 1 },
+    ], { client: client({ email: 'mariama@example.com', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché' }) }));
+    expect(res.status).toBe(201);
+    const { commande, instructions_paiement, lien_suivi } = res.body;
+    expect(commande.numero).toBe(1);
+    expect(commande.reference).toBe('CMD-0001');
+    expect(commande.statut).toBe('nouvelle');
+    expect(commande.mode_paiement).toBe('orange_money');
+    expect(commande.montant_total).toBe(32500);
+    expect(typeof commande.montant_total).toBe('number');
+    expect(commande.cree_le).toBeDefined();
+    expect(commande.jeton_suivi).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(lien_suivi).toBe(`/b/${b.slug}/suivi/${commande.jeton_suivi}`);
+    expect(instructions_paiement).toEqual({
+      type: 'orange_money', numero: '+224620112233', montant_total: 32500, reference: 'CMD-0001',
+    });
+    expect(await stock(p1.id)).toBe(3);
+    expect(await stock(p2.id)).toBe(2);
+
+    const enBase = await prismaAdmin.commande.findUnique({
+      where: { jeton_suivi: commande.jeton_suivi },
+      include: { articles: true, historique: true },
+    });
+    expect(enBase.client_telephone).toBe('+224621234567');
+    expect(enBase.client_ville).toBe('Conakry');
+    expect(enBase.client_quartier).toBe('Kaloum');
+    expect(enBase.client_details).toBe('Près du marché');
+    expect(enBase.client_email).toBe('mariama@example.com');
+    expect(enBase.client_id).not.toBeNull();
+    expect(enBase.articles).toHaveLength(2);
+    const a1 = enBase.articles.find((a) => a.produit_id === p1.id);
+    expect(a1).toMatchObject({ nom: p1.nom, prix_unitaire: 15000n, quantite: 2, sous_total: 30000n });
+    expect(enBase.historique).toHaveLength(1);
+    expect(enBase.historique[0]).toMatchObject({ statut: 'nouvelle', par: 'client' });
+
+    const fiche = await prismaAdmin.clientBoutique.findUnique({ where: { id: enBase.client_id } });
+    expect(fiche).toMatchObject({
+      nom: 'Mariama Diallo', telephone: '+224621234567', email: 'mariama@example.com',
+      adresse: 'Kaloum, Conakry', nb_commandes: 1, total_achats: 32500n,
+    });
+  });
+
+  test('un prix envoyé dans le corps est refusé (champ inconnu)', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id);
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1, prix: 1 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+    expect(await stock(p.id)).toBe(10);
+  });
+
+  test('deuxième commande → CMD-0002 ; une autre boutique ne change pas le compteur', async () => {
+    const b = await creerBoutique();
+    const autre = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    await creerMoyenPaiement(autre.id);
+    const p = await creerProduit(b.id);
+    const q = await creerProduit(autre.id);
+    expect((await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]))).body.commande.reference).toBe('CMD-0001');
+    const r2 = await commander(autre.slug, corps([{ produit_id: q.id, quantite: 1 }]));
+    expect(r2.body.commande.reference).toBe('CMD-0001');
+    const r3 = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(r3.status).toBe(201);
+    expect(r3.body.commande.reference).toBe('CMD-0002');
+  });
+});
+
+describe('stock', () => {
+  test('lignes en double fusionnées : stock 3 → 409', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 3 });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 2 }, { produit_id: p.id, quantite: 2 }]));
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('STOCK_INSUFFISANT');
+    expect(res.body.message).toBe('Stock insuffisant pour un ou plusieurs produits.');
+    expect(res.body.details).toEqual([{ produit_id: p.id, nom: p.nom, stock_disponible: 3 }]);
+    expect(await stock(p.id)).toBe(3);
+  });
+
+  test('lignes en double fusionnées : stock 4 → 201, une seule ligne de quantité 4', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 4 });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 2 }, { produit_id: p.id, quantite: 2 }]));
+    expect(res.status).toBe(201);
+    const articles = await prismaAdmin.commandeArticle.findMany({ where: { boutique_id: b.id } });
+    expect(articles).toHaveLength(1);
+    expect(articles[0].quantite).toBe(4);
+    expect(await stock(p.id)).toBe(0);
+  });
+
+  test('dernière unité : deux commandes concurrentes → [201, 409]', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 1 });
+    const c = corps([{ produit_id: p.id, quantite: 1 }]);
+    const resultats = await Promise.all([commander(b.slug, c), commander(b.slug, c)]);
+    expect(resultats.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await stock(p.id)).toBe(0);
+    expect(await prismaAdmin.commande.count({ where: { boutique_id: b.id } })).toBe(1);
+  });
+
+  test('rollback : un produit en rupture annule toute la commande', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const a = await creerProduit(b.id, { stock: 5 });
+    const z = await creerProduit(b.id, { stock: 0 });
+    const res = await commander(b.slug, corps([{ produit_id: a.id, quantite: 1 }, { produit_id: z.id, quantite: 1 }]));
+    expect(res.status).toBe(409);
+    expect(res.body.details[0].produit_id).toBe(z.id);
+    expect(res.body.details[0].stock_disponible).toBe(0);
+    expect(await stock(a.id)).toBe(5);
+    const boutique = await prismaAdmin.boutique.findUnique({ where: { id: b.id } });
+    expect(boutique.prochain_numero_commande).toBe(1);
+    expect(await prismaAdmin.commande.count()).toBe(0);
+    expect(await prismaAdmin.clientBoutique.count()).toBe(0);
+  });
+});
+
+describe('produits indisponibles', () => {
+  test('produit inactif → 400 PRODUIT_INDISPONIBLE', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { actif: false });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PRODUIT_INDISPONIBLE');
+    expect(res.body.message).toBe('Un ou plusieurs produits ne sont plus disponibles.');
+    expect(res.body.details).toEqual([{ produit_id: p.id }]);
+    expect(await stock(p.id)).toBe(10);
+  });
+
+  test("produit d'une autre boutique → 400, stock inchangé", async () => {
+    const a = await creerBoutique();
+    const b = await creerBoutique();
+    await creerMoyenPaiement(a.id);
+    const pa = await creerProduit(a.id);
+    const pb = await creerProduit(b.id, { stock: 7 });
+    const res = await commander(a.slug, corps([{ produit_id: pa.id, quantite: 1 }, { produit_id: pb.id, quantite: 1 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PRODUIT_INDISPONIBLE');
+    expect(res.body.details).toEqual([{ produit_id: pb.id }]);
+    expect(await stock(pb.id)).toBe(7);
+    expect(await stock(pa.id)).toBe(10);
+  });
+
+  test('produit masqué par max_produits → 400', async () => {
+    const f = await prismaAdmin.formule.create({
+      data: { nom: 'Quota-commande', prix_mensuel: 0n, prix_annuel: 0n, max_produits: 1 },
+    });
+    const b = await creerBoutique({ formule_id: f.id });
+    await creerMoyenPaiement(b.id);
+    const ancien = await creerProduit(b.id, { cree_le: new Date(Date.now() - 2 * JOUR_MS) });
+    const recent = await creerProduit(b.id, { cree_le: new Date(Date.now() - JOUR_MS) });
+    const res = await commander(b.slug, corps([{ produit_id: recent.id, quantite: 1 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PRODUIT_INDISPONIBLE');
+    const ok = await commander(b.slug, corps([{ produit_id: ancien.id, quantite: 1 }]));
+    expect(ok.status).toBe(201);
+  });
+});
+
+describe('fiche client', () => {
+  test('quatre formats du même numéro → une seule fiche', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { prix: 1000n, stock: 20 });
+    const formats = ['+224 621 23 45 67', '00224621234567', '621234567', '621-23-45-67'];
+    let quantite = 0;
+    for (const telephone of formats) {
+      quantite += 1;
+      const res = await commander(b.slug, corps([{ produit_id: p.id, quantite }], { client: client({ telephone }) }));
+      expect(res.status).toBe(201);
+    }
+    const fiches = await prismaAdmin.clientBoutique.findMany({ where: { boutique_id: b.id } });
+    expect(fiches).toHaveLength(1);
+    expect(fiches[0]).toMatchObject({ telephone: '+224621234567', nb_commandes: 4, total_achats: 10000n });
+  });
+
+  test('téléphone invalide → 400 VALIDATION sur body.client.telephone', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id);
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], { client: client({ telephone: '12345' }) }));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+    expect(res.body.erreurs).toEqual([{ champ: 'body.client.telephone', message: 'Numéro de téléphone guinéen invalide.' }]);
+  });
+});
+
+describe('mode de paiement', () => {
+  test('mtn_momo non proposé → 400 MODE_PAIEMENT_INDISPONIBLE', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money' });
+    await creerMoyenPaiement(b.id, { type: 'mtn_momo', actif: false });
+    const p = await creerProduit(b.id);
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], { mode_paiement: 'mtn_momo' }));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('MODE_PAIEMENT_INDISPONIBLE');
+    expect(res.body.message).toBe("Ce mode de paiement n'est pas proposé par la boutique.");
+    expect(await stock(p.id)).toBe(10);
+  });
+
+  test('boutique sans moyen : especes_livraison → 201, orange_money → 400', async () => {
+    const b = await creerBoutique();
+    const p = await creerProduit(b.id);
+    const ok = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], { mode_paiement: 'especes_livraison' }));
+    expect(ok.status).toBe(201);
+    expect(ok.body.instructions_paiement.type).toBe('especes_livraison');
+    expect(ok.body.instructions_paiement.numero).toBeNull();
+    const ko = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], { mode_paiement: 'orange_money' }));
+    expect(ko.status).toBe(400);
+    expect(ko.body.code).toBe('MODE_PAIEMENT_INDISPONIBLE');
+  });
+});
+
+describe('validation du corps', () => {
+  let b;
+  let p;
+  beforeEach(async () => {
+    b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    p = await creerProduit(b.id);
+  });
+
+  test.each([
+    ['articles vides', () => corps([])],
+    ['quantité 0', () => corps([{ produit_id: p.id, quantite: 0 }])],
+    ['51 lignes', () => corps(Array.from({ length: 51 }, () => ({ produit_id: p.id, quantite: 1 })))],
+    ['email invalide', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ email: 'pas-un-email' }) })],
+  ])('%s → 400 VALIDATION', async (_nom, fabrique) => {
+    const res = await commander(b.slug, fabrique());
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+});
+
+describe('disponibilité et limiteur', () => {
+  test('essai expiré → 403 BOUTIQUE_INDISPONIBLE, aucun stock touché', async () => {
+    const b = await creerBoutique({ statut: 'essai', date_fin_essai: new Date(Date.now() - JOUR_MS) });
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id);
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('BOUTIQUE_INDISPONIBLE');
+    expect(await stock(p.id)).toBe(10);
+    expect(await prismaAdmin.commande.count()).toBe(0);
+  });
+
+  test('la 11e commande reçoit 429 TROP_DE_REQUETES', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 50 });
+    for (let i = 0; i < 10; i += 1) {
+      const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+      expect(res.status).toBe(201);
+    }
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe('TROP_DE_REQUETES');
+  });
+});

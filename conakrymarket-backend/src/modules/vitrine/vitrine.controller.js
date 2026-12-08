@@ -1,9 +1,10 @@
 const service = require('./boutique.service');
 const catalogue = require('./catalogue.service');
+const commandes = require('./commande.service');
 
-const handler = (fn) => async (req, res, next) => {
+const handler = (fn, statut = 200) => async (req, res, next) => {
   try {
-    res.json(await fn(req));
+    res.status(statut).json(await fn(req));
   } catch (err) {
     next(err);
   }
@@ -15,4 +16,6 @@ const produits = handler((req) => catalogue.listerProduits(req.boutique, req.que
 const produit = handler((req) => catalogue.lireProduit(req.boutique, req.params.produitSlug));
 const avis = handler((req) => catalogue.listerAvis(req.boutique, req.params.produitSlug, req.query));
 
-module.exports = { infosBoutique, categories, produits, produit, avis };
+const creerCommande = handler((req) => commandes.creerCommande(req.boutique, req.body), 201);
+
+module.exports = { infosBoutique, categories, produits, produit, avis, creerCommande };
