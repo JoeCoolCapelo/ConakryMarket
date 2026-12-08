@@ -89,7 +89,11 @@ test('une erreur inattendue est journalisée et les commandes suivantes sont tra
   const service = require('../../src/modules/commandes/commande.service');
   const original = service.changerStatut;
   const erreur = jest.spyOn(console, 'error').mockImplementation(() => {});
-  const spy = jest.spyOn(service, 'changerStatut').mockImplementationOnce(async () => { throw new Error('boum'); });
+  // Pagination par id (uuid aléatoire) : l'ordre de traitement est indéterminé, on cible donc la commande a.
+  const spy = jest.spyOn(service, 'changerStatut').mockImplementation(async (...args) => {
+    if (args[1] === a.commande.id) throw new Error('boum');
+    return original(...args);
+  });
   try {
     const res = await expirerCommandes();
     expect(res.expirees).toBe(1);
