@@ -393,3 +393,14 @@ Les plans 2 à 8 seront écrits à la fin du plan précédent, à partir du code
 - `npm test` vert sur un PostgreSQL réel, incluant les tests d'isolation RLS.
 - API disponible : `/api/health`, `/api/auth/{inscription,connexion,moi}`.
 - Le frontend actuel ne fonctionne plus contre ce backend (ses routes `/api/produits` etc. ont disparu) : c'est attendu, il est reconnecté au plan 7. Travailler sur une branche `refonte/multi-boutiques`, sans déployer `main` avant la fin du plan 8.
+
+## Notes héritées pour les plans 2 à 8 (issues de l'exécution du plan 1)
+
+- `app_user` n'a aucun droit sur `abonnements` et `notifications`, et `prismaAdmin` n'est pas autorisé dans `modules/abonnements` ni `modules/vitrine` : décider (politiques RLS dédiées ou extension de l'allowlist) en écrivant les plans 2, 4 et 6.
+- `produits.categorie_id`, `commandes.client_id`, `commande_articles.produit_id` sont des FK composites `NoAction` : mettre la colonne à `null` explicitement (jamais `disconnect` Prisma, qui viderait `boutique_id`) avant de supprimer le parent.
+- Toute nouvelle colonne de `boutiques` modifiable par le marchand doit être ajoutée au `GRANT UPDATE (...)` par colonne de `app_user`.
+- Les mises à jour de `statut` utilisent `updateMany({ where: { id, statut: ancien } })` ; le job horaire (plan 4) garde le statut stocké à jour pour `estDisponible`.
+- Les montants `BigInt` sont sérialisés en `Number` s'ils sont sûrs, sinon en chaîne : à documenter côté frontend (plan 7).
+- Déploiement (plan 8) : `service_role` Supabase contourne la RLS (clé secrète) ; vérifier `NODE_ENV=production` sur Render et le nombre de proxys (`trust proxy`, clé des limiteurs) ; `connection_limit` ≈ 5.
+- `prisma migrate reset` est refusé aux agents IA sans accord écrit de l'utilisateur : les tests utilisent `migrate deploy` + `resetDb()` (TRUNCATE).
+- Petits points différés (non bloquants) : défaut BDD de `modifie_le`, `CHECK (email = lower(email))`, erreurs 4xx de body-parser renvoyées en 500, log manquant dans `/api/health`, `Bearer` sensible à la casse, `max(72)` en caractères et non en octets, `arg()` de `createAdmin`, groupe `concurrency` et contrôle de dérive des migrations en CI.
