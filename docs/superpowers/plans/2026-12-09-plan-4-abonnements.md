@@ -291,3 +291,19 @@ Le reste de l'admin (statistiques, liste des boutiques, blocage, formules, régl
   - si `paiement.numero_orange_money` vaut `null`, afficher « Paiement momentanément indisponible » ;
   - la page Tarifs utilise `GET /api/public/formules` ;
   - toute réponse 403 `BOUTIQUE_SUSPENDUE` redirige vers la page d'abonnement, et 403 `BOUTIQUE_BLOQUEE` vers « contactez le support ».
+
+## Ajouts après la relecture finale du plan 4
+
+**Écarts au texte du plan :**
+- **Libération du verrou de tâche.** Elle se limite au bail obtenu (`WHERE nom = … AND expire_le = <valeur rendue à l'acquisition>`). Sans cela, une instance lente libérerait le bail repris par une autre.
+- **Transitions de statut gardées par les valeurs lues.** `appliquerTransition(boutiqueLue, vers)` vérifie l'id, le statut et les deux dates. Elle est utilisée par `recalculerStatuts` et par `gardeAbonnement`, si bien qu'une validation admin concurrente n'est jamais écrasée.
+- **Note de l'admin à la validation.** Une note vide ou faite de blancs est ignorée, et la note du commerçant est conservée.
+
+**À reprendre plus tard :**
+- **Plan 5 :**
+  - une seule colonne `note` sert au commerçant et à l'admin, et la note de l'admin remplace celle du commerçant ; ajouter une colonne `note_admin` ;
+  - la politique RLS d'insertion des `abonnements` pourrait aussi exiger `statut = 'en_attente'` (aujourd'hui garanti par le code seul).
+- **Plan 8 (déploiement) :**
+  - l'arrêt propre n'attend pas une tâche en cours ; si elle est coupée, son bail reste pris jusqu'à 15 min et le passage suivant est sauté ;
+  - l'erreur de `server.close` est ignorée.
+- **Plan 6 :** les transitions ne déclenchent un email que si l'écriture gardée a réussi. `appliquerTransition` renvoie `false` sinon : ne notifier que sur `true`.
