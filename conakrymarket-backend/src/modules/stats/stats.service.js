@@ -37,7 +37,8 @@ async function lire(boutique, mois) {
         LEFT JOIN categories cat ON cat.id = p.categorie_id AND cat.boutique_id = p.boutique_id
         WHERE ca.boutique_id = ${b}::uuid AND c.statut IN ('payee', 'livree')
         GROUP BY 1 ORDER BY 2 DESC, 1`,
-      tx.$queryRaw`SELECT COALESCE(NULLIF(TRIM(client_ville), ''), 'Non précisée') AS ville, SUM(montant_total)::bigint AS ca
+      // Villes regroupées sans casse ni espaces de bord ; affichage en initcap (« conakry » → « Conakry »).
+      tx.$queryRaw`SELECT COALESCE(initcap(NULLIF(lower(btrim(client_ville)), '')), 'Non précisée') AS ville, SUM(montant_total)::bigint AS ca
         FROM commandes WHERE boutique_id = ${b}::uuid AND statut IN ('payee', 'livree')
         GROUP BY 1 ORDER BY 2 DESC, 1`,
       tx.$queryRaw`SELECT ca.nom AS nom, SUM(ca.quantite)::int AS quantite, SUM(ca.sous_total)::bigint AS ca

@@ -10,7 +10,8 @@ const TAILLE_PAGE = 500;
 const CODES_IGNORES = new Set(['STATUT_CONFLIT', 'COMMANDE_INTROUVABLE']);
 
 // Les boutiques bloquées ou suspendues ne sont pas touchées : le marchand n'a pas pu agir.
-// Lecture par pages (curseur cree_le, id) : les commandes ignorées ne bloquent pas les suivantes.
+// Lecture par pages (curseur sur l'id seul : cree_le a une précision
+// microseconde que les Date JS tronquent, ce qui ferait boucler un curseur sur cree_le) : les commandes ignorées ne bloquent pas les suivantes.
 async function expirerCommandes(maintenant = new Date(), { taillePage = TAILLE_PAGE } = {}) {
   const limite = new Date(maintenant.getTime() - config.commandes.expirationHeures * HEURE_MS);
   let seuil;
@@ -24,16 +25,14 @@ async function expirerCommandes(maintenant = new Date(), { taillePage = TAILLE_P
         boutique: { bloquee_par_admin: false },
         AND: [
           { cree_le: { lt: limite } },
-          ...(curseur
-            ? [{ OR: [{ cree_le: { gt: curseur.cree_le } }, { cree_le: curseur.cree_le, id: { gt: curseur.id } }] }]
-            : []),
+          ...(curseur ? [{ id: { gt: curseur } }] : []),
         ],
       },
       select: {
-        id: true, boutique_id: true, cree_le: true,
+        id: true, boutique_id: true,
         boutique: { select: { bloquee_par_admin: true, date_fin_essai: true, date_fin_abonnement: true } },
       },
-      orderBy: [{ cree_le: 'asc' }, { id: 'asc' }],
+      orderBy: { id: 'asc' },
       take: taillePage,
     });
     if (page.length === 0) break;
@@ -52,7 +51,7 @@ async function expirerCommandes(maintenant = new Date(), { taillePage = TAILLE_P
       }
     }
     if (page.length < taillePage) break;
-    curseur = { cree_le: page[page.length - 1].cree_le, id: page[page.length - 1].id };
+    curseur = page[page.length - 1].id;
   }
   return { expirees, ignorees };
 }

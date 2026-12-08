@@ -194,7 +194,32 @@ describe('modification', () => {
     expect(efface.body.produit.prix_barre).toBeNull();
     const barre = await patch(auth, p.id, { prix_barre: 40000 });
     expect(barre.status).toBe(400);
+    expect(barre.body.erreurs).toEqual([{ champ: 'body.prix_barre', message: 'Le prix barré doit être supérieur au prix.' }]);
   });
+
+  test('DELETE attend une commande concurrente en cours sur le produit, puis détache la ligne (pas de 500)', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id, { prix: 1000n });
+    const commande = await creerCommande(boutique.id);
+    let liberer;
+    const bloque = new Promise((r) => { liberer = r; });
+    const concurrente = prismaAdmin.$transaction(async (tx) => {
+      await tx.commandeArticle.create({
+        data: { boutique_id: boutique.id, commande_id: commande.id, produit_id: p.id, nom: 'x', prix_unitaire: 1000n, quantite: 1, sous_total: 1000n },
+      });
+      await bloque; // la ligne (non validée) verrouille le produit en lecture de clé
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const suppression = del(auth, p.id).then((r) => r);
+    await new Promise((r) => setTimeout(r, 500));
+    liberer();
+    await concurrente;
+    const res = await suppression;
+    expect(res.status).toBeLessThan(300);
+    const lignes = await prismaAdmin.commandeArticle.findMany({ where: { commande_id: commande.id } });
+    expect(lignes).toHaveLength(1);
+    expect(lignes[0].produit_id).toBeNull();
+  }, 20000);
 
   test('catégorie étrangère / image invalide → 400, rien modifié', async () => {
     const a = await marchandAvecBoutique();

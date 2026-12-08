@@ -52,6 +52,8 @@ async function supprimer(boutique, id) {
   return withBoutique(boutique.id, async (tx) => {
     const existante = await tx.categorie.findFirst({ where: { id, boutique_id: boutique.id }, select: { id: true } });
     if (!existante) throw introuvable();
+    // Verrou des produits dans un ordre stable (id) : évite les interblocages avec les créations de commande.
+    await tx.$queryRaw`SELECT id FROM produits WHERE boutique_id = ${boutique.id}::uuid AND categorie_id = ${id}::uuid ORDER BY id FOR UPDATE`;
     // FK NoAction : détacher explicitement les produits avant de supprimer la catégorie.
     await tx.produit.updateMany({ where: { boutique_id: boutique.id, categorie_id: id }, data: { categorie_id: null } });
     await tx.categorie.deleteMany({ where: { id, boutique_id: boutique.id } });

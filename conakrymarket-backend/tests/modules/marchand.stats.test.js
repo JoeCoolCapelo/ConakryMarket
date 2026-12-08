@@ -80,6 +80,17 @@ describe('stats', () => {
     expect(res.body.ca_par_ville).toEqual([{ ville: 'Conakry', chiffre_affaires: 10000 }]);
   });
 
+  test('ca_par_ville regroupe sans tenir compte de la casse ni des espaces', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id, { prix: 1000n, stock: 100 });
+    const c1 = await creerCommande(boutique.id, { statut: 'payee', articles: [{ produit: p, quantite: 1 }] });
+    const c2 = await creerCommande(boutique.id, { statut: 'payee', articles: [{ produit: p, quantite: 2 }] });
+    await prismaAdmin.commande.update({ where: { id: c1.id }, data: { client_ville: 'Conakry' } });
+    await prismaAdmin.commande.update({ where: { id: c2.id }, data: { client_ville: ' conakry ' } });
+    const res = await stats(auth);
+    expect(res.body.ca_par_ville).toEqual([{ ville: 'Conakry', chiffre_affaires: 3000 }]);
+  });
+
   test('commande d’un mois antérieur : bon bucket ; au-delà de la fenêtre : exclue', async () => {
     const { boutique, auth } = await marchandAvecBoutique();
     const p = await creerProduit(boutique.id, { prix: 1000n, stock: 100 });

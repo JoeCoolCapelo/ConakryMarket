@@ -121,3 +121,18 @@ test("expiration et annulation marchand simultanées → stock remis une fois, u
   expect(await stock(produit.id)).toBe(10);
   expect(await historique(commande.id, 'annulee')).toHaveLength(1);
 });
+
+test('cree_le à la microseconde et commandes ignorées : la pagination se termine avec les bons comptages', async () => {
+  const suspendue = await creerBoutique({ date_fin_essai: ilYa(24) });
+  const p = await creerProduit(suspendue.id, { stock: 10 });
+  const ignorees = [];
+  for (let i = 0; i < 3; i += 1) {
+    ignorees.push(await creerCommande(suspendue.id, { articles: [{ produit: p, quantite: 1 }] }));
+  }
+  for (const c of ignorees) {
+    await prismaAdmin.$executeRaw`UPDATE commandes SET cree_le = now() - interval '100 hours' + interval '1 microsecond' WHERE id = ${c.id}::uuid`;
+  }
+  const { commande } = await commandeAge(80);
+  await expect(expirerCommandes(new Date(), { taillePage: 1 })).resolves.toEqual({ expirees: 1, ignorees: 3 });
+  expect(await statut(commande.id)).toBe('annulee');
+}, 20000);

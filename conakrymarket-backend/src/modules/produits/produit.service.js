@@ -92,7 +92,7 @@ async function modifier(boutique, id, donnees) {
     // Règle du prix barré contre la valeur finale (fusion avec la ligne en base).
     const prix = donnees.prix !== undefined ? donnees.prix : existant.prix;
     const prixBarre = donnees.prix_barre !== undefined ? donnees.prix_barre : existant.prix_barre;
-    if (prixBarre !== null && prixBarre <= prix) throw new AppError(MESSAGE_PRIX_BARRE, 400, 'VALIDATION');
+    if (prixBarre !== null && prixBarre <= prix) throw new AppError('Données invalides', 400, 'VALIDATION', [{ champ: 'body.prix_barre', message: MESSAGE_PRIX_BARRE }]);
     await verifierCategorie(tx, boutique, donnees.categorie_id);
     await tx.produit.updateMany({ where: { id, boutique_id: boutique.id }, data: donnees });
     const p = await tx.produit.findFirst({ where: { id, boutique_id: boutique.id } });
@@ -102,8 +102,10 @@ async function modifier(boutique, id, donnees) {
 
 async function supprimer(boutique, id) {
   return withBoutique(boutique.id, async (tx) => {
-    const existant = await tx.produit.findFirst({ where: { id, boutique_id: boutique.id }, select: { id: true } });
-    if (!existant) throw introuvable();
+    // Verrou de ligne d'abord : une création de commande concurrente (FOR KEY SHARE via la FK)
+    // est attendue, puis ses lignes sont vues par l'UPDATE qui suit (sinon FK 500 au DELETE).
+    const verrouille = await tx.$queryRaw`SELECT id FROM produits WHERE id = ${id}::uuid AND boutique_id = ${boutique.id}::uuid FOR UPDATE`;
+    if (verrouille.length === 0) throw introuvable();
     // FK NoAction : détacher explicitement les lignes de commande (qui gardent nom et prix).
     await tx.commandeArticle.updateMany({ where: { boutique_id: boutique.id, produit_id: id }, data: { produit_id: null } });
     await tx.produit.deleteMany({ where: { id, boutique_id: boutique.id } });
