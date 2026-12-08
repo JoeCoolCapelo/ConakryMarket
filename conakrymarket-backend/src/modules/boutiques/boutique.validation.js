@@ -7,8 +7,8 @@ const telephone = z
   .transform((v) => normaliserTelephone(v))
   .refine((v) => v !== null, 'Numéro de téléphone guinéen invalide.');
 
-// Task 3 : logo_url / banniere_url seront vérifiés par estImageDeLaBoutique ; d'ici là, null uniquement.
-const urlImage = z.null().optional();
+// Forme seulement : l'appartenance à la boutique (estImageDeLaBoutique) est vérifiée par le service.
+const urlImage = nullable(z.string().max(2048));
 
 const majBoutiqueBody = z
   .object({

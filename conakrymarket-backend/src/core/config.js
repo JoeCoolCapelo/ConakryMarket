@@ -23,6 +23,12 @@ const config = Object.freeze({
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
+  // Facultatif : sans ces trois valeurs, le téléversement d'images répond 503 IMAGES_INDISPONIBLES.
+  cloudinary: Object.freeze({
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+  }),
   rateLimit: Object.freeze({
     loginMax: 10,
     loginWindowMs: 15 * 60 * 1000,

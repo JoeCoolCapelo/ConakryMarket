@@ -3,6 +3,7 @@ const { protect, authorize } = require('../../middlewares/auth');
 const { resolveBoutiqueFromUser } = require('../../middlewares/resolveBoutique');
 const { gardeAbonnement } = require('../../middlewares/gardeAbonnement');
 const { creerRoutesBoutique } = require('../boutiques/boutique.routes');
+const { creerRoutesImages } = require('./images.routes');
 
 // Routeur du dashboard marchand : chaîne commune (jeton, rôle, boutique du propriétaire, abonnement),
 // puis un sous-routeur par ressource.
@@ -10,6 +11,7 @@ function creerRoutesMarchand() {
   const router = express.Router();
   router.use(protect, authorize('marchand'), resolveBoutiqueFromUser, gardeAbonnement);
   router.use('/boutique', creerRoutesBoutique());
+  router.use('/images', creerRoutesImages());
   return router;
 }
 

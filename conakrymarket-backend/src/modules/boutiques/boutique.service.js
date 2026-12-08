@@ -1,6 +1,7 @@
 // Réglages de la boutique du marchand connecté. Tout passe par withBoutique (RLS).
 const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
+const images = require('../../core/images');
 const { validerSlug } = require('./slug');
 
 const CHAMPS = [
@@ -31,6 +32,12 @@ async function lireDansTx(tx, boutiqueId) {
 const lireBoutique = (boutique) => withBoutique(boutique.id, (tx) => lireDansTx(tx, boutique.id));
 
 async function modifierBoutique(boutique, donnees) {
+  for (const champ of ['logo_url', 'banniere_url']) {
+    const url = donnees[champ];
+    if (url && !images.estImageDeLaBoutique(url, boutique.id)) {
+      throw new AppError('Image invalide : utilisez une image téléversée pour cette boutique.', 400, 'IMAGE_INVALIDE');
+    }
+  }
   return withBoutique(boutique.id, async (tx) => {
     await tx.boutique.update({ where: { id: boutique.id }, data: donnees });
     return lireDansTx(tx, boutique.id);

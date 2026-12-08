@@ -120,7 +120,7 @@ describe('PATCH /api/marchand/boutique', () => {
     });
 
   test.each([
-    { telephone: '123' }, { couleur_principale: 'rouge' }, { nom: '' }, { logo_url: 'https://x.test/a.png' },
+    { telephone: '123' }, { couleur_principale: 'rouge' }, { nom: '' }, { logo_url: 123 },
   ])('valeur invalide %p → 400 VALIDATION', async (body) => {
     const { auth } = await marchandAvecBoutique();
     const res = await patch(auth, body);
@@ -134,6 +134,35 @@ describe('PATCH /api/marchand/boutique', () => {
     expect(res.status).toBe(200);
     const bd = await prismaAdmin.boutique.findUnique({ where: { id: boutique.id } });
     expect(bd).toMatchObject({ telephone: null, logo_url: null, couleur_principale: '#1A2b3C' });
+  });
+});
+
+describe('PATCH /api/marchand/boutique : images', () => {
+  const urlDe = (id) => `https://res.cloudinary.com/cm-test/image/upload/v1/conakrymarket/boutiques/${id}/x.jpg`;
+
+  test('logo du dossier d\'une autre boutique → 400 IMAGE_INVALIDE, rien modifié', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const autre = await marchandAvecBoutique();
+    const res = await patch(auth, { nom: 'Nouveau nom', logo_url: urlDe(autre.boutique.id) });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('IMAGE_INVALIDE');
+    const bd = await prismaAdmin.boutique.findUnique({ where: { id: boutique.id } });
+    expect(bd.nom).toBe(boutique.nom);
+  });
+
+  test('URL quelconque en bannière → 400 IMAGE_INVALIDE', async () => {
+    const { auth } = await marchandAvecBoutique();
+    const res = await patch(auth, { banniere_url: 'https://x.test/a.png' });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('IMAGE_INVALIDE');
+  });
+
+  test('logo et bannière du dossier de la boutique → 200', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const res = await patch(auth, { logo_url: urlDe(boutique.id), banniere_url: urlDe(boutique.id) });
+    expect(res.status).toBe(200);
+    const bd = await prismaAdmin.boutique.findUnique({ where: { id: boutique.id } });
+    expect(bd.logo_url).toBe(urlDe(boutique.id));
   });
 });
 
