@@ -7,6 +7,7 @@ const { AppError } = require('./core/errors');
 const healthRoutes = require('./modules/public/health.routes');
 const { creerRoutesAuth } = require('./modules/auth/auth.routes');
 const { creerRoutesVitrine } = require('./modules/vitrine/vitrine.routes');
+const { creerRoutesMarchand } = require('./modules/marchand/marchand.routes');
 
 // extraRoutes : option réservée aux tests, reçoit un express.Router() monté sur / avant le 404.
 function createApp({ extraRoutes } = {}) {
@@ -26,6 +27,7 @@ function createApp({ extraRoutes } = {}) {
   app.use('/api', healthRoutes);
   app.use('/api/auth', creerRoutesAuth()); // limiteurs instanciés par app
   app.use('/api/vitrine', creerRoutesVitrine());
+  app.use('/api/marchand', creerRoutesMarchand());
 
   if (extraRoutes) {
     const router = express.Router();

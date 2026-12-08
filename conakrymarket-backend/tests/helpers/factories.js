@@ -1,6 +1,7 @@
 // Fabriques de données de test (via prismaAdmin, hors RLS).
 const { randomUUID } = require('crypto');
 const { prismaAdmin } = require('../../src/core/db/admin');
+const { signerJeton } = require('../../src/core/jwt');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const unique = () => randomUUID().slice(0, 8);
@@ -60,4 +61,7 @@ async function creerMoyenPaiement(boutiqueId, overrides = {}) {
   });
 }
 
-module.exports = { creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement };
+// En-tête Authorization (Bearer) pour un utilisateur créé par creerMarchand.
+const jetonMarchand = (utilisateur) => `Bearer ${signerJeton({ sub: utilisateur.id, role: utilisateur.role })}`;
+
+module.exports = { jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement };

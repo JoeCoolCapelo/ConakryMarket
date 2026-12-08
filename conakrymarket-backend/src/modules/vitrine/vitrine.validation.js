@@ -1,17 +1,6 @@
 const { z } = require('zod');
 const { normaliserTelephone } = require('../../core/telephone');
-
-const MAX_PAGE = 1000000;
-
-const entier = (min, max) =>
-  z.string().regex(/^\d+$/, 'Entier attendu').transform(Number).pipe(
-    max === undefined ? z.number().int().min(min) : z.number().int().min(min).max(max)
-  );
-
-const pagination = (parPageDefaut, parPageMax) => ({
-  page: entier(1, MAX_PAGE).optional().default('1'),
-  par_page: entier(1, parPageMax).optional().default(String(parPageDefaut)),
-});
+const { entier, pagination } = require('../../core/validation');
 
 const listeProduitsQuery = z
   .object({

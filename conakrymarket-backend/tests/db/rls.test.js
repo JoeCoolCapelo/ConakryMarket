@@ -115,6 +115,18 @@ describe('écriture', () => {
     expect((await prismaAdmin.boutique.findUnique({ where: { id: b.id } })).nom).toBe('B');
   });
 
+  test('withBoutique(A) peut modifier le slug de A, pas celui de B, ni le statut', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const ok = await withBoutique(a.id, tx => tx.boutique.updateMany({ where: { id: a.id }, data: { slug: 'nouveau-slug' } }));
+    expect(ok.count).toBe(1);
+    const ko = await withBoutique(a.id, tx => tx.boutique.updateMany({ where: { id: b.id }, data: { slug: 'pirate-slug' } }));
+    expect(ko.count).toBe(0);
+    expect((await prismaAdmin.boutique.findUnique({ where: { id: a.id } })).slug).toBe('nouveau-slug');
+    expect((await prismaAdmin.boutique.findUnique({ where: { id: b.id } })).slug).toBe(b.slug);
+    await expect(withBoutique(a.id, tx => tx.boutique.updateMany({ where: { id: a.id }, data: { statut: 'active' } })))
+      .rejects.toThrow(/permission denied/);
+  });
+
   test("withBoutique(A) : modifier un produit de B n'affecte aucune ligne", async () => {
     const a = await creerBoutique(); const b = await creerBoutique();
     const pb = await creerProduit(b.id, { nom: 'PB' });

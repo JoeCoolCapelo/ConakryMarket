@@ -24,10 +24,10 @@ test("app_user ne peut modifier que les colonnes de réglages d'une boutique", a
       SELECT has_column_privilege('app_user', 'boutiques', ${colonne}, 'UPDATE') AS ok`;
     return r.ok;
   };
-  for (const col of ['nom', 'logo_url', 'couleur_principale', 'prochain_numero_commande', 'modifie_le']) {
+  for (const col of ['nom', 'slug', 'logo_url', 'couleur_principale', 'prochain_numero_commande', 'modifie_le']) {
     expect([col, await droit(col)]).toEqual([col, true]);
   }
-  for (const col of ['id', 'proprietaire_id', 'slug', 'statut', 'bloquee_par_admin', 'formule_id',
+  for (const col of ['id', 'proprietaire_id', 'statut', 'bloquee_par_admin', 'formule_id',
     'date_fin_essai', 'date_fin_abonnement', 'cree_le']) {
     expect([col, await droit(col)]).toEqual([col, false]);
   }
