@@ -29,6 +29,12 @@ const config = Object.freeze({
     apiKey: process.env.CLOUDINARY_API_KEY || '',
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',
   }),
+  commandes: Object.freeze({
+    // Délai au-delà duquel une commande jamais confirmée est annulée automatiquement.
+    expirationHeures: Number(process.env.COMMANDE_EXPIRATION_HEURES) || 72,
+  }),
+  // Tâches planifiées (expiration des commandes) : désactivées en test ou avec TACHES_ACTIVES=false.
+  tachesActives: process.env.TACHES_ACTIVES !== 'false' && env !== 'test',
   rateLimit: Object.freeze({
     loginMax: 10,
     loginWindowMs: 15 * 60 * 1000,
