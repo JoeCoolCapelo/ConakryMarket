@@ -9,7 +9,7 @@ function demarrerTaches({ intervalleMs = 3_600_000 } = {}) {
     enCours = true;
     try {
       const { expirees, ignorees } = await expirerCommandes();
-      if (expirees > 0) console.log(`Commandes expirées : ${expirees} (ignorées : ${ignorees})`);
+      if (expirees > 0 || ignorees > 0) console.log(`Expiration des commandes : ${expirees} annulée(s), ${ignorees} ignorée(s)`);
     } catch (err) {
       console.error('Échec du passage des tâches planifiées :', err);
     } finally {

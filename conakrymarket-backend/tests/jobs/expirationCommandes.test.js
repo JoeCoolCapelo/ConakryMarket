@@ -60,7 +60,7 @@ test('boutique suspendue (essai expiré, sans abonnement) → commande inchangé
 
 test('boutique bloquée par un administrateur → commande inchangée', async () => {
   const { commande } = await commandeAge(100, { boutiqueOverrides: { bloquee_par_admin: true } });
-  await expect(expirerCommandes()).resolves.toEqual({ expirees: 0, ignorees: 1 });
+  await expect(expirerCommandes()).resolves.toEqual({ expirees: 0, ignorees: 0 });
   expect(await statut(commande.id)).toBe('nouvelle');
 });
 
@@ -68,6 +68,19 @@ test('second appel immédiat → { expirees: 0 }', async () => {
   await commandeAge(100);
   expect((await expirerCommandes()).expirees).toBe(1);
   expect((await expirerCommandes()).expirees).toBe(0);
+});
+
+test("des commandes ignorées plus nombreuses qu'une page ne bloquent pas celles d'une boutique saine", async () => {
+  const suspendue = await creerBoutique({ date_fin_essai: ilYa(24) });
+  const p = await creerProduit(suspendue.id, { stock: 10 });
+  const ignoreesIds = [];
+  for (let i = 0; i < 3; i += 1) {
+    ignoreesIds.push((await creerCommande(suspendue.id, { articles: [{ produit: p, quantite: 1 }], cree_le: ilYa(200 - i) })).id);
+  }
+  const { commande } = await commandeAge(80);
+  await expect(expirerCommandes(new Date(), { taillePage: 2 })).resolves.toEqual({ expirees: 1, ignorees: 3 });
+  expect(await statut(commande.id)).toBe('annulee');
+  for (const id of ignoreesIds) expect(await statut(id)).toBe('nouvelle');
 });
 
 test('une erreur inattendue est journalisée et les commandes suivantes sont traitées', async () => {
