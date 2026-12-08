@@ -27,6 +27,15 @@ const listeProduitsQuery = z
 
 const avisQuery = z.object({ ...pagination(10, 50) }).strict();
 
+// Chaîne optionnelle : rognée, et '' (après rognage) équivaut à absent.
+const optionnel = (schema) => z.preprocess(
+  (v) => (typeof v === 'string' ? (v.trim() === '' ? undefined : v.trim()) : v),
+  schema.optional()
+);
+
+const MAX_PAR_LIGNE = 50;
+const MAX_TOTAL = 200;
+
 const telephone = z
   .string()
   .transform((v) => normaliserTelephone(v))
@@ -38,19 +47,22 @@ const commandeBody = z
       .object({
         nom: z.string().trim().min(2).max(100),
         telephone,
-        email: z.string().trim().email('Adresse e-mail invalide').optional(),
-        ville: z.string().trim().max(100).optional(),
-        quartier: z.string().trim().max(100).optional(),
-        details: z.string().trim().max(500).optional(),
+        email: optionnel(z.string().email('Adresse e-mail invalide')),
+        ville: optionnel(z.string().max(100)),
+        quartier: optionnel(z.string().max(100)),
+        details: optionnel(z.string().max(500)),
       })
       .strict(),
     mode_paiement: z.enum(['especes_livraison', 'orange_money', 'mtn_momo']),
     articles: z
       .array(
-        z.object({ produit_id: z.string().uuid(), quantite: z.number().int().min(1).max(100) }).strict()
+        z.object({ produit_id: z.string().uuid(), quantite: z.number().int().min(1).max(MAX_PAR_LIGNE) }).strict()
       )
       .min(1)
-      .max(50),
+      .max(50)
+      .refine((l) => l.reduce((s, a) => s + a.quantite, 0) <= MAX_TOTAL, {
+        message: `${MAX_TOTAL} articles maximum par commande.`,
+      }),
   })
   .strict();
 
@@ -58,7 +70,7 @@ const avisBody = z
   .object({
     produit_id: z.string().uuid(),
     note: z.number().int().min(1).max(5),
-    commentaire: z.string().trim().max(1000).optional(),
+    commentaire: optionnel(z.string().max(1000)),
   })
   .strict();
 

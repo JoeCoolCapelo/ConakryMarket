@@ -1,6 +1,7 @@
 // Suivi d'une commande par jeton et dépôt d'avis (spec §6.4, §6.5). Sous RLS, sans compte client.
 const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
+const { nomPublic } = require('./affichage');
 const { formaterReference } = require('../commandes/reference');
 const { trouverMoyenPaiement } = require('./commande.service');
 
@@ -95,7 +96,7 @@ async function deposerAvis(boutique, jeton, { produit_id, note, commentaire }) {
       return {
         avis: {
           produit_id: avis.produit_id, note: avis.note, commentaire: avis.commentaire,
-          nom_client: avis.nom_client, cree_le: avis.cree_le,
+          nom_client: nomPublic(avis.nom_client), cree_le: avis.cree_le,
         },
       };
     });

@@ -61,13 +61,13 @@ async function creerCommande(boutique, donnees) {
 
     // Décrément atomique, ligne par ligne dans l'ordre des produit_id.
     for (const { produit_id, quantite } of lignes) {
-      const n = await tx.$executeRaw`UPDATE produits SET stock = stock - ${quantite} WHERE id = ${produit_id}::uuid AND boutique_id = ${b}::uuid AND stock >= ${quantite}`;
+      const n = await tx.$executeRaw`UPDATE produits SET stock = stock - ${quantite} WHERE id = ${produit_id}::uuid AND boutique_id = ${b}::uuid AND actif = true AND stock >= ${quantite}`;
       if (n === 0) {
         const actuel = await tx.produit.findFirst({
           where: { id: produit_id, boutique_id: b }, select: { nom: true, stock: true },
         });
         throw new AppError('Stock insuffisant pour un ou plusieurs produits.', 409, 'STOCK_INSUFFISANT', [
-          { produit_id, nom: actuel.nom, stock_disponible: actuel.stock },
+          { produit_id, nom: actuel?.nom ?? null, stock_disponible: actuel?.stock ?? 0 },
         ]);
       }
     }

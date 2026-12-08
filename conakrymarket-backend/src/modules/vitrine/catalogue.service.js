@@ -1,6 +1,7 @@
 // Catalogue public d'une boutique (lecture seule, sous RLS via withBoutique).
 const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
+const { nomPublic } = require('./affichage');
 
 // Clause `where` des produits visibles en vitrine. Si la formule limite le nombre de
 // produits, seuls les plus anciens produits actifs restent visibles (spec §6.5).
@@ -127,7 +128,7 @@ async function listerAvis(boutique, produitSlug, q) {
       }),
       tx.avis.count({ where }),
     ]);
-    return { avis: lignes, total, page: q.page, par_page: q.par_page };
+    return { avis: lignes.map((a) => ({ ...a, nom_client: nomPublic(a.nom_client) })), total, page: q.page, par_page: q.par_page };
   });
 }
 

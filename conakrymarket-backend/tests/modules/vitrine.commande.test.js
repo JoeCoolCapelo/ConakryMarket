@@ -328,16 +328,74 @@ describe('disponibilité et limiteur', () => {
     expect(await prismaAdmin.commande.count()).toBe(0);
   });
 
-  test('la 11e commande reçoit 429 TROP_DE_REQUETES', async () => {
+  test('la 31e commande sur une boutique reçoit 429, mais une autre boutique reste ouverte (même IP)', async () => {
+    const a = await creerBoutique();
     const b = await creerBoutique();
+    await creerMoyenPaiement(a.id);
     await creerMoyenPaiement(b.id);
-    const p = await creerProduit(b.id, { stock: 50 });
-    for (let i = 0; i < 10; i += 1) {
-      const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    const pa = await creerProduit(a.id, { stock: 100 });
+    const pb = await creerProduit(b.id, { stock: 10 });
+    for (let i = 0; i < 30; i += 1) {
+      const res = await commander(a.slug, corps([{ produit_id: pa.id, quantite: 1 }]));
       expect(res.status).toBe(201);
     }
-    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    const res = await commander(a.slug, corps([{ produit_id: pa.id, quantite: 1 }]));
     expect(res.status).toBe(429);
     expect(res.body.code).toBe('TROP_DE_REQUETES');
+    const autre = await commander(b.slug, corps([{ produit_id: pb.id, quantite: 1 }]));
+    expect(autre.status).toBe(201);
+  });
+});
+
+describe('plafonds de quantité', () => {
+  test('51 unités sur une ligne → 400 VALIDATION', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 500 });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 51 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+
+  test('4 lignes de 50 (200 au total) → 201 ; 5 lignes de 50 (250) → 400 sur body.articles', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const ps = [];
+    for (let i = 0; i < 5; i += 1) ps.push(await creerProduit(b.id, { stock: 500 }));
+    const ok = await commander(b.slug, corps(ps.slice(0, 4).map((p) => ({ produit_id: p.id, quantite: 50 }))));
+    expect(ok.status).toBe(201);
+    const ko = await commander(b.slug, corps(ps.map((p) => ({ produit_id: p.id, quantite: 50 }))));
+    expect(ko.status).toBe(400);
+    expect(ko.body.code).toBe('VALIDATION');
+    expect(JSON.stringify(ko.body)).toContain('body.articles');
+    expect(JSON.stringify(ko.body)).toContain('200 articles maximum par commande.');
+  });
+
+  test('le total est calculé après fusion des lignes (même produit répété)', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 500 });
+    const res = await commander(b.slug, corps(Array.from({ length: 5 }, () => ({ produit_id: p.id, quantite: 50 }))));
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('chaînes optionnelles vides', () => {
+  test("email '' et ville '  ' sont acceptés comme absents et stockés null", async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id);
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], {
+      client: client({ email: '', ville: '  ', quartier: '', details: ' ' }),
+    }));
+    expect(res.status).toBe(201);
+    const c = await prismaAdmin.commande.findUnique({ where: { jeton_suivi: res.body.commande.jeton_suivi } });
+    expect(c.client_email).toBeNull();
+    expect(c.client_ville).toBeNull();
+    expect(c.client_quartier).toBeNull();
+    expect(c.client_details).toBeNull();
+    const fiche = await prismaAdmin.clientBoutique.findFirst({ where: { boutique_id: b.id } });
+    expect(fiche.email).toBeNull();
+    expect(fiche.adresse).toBeNull();
   });
 });

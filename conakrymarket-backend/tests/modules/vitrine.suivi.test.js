@@ -138,7 +138,7 @@ describe('avis', () => {
 
     const res = await donnerAvis(b.slug, jeton, { produit_id: p1.id, note: 4, commentaire: 'Très bien' });
     expect(res.status).toBe(201);
-    expect(res.body.avis).toMatchObject({ produit_id: p1.id, note: 4, commentaire: 'Très bien', nom_client: 'Mariama Diallo' });
+    expect(res.body.avis).toMatchObject({ produit_id: p1.id, note: 4, commentaire: 'Très bien', nom_client: 'Mariama D.' });
     expect(res.body.avis.cree_le).toBeDefined();
     expect((await prismaAdmin.produit.findUnique({ where: { id: p1.id } })).note_moyenne).toBe(4);
 
@@ -182,5 +182,29 @@ describe('avis', () => {
     await prismaAdmin.avis.updateMany({ where: { note: 2 }, data: { masque: true } });
     expect((await donnerAvis(b.slug, j3, { produit_id: p.id, note: 3 })).status).toBe(201);
     expect((await prismaAdmin.produit.findUnique({ where: { id: p.id } })).note_moyenne).toBe(4);
+  });
+});
+
+describe('avis : chaînes vides et limiteur', () => {
+  test("commentaire '' → stocké null", async () => {
+    const { b, produits: [p] } = await boutiqueAvecProduits();
+    const jeton = await commander(b.slug, [{ produit_id: p.id, quantite: 1 }]);
+    await livrer(jeton);
+    const res = await donnerAvis(b.slug, jeton, { produit_id: p.id, note: 5, commentaire: '   ' });
+    expect(res.status).toBe(201);
+    expect(res.body.avis.commentaire).toBeNull();
+    expect((await prismaAdmin.avis.findFirst()).commentaire).toBeNull();
+  });
+
+  test('limiteur d avis propre (30), distinct de celui des commandes', async () => {
+    const { b, produits: [p] } = await boutiqueAvecProduits();
+    const jeton = await commander(b.slug, [{ produit_id: p.id, quantite: 1 }]);
+    for (let i = 0; i < 30; i += 1) {
+      const res = await donnerAvis(b.slug, jeton, { produit_id: p.id, note: 6 });
+      expect(res.status).toBe(400);
+    }
+    const res = await donnerAvis(b.slug, jeton, { produit_id: p.id, note: 6 });
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe('TROP_DE_REQUETES');
   });
 });

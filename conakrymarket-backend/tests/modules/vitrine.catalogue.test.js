@@ -226,6 +226,7 @@ describe('fiche produit et avis', () => {
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);
     expect(res.body.avis.map((a) => a.commentaire)).toEqual(['récent', 'ancien']);
+    expect(res.body.avis[0].nom_client).toBe('Aïssatou');
     expect(Object.keys(res.body.avis[0]).sort()).toEqual(['commentaire', 'cree_le', 'nom_client', 'note']);
     expect(res.body).toMatchObject({ page: 1, par_page: 10 });
     const p2 = await get(`${b.slug}/produits/${p.slug}/avis?page=2&par_page=1`);
@@ -274,5 +275,16 @@ describe('boutique suspendue', () => {
       expect(res.status).toBe(403);
       expect(res.body.code).toBe('BOUTIQUE_INDISPONIBLE');
     }
+  });
+});
+
+describe('avis : nom affiché', () => {
+  test('nom_client public abrégé (Prénom X.), valeur stockée inchangée', async () => {
+    const b = await creerBoutique();
+    const p = await creerProduit(b.id);
+    await creerAvis(b.id, p.id, { nom_client: 'Mamadou Saliou Bah' });
+    const res = await get(`${b.slug}/produits/${p.slug}/avis`);
+    expect(res.body.avis[0].nom_client).toBe('Mamadou B.');
+    expect((await prismaAdmin.avis.findFirst()).nom_client).toBe('Mamadou Saliou Bah');
   });
 });

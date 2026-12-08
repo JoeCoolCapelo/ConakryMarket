@@ -2,7 +2,7 @@ const express = require('express');
 const { resolveBoutiqueFromSlug } = require('../../middlewares/resolveBoutique');
 const { gardeVitrine, exigerBoutiqueDisponible } = require('../../middlewares/gardeVitrine');
 const { validate } = require('../../middlewares/validate');
-const { creerLimiteurCommande } = require('../../middlewares/rateLimit');
+const { creerLimiteurCommande, creerLimiteurAvis } = require('../../middlewares/rateLimit');
 const { listeProduitsQuery, avisQuery, commandeBody, avisBody } = require('./vitrine.validation');
 const controller = require('./vitrine.controller');
 
@@ -20,7 +20,7 @@ function creerRoutesVitrine() {
   router.post('/:slug/commandes', creerLimiteurCommande(), ...ouverte, validate({ body: commandeBody }), controller.creerCommande);
   // Suivi : sans exigerBoutiqueDisponible (lisible même boutique suspendue, spec §6.5).
   router.get('/:slug/suivi/:jeton', ...base, controller.lireSuivi);
-  router.post('/:slug/suivi/:jeton/avis', creerLimiteurCommande(), ...ouverte, validate({ body: avisBody }), controller.deposerAvis);
+  router.post('/:slug/suivi/:jeton/avis', creerLimiteurAvis(), ...ouverte, validate({ body: avisBody }), controller.deposerAvis);
   return router;
 }
 

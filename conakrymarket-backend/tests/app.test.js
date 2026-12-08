@@ -117,12 +117,15 @@ test('AppError avec details : details renvoyés tels quels', async () => {
 test('limiteur de commande : 429 après le maximum', async () => {
   const config = require('../src/core/config');
   const { creerLimiteurCommande } = require('../src/middlewares/rateLimit');
-  expect(config.rateLimit.commandeMax).toBe(10);
+  expect(config.rateLimit.commandeMax).toBe(30);
   expect(config.rateLimit.commandeWindowMs).toBe(900000);
+  expect(config.rateLimit.avisMax).toBe(30);
+  expect(config.rateLimit.avisWindowMs).toBe(900000);
   const a = express();
-  a.post('/c', creerLimiteurCommande(), (req, res) => res.json({ ok: 1 }));
-  for (let i = 0; i < config.rateLimit.commandeMax; i++) await request(a).post('/c');
-  const r = await request(a).post('/c');
+  a.post('/:slug/c', creerLimiteurCommande(), (req, res) => res.json({ ok: 1 }));
+  for (let i = 0; i < config.rateLimit.commandeMax; i++) await request(a).post('/x/c');
+  const r = await request(a).post('/x/c');
   expect(r.status).toBe(429);
   expect(r.body.code).toBe('TROP_DE_REQUETES');
+  expect((await request(a).post('/y/c')).status).toBe(200);
 });
