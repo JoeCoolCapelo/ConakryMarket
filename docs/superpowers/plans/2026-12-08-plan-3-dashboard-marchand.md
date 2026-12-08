@@ -411,3 +411,18 @@
   - afficher `visible_en_vitrine` sur la liste des produits ;
   - au changement de slug, avertir que l'ancien lien cesse de fonctionner et peut être repris par une autre boutique.
 - Sécurité, à traiter avec le plan 6 (mot de passe oublié) : un changement de mot de passe n'invalide pas les jetons JWT déjà émis (7 jours). Ajouter un `mot_de_passe_modifie_le` vérifié par `protect`.
+
+### Ajouts après la relecture finale du plan 3
+
+- Plan 4 :
+  - ajouter un verrou consultatif PostgreSQL aux tâches planifiées (spec §7.7) ;
+  - arrêter proprement le planificateur à l'arrêt du serveur (la fonction d'arrêt renvoyée par `demarrerTaches` n'est pas encore utilisée dans `server.js`).
+- Plan 7 :
+  - **Format des URL d'images.** Seules les URL renvoyées par `POST /api/marchand/images` sont acceptées : chemin exact, sans transformation, sans query ni fragment.
+  - **Statistiques.** `?mois` ne limite que `evolution_mensuelle` ; les autres agrégats couvrent toute la période. Les villes sont affichées en `initcap`.
+  - **Annulations concurrentes.** Sur un 409 (`STATUT_CONFLIT` ou `TRANSITION_INVALIDE`), recharger la commande.
+- Petits points différés :
+  - **Recherche.** Le type MIME envoyé par le client n'est pas vérifié (un GIF renommé fera échouer l'enregistrement du produit en 400). `CMD-n` dans la recherche clients cherche dans le nom. `+224` seul ne trouve rien. `%` et `_` ne sont pas échappés dans les recherches.
+  - **Concurrence.** Une lecture de PATCH produit n'est pas verrouillée.
+  - **Tests.** Pas de test unitaire des cas limites de `slugLocalLibre`.
+- Tests : la base PostgreSQL de test tourne en mémoire sans fsync (`docker-compose.test.yml`), ce qui fait passer la suite complète d'environ 10 min à environ 80 s. Elle est vidée à chaque redémarrage du conteneur, et le `globalSetup` réapplique les migrations.

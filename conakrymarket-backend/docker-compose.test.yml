@@ -6,3 +6,7 @@ services:
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: conakry_test
+    # Base de test jetable : on n'attend plus le disque (beaucoup plus rapide, surtout sous Windows).
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    tmpfs:
+      - /var/lib/postgresql/data
