@@ -1,0 +1,117 @@
+const request = require('supertest');
+const { createApp } = require('../../src/app');
+const { prismaAdmin } = require('../../src/core/db/admin');
+const { resolveBoutiqueFromSlug } = require('../../src/middlewares/resolveBoutique');
+const { gardeVitrine, exigerBoutiqueDisponible } = require('../../src/middlewares/gardeVitrine');
+const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
+const { resetDb, disconnect } = require('../helpers/db');
+const { creerBoutique, creerMoyenPaiement } = require('../helpers/factories');
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const dans = (n) => new Date(Date.now() + n * JOUR_MS);
+
+let app;
+beforeEach(async () => {
+  await resetDb();
+  viderCacheReglages();
+  app = createApp({
+    extraRoutes: (r) => {
+      r.get('/t/garde/:slug', resolveBoutiqueFromSlug, gardeVitrine, exigerBoutiqueDisponible, (req, res) =>
+        res.json({ ok: true })
+      );
+    },
+  });
+});
+afterAll(disconnect);
+
+const get = (slug) => request(app).get(`/api/vitrine/${slug}`);
+
+describe('GET /api/vitrine/:slug', () => {
+  test('boutique en essai : infos publiques sans champs internes', async () => {
+    const b = await creerBoutique({ nom: 'Chez Mariama', ville: 'Conakry' });
+    const res = await get(b.slug);
+    expect(res.status).toBe(200);
+    expect(res.body.disponible).toBe(true);
+    expect(res.body.afficher_mention).toBe(true);
+    expect(res.body.boutique.nom).toBe('Chez Mariama');
+    expect(res.body.boutique.slug).toBe(b.slug);
+    for (const k of ['statut', 'bloquee_par_admin', 'proprietaire_id', 'formule_id', 'date_fin_essai']) {
+      expect(res.body.boutique).not.toHaveProperty(k);
+    }
+  });
+
+  test('seuls les moyens de paiement actifs sont exposés', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620000001' });
+    await creerMoyenPaiement(b.id, { type: 'especes_livraison', numero: null });
+    await creerMoyenPaiement(b.id, { type: 'mtn_momo', numero: '+224660000001', actif: false });
+    const res = await get(b.slug);
+    expect(res.body.moyens_paiement).toHaveLength(2);
+    expect(res.body.moyens_paiement).toEqual(
+      expect.arrayContaining([
+        { type: 'orange_money', numero: '+224620000001' },
+        { type: 'especes_livraison', numero: null },
+      ])
+    );
+  });
+
+  test('sans moyen de paiement : espèces à la livraison par défaut', async () => {
+    const b = await creerBoutique();
+    const res = await get(b.slug);
+    expect(res.body.moyens_paiement).toEqual([{ type: 'especes_livraison', numero: null }]);
+  });
+
+  test('formule avec retirer_mention → afficher_mention false', async () => {
+    const f = await prismaAdmin.formule.create({
+      data: { nom: 'Sans mention', prix_mensuel: 1n, prix_annuel: 1n, retirer_mention: true },
+    });
+    const b = await creerBoutique({ formule_id: f.id });
+    const res = await get(b.slug);
+    expect(res.body.afficher_mention).toBe(false);
+  });
+
+  test('essai expiré (statut stocké périmé) : indisponible, sans écriture en base', async () => {
+    const b = await creerBoutique({ statut: 'essai', date_fin_essai: new Date(Date.now() - JOUR_MS) });
+    await creerMoyenPaiement(b.id);
+    const res = await get(b.slug);
+    expect(res.status).toBe(200);
+    expect(res.body.disponible).toBe(false);
+    expect(res.body.moyens_paiement).toEqual([]);
+    const enBase = await prismaAdmin.boutique.findUnique({ where: { id: b.id } });
+    expect(enBase.statut).toBe('essai');
+  });
+
+  test('boutique bloquée → indisponible', async () => {
+    const b = await creerBoutique({ bloquee_par_admin: true });
+    const res = await get(b.slug);
+    expect(res.status).toBe(200);
+    expect(res.body.disponible).toBe(false);
+  });
+
+  test('slug inconnu → 404 BOUTIQUE_INTROUVABLE', async () => {
+    const res = await get('inconnue');
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('BOUTIQUE_INTROUVABLE');
+  });
+
+  test('slug %00 → 404', async () => {
+    const res = await get('%00');
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('exigerBoutiqueDisponible', () => {
+  test('boutique suspendue → 403 BOUTIQUE_INDISPONIBLE', async () => {
+    const b = await creerBoutique({ date_fin_essai: new Date(Date.now() - JOUR_MS) });
+    const res = await request(app).get(`/t/garde/${b.slug}`);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('BOUTIQUE_INDISPONIBLE');
+    expect(res.body.message).toBe('Cette boutique est temporairement indisponible.');
+  });
+
+  test('boutique active → 200', async () => {
+    const b = await creerBoutique({ statut: 'active', date_fin_abonnement: dans(60) });
+    const res = await request(app).get(`/t/garde/${b.slug}`);
+    expect(res.status).toBe(200);
+  });
+});

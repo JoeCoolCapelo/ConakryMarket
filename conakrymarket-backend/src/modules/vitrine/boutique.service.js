@@ -1,0 +1,32 @@
+// Informations publiques d'une boutique (vitrine). Lecture seule, sous RLS.
+const { withBoutique } = require('../../core/db/tenant');
+
+const CHAMPS_PUBLICS = [
+  'slug', 'nom', 'logo_url', 'banniere_url', 'couleur_principale',
+  'description', 'telephone', 'whatsapp', 'adresse', 'ville',
+];
+
+async function lireInfosPubliques(boutique, disponible) {
+  return withBoutique(boutique.id, async (tx) => {
+    const formule = boutique.formule_id
+      ? await tx.formule.findUnique({ where: { id: boutique.formule_id } })
+      : null;
+    let moyens = [];
+    if (disponible) {
+      const actifs = await tx.moyenPaiement.findMany({
+        where: { boutique_id: boutique.id, actif: true },
+        select: { type: true, numero: true },
+      });
+      moyens = actifs.sort((a, b) => (a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
+      if (moyens.length === 0) moyens = [{ type: 'especes_livraison', numero: null }];
+    }
+    return {
+      boutique: Object.fromEntries(CHAMPS_PUBLICS.map((k) => [k, boutique[k]])),
+      disponible,
+      afficher_mention: !(formule && formule.retirer_mention),
+      moyens_paiement: moyens,
+    };
+  });
+}
+
+module.exports = { lireInfosPubliques };
