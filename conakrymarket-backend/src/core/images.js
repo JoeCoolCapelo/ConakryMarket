@@ -33,11 +33,15 @@ function estImageDeLaBoutique(url, boutiqueId) {
     return false;
   }
   if (u.protocol !== 'https:' || u.hostname !== 'res.cloudinary.com' || u.port !== '') return false;
-  if (u.username || u.password) return false;
-  return (
-    u.pathname.startsWith(`/${cloudName}/image/upload/`) &&
-    u.pathname.includes(`/${dossierBoutique(boutiqueId)}/`)
+  if (u.username || u.password || u.search || u.hash) return false;
+  // Chemin strict : aucune transformation (overlay, fetch…), ni segment encodé ou « .. »,
+  // dossier exact de la boutique, un seul nom de fichier image.
+  if (url.includes('%') || url.includes('..')) return false; // URL brute : pas de segment encodé ni de « .. »
+  const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const motif = new RegExp(
+    `^/${echapper(cloudName)}/image/upload/(?:v\\d+/)?${echapper(dossierBoutique(boutiqueId))}/[A-Za-z0-9_-]+\\.(?:jpg|jpeg|png|webp)$`
   );
+  return motif.test(u.pathname);
 }
 
 module.exports = { imagesConfigurees, televerserImage, dossierBoutique, estImageDeLaBoutique };

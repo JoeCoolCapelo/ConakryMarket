@@ -44,6 +44,15 @@ describe('POST /api/marchand/images', () => {
     expect(mock).toHaveBeenCalledWith(expect.any(Buffer), { dossier: `conakrymarket/boutiques/${boutique.id}` });
   });
 
+  test('échec de Cloudinary → 502 IMAGES_INDISPONIBLES, message français', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    simulerCloudinary(boutique).mockRejectedValue(new Error('cloudinary down'));
+    const res = await envoyer(auth, Buffer.alloc(1024, 1), { filename: 'a.png', contentType: 'image/png' });
+    expect(res.status).toBe(502);
+    expect(res.body.code).toBe('IMAGES_INDISPONIBLES');
+    expect(res.body.message).toBe("Le service d'images est momentanément indisponible.");
+  });
+
   test('text/plain → 400 IMAGE_FORMAT, rien téléversé', async () => {
     const { boutique, auth } = await marchandAvecBoutique();
     const mock = simulerCloudinary(boutique);

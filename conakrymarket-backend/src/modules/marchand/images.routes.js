@@ -10,8 +10,13 @@ async function televerser(req) {
     throw new AppError('Le téléversement d\'images est indisponible.', 503, 'IMAGES_INDISPONIBLES');
   }
   if (!req.file) throw new AppError('Aucune image reçue.', 400, 'IMAGE_MANQUANTE');
-  const { url } = await images.televerserImage(req.file.buffer, { dossier: images.dossierBoutique(req.boutique.id) });
-  return { url };
+  try {
+    const { url } = await images.televerserImage(req.file.buffer, { dossier: images.dossierBoutique(req.boutique.id) });
+    return { url };
+  } catch (err) {
+    console.error('Téléversement Cloudinary impossible :', err && err.message);
+    throw new AppError("Le service d'images est momentanément indisponible.", 502, 'IMAGES_INDISPONIBLES');
+  }
 }
 
 function creerRoutesImages() {

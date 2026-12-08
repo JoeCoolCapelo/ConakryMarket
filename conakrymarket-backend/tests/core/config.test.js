@@ -20,3 +20,17 @@ test('NODE_ENV absent → env production (jamais development par défaut)', () =
     process.env.NODE_ENV = oldEnv; process.env.JWT_SECRET = oldSecret;
   });
 });
+
+test.each([['0', 72], ['-5', 72], ['1.5', 72], ['abc', 72], ['', 72], ['48', 48], ['1', 1]])(
+  'COMMANDE_EXPIRATION_HEURES=%p → %p', (valeur, attendu) => {
+    jest.isolateModules(() => {
+      const ancien = process.env.COMMANDE_EXPIRATION_HEURES;
+      process.env.COMMANDE_EXPIRATION_HEURES = valeur;
+      try {
+        expect(require('../../src/core/config').commandes.expirationHeures).toBe(attendu);
+      } finally {
+        if (ancien === undefined) delete process.env.COMMANDE_EXPIRATION_HEURES;
+        else process.env.COMMANDE_EXPIRATION_HEURES = ancien;
+      }
+    });
+  });

@@ -31,7 +31,11 @@ const config = Object.freeze({
   }),
   commandes: Object.freeze({
     // Délai au-delà duquel une commande jamais confirmée est annulée automatiquement.
-    expirationHeures: Number(process.env.COMMANDE_EXPIRATION_HEURES) || 72,
+    // Entier ≥ 1, sinon 72.
+    expirationHeures: (() => {
+      const n = Number(process.env.COMMANDE_EXPIRATION_HEURES);
+      return Number.isInteger(n) && n >= 1 ? n : 72;
+    })(),
   }),
   // Tâches planifiées (expiration des commandes) : désactivées en test ou avec TACHES_ACTIVES=false.
   tachesActives: process.env.TACHES_ACTIVES !== 'false' && env !== 'test',
