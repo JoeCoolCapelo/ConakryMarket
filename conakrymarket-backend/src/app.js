@@ -6,6 +6,7 @@ const { errorHandler } = require('./middlewares/errorHandler');
 const { AppError } = require('./core/errors');
 const healthRoutes = require('./modules/public/health.routes');
 const { creerRoutesAuth } = require('./modules/auth/auth.routes');
+const { creerRoutesFormules } = require('./modules/public/formules.routes');
 const { creerRoutesVitrine } = require('./modules/vitrine/vitrine.routes');
 const { creerRoutesMarchand } = require('./modules/marchand/marchand.routes');
 
@@ -25,6 +26,7 @@ function createApp({ extraRoutes } = {}) {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', healthRoutes);
+  app.use('/api/public', creerRoutesFormules());
   app.use('/api/auth', creerRoutesAuth()); // limiteurs instanciés par app
   app.use('/api/vitrine', creerRoutesVitrine());
   app.use('/api/marchand', creerRoutesMarchand());
