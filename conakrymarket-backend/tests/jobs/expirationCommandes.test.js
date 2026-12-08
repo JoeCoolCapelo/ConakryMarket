@@ -140,3 +140,15 @@ test('cree_le à la microseconde et commandes ignorées : la pagination se termi
   await expect(expirerCommandes(new Date(), { taillePage: 1 })).resolves.toEqual({ expirees: 1, ignorees: 3 });
   expect(await statut(commande.id)).toBe('annulee');
 }, 20000);
+
+test('boutique réactivée il y a 1 h : commande nouvelle de 120 h inchangée', async () => {
+  const { commande } = await commandeAge(120, { boutiqueOverrides: { reactivee_le: ilYa(1) } });
+  await expect(expirerCommandes()).resolves.toEqual({ expirees: 0, ignorees: 0 });
+  expect(await statut(commande.id)).toBe('nouvelle');
+});
+
+test('boutique réactivée il y a 73 h : commande nouvelle de 120 h annulée', async () => {
+  const { commande } = await commandeAge(120, { boutiqueOverrides: { reactivee_le: ilYa(73) } });
+  await expect(expirerCommandes()).resolves.toEqual({ expirees: 1, ignorees: 0 });
+  expect(await statut(commande.id)).toBe('annulee');
+});

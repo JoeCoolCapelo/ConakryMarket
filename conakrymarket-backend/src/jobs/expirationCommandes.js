@@ -24,6 +24,8 @@ async function expirerCommandes(maintenant = new Date(), { taillePage = TAILLE_P
         statut: 'nouvelle',
         boutique: { bloquee_par_admin: false },
         AND: [
+          // Après une réactivation, le marchand dispose du même délai pour traiter ses anciennes commandes.
+          { boutique: { OR: [{ reactivee_le: null }, { reactivee_le: { lt: limite } }] } },
           { cree_le: { lt: limite } },
           ...(curseur ? [{ id: { gt: curseur } }] : []),
         ],
