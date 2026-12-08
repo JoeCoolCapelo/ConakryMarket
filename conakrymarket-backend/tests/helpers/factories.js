@@ -61,7 +61,47 @@ async function creerMoyenPaiement(boutiqueId, overrides = {}) {
   });
 }
 
+// Commande comme en vitrine : consomme prochain_numero_commande, décrémente le stock, crée ou
+// met à jour la fiche client (nb_commandes, total_achats) et l'historique initial ('client').
+// articles : [{ produit, quantite }] ; client : { nom?, telephone?, email? }.
+async function creerCommande(boutiqueId, { statut = 'nouvelle', articles = [], client = {}, cree_le } = {}) {
+  const c = { nom: 'Client Test', telephone: '+224620000001', email: null, ...client };
+  const lignes = articles.map(({ produit, quantite }) => ({
+    boutique_id: boutiqueId, produit_id: produit.id, nom: produit.nom, prix_unitaire: produit.prix, quantite,
+    sous_total: produit.prix * BigInt(quantite),
+  }));
+  const montant_total = lignes.reduce((s, l) => s + l.sous_total, 0n);
+  return prismaAdmin.$transaction(async (tx) => {
+    for (const l of lignes) {
+      await tx.produit.update({ where: { id: l.produit_id }, data: { stock: { decrement: l.quantite } } });
+    }
+    const [{ numero }] = await tx.$queryRaw`UPDATE boutiques SET prochain_numero_commande = prochain_numero_commande + 1 WHERE id = ${boutiqueId}::uuid RETURNING prochain_numero_commande - 1 AS numero`;
+    const fiche = await tx.clientBoutique.upsert({
+      where: { boutique_id_telephone: { boutique_id: boutiqueId, telephone: c.telephone } },
+      create: {
+        boutique_id: boutiqueId, nom: c.nom, telephone: c.telephone, email: c.email,
+        nb_commandes: 1, total_achats: montant_total,
+      },
+      update: { nb_commandes: { increment: 1 }, total_achats: { increment: montant_total } },
+    });
+    const commande = await tx.commande.create({
+      data: {
+        boutique_id: boutiqueId, numero: Number(numero), jeton_suivi: randomUUID().replace(/-/g, ''),
+        client_id: fiche.id, client_nom: c.nom, client_telephone: c.telephone, client_email: c.email,
+        montant_total, mode_paiement: 'orange_money', statut, ...(cree_le ? { cree_le } : {}),
+      },
+    });
+    await tx.commandeArticle.createMany({ data: lignes.map((l) => ({ ...l, commande_id: commande.id })) });
+    await tx.commandeHistorique.create({
+      data: { boutique_id: boutiqueId, commande_id: commande.id, statut: 'nouvelle', par: 'client', ...(cree_le ? { date: cree_le } : {}) },
+    });
+    return commande;
+  });
+}
+
 // En-tête Authorization (Bearer) pour un utilisateur créé par creerMarchand.
 const jetonMarchand = (utilisateur) => `Bearer ${signerJeton({ sub: utilisateur.id, role: utilisateur.role })}`;
 
-module.exports = { jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement };
+module.exports = {
+  jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement, creerCommande,
+};
