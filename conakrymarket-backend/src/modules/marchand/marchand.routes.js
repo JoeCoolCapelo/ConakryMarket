@@ -7,6 +7,9 @@ const { creerRoutesImages } = require('./images.routes');
 const { creerRoutesCategories } = require('../categories/categorie.routes');
 const { creerRoutesProduits } = require('../produits/produit.routes');
 const { creerRoutesCommandes } = require('../commandes/commande.routes');
+const { creerRoutesClients } = require('../clients/client.routes');
+const { creerRoutesAvis } = require('../avis/avis.routes');
+const { creerRoutesStats } = require('../stats/stats.routes');
 
 // Routeur du dashboard marchand : chaîne commune (jeton, rôle, boutique du propriétaire, abonnement),
 // puis un sous-routeur par ressource.
@@ -18,6 +21,9 @@ function creerRoutesMarchand() {
   router.use('/categories', creerRoutesCategories());
   router.use('/produits', creerRoutesProduits());
   router.use('/commandes', creerRoutesCommandes());
+  router.use('/clients', creerRoutesClients());
+  router.use('/avis', creerRoutesAvis());
+  router.use('/stats', creerRoutesStats());
   return router;
 }
 

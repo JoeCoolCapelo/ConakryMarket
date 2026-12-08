@@ -131,4 +131,4 @@ async function changerStatut(boutiqueId, commandeId, vers, { par, attendu } = {}
   });
 }
 
-module.exports = { lister, lire, changerStatut };
+module.exports = { lister, lire, changerStatut, formeListe };
