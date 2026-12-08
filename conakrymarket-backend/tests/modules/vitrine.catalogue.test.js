@@ -126,7 +126,8 @@ describe('liste des produits', () => {
   });
 
   test('requête invalide : par_page trop grand, paramètre inconnu, tri inconnu', async () => {
-    for (const qs of ['par_page=49', 'foo=1', 'tri=hasard', 'page=0', 'prix_min=-1', 'q=', 'mis_en_avant=oui']) {
+    for (const qs of ['par_page=49', 'foo=1', 'tri=hasard', 'page=0', 'prix_min=-1', 'q=', 'mis_en_avant=oui',
+      'prix_min=99999999999999999999', 'prix_max=99999999999999999999', 'page=99999999999999999999']) {
       const res = await get(`${b.slug}/produits?${qs}`);
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('VALIDATION');
@@ -155,6 +156,32 @@ describe('limite de formule (max_produits)', () => {
     expect((await get(`${b.slug}/produits/${p1.slug}`)).status).toBe(200);
     const cats = await get(`${b.slug}/categories`);
     expect(cats.body.categories[0].nb_produits).toBe(0);
+  });
+});
+
+describe('quota de formule : cas limites', () => {
+  test('un produit inactif ancien ne consomme pas le quota', async () => {
+    const f = await prismaAdmin.formule.create({
+      data: { nom: 'Quota-test', prix_mensuel: 0n, prix_annuel: 0n, max_produits: 2 },
+    });
+    const b = await creerBoutique({ formule_id: f.id });
+    await creerProduit(b.id, { cree_le: date(1), actif: false });
+    const p2 = await creerProduit(b.id, { cree_le: date(2) });
+    const p3 = await creerProduit(b.id, { cree_le: date(3) });
+    const p4 = await creerProduit(b.id, { cree_le: date(4) });
+    const res = await get(`${b.slug}/produits`);
+    expect(res.body.produits.map((p) => p.id).sort()).toEqual([p2.id, p3.id].sort());
+    expect((await get(`${b.slug}/produits/${p4.slug}`)).status).toBe(404);
+  });
+
+  test('max_produits null : tous les produits actifs sont visibles', async () => {
+    const f = await prismaAdmin.formule.create({
+      data: { nom: 'Illimitee-test', prix_mensuel: 0n, prix_annuel: 0n, max_produits: null },
+    });
+    const b = await creerBoutique({ formule_id: f.id });
+    for (let i = 1; i <= 5; i += 1) await creerProduit(b.id, { cree_le: date(i) });
+    await creerProduit(b.id, { actif: false });
+    expect((await get(`${b.slug}/produits`)).body.total).toBe(5);
   });
 });
 
@@ -205,6 +232,9 @@ describe('fiche produit et avis', () => {
     expect(p2.body.avis.map((a) => a.commentaire)).toEqual(['ancien']);
     expect((await get(`${b.slug}/produits/${p.slug}/avis?par_page=51`)).status).toBe(400);
     expect((await get(`${b.slug}/produits/${p.slug}/avis?foo=1`)).body.code).toBe('VALIDATION');
+    const enorme = await get(`${b.slug}/produits/${p.slug}/avis?page=99999999999999999999`);
+    expect(enorme.status).toBe(400);
+    expect(enorme.body.code).toBe('VALIDATION');
   });
 });
 
