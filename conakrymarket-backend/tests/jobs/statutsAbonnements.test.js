@@ -1,6 +1,6 @@
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
-const { recalculerStatuts } = require('../../src/jobs/statutsAbonnements');
+const { recalculerStatuts, appliquerTransition } = require('../../src/jobs/statutsAbonnements');
 const { resetDb, disconnect } = require('../helpers/db');
 const { creerBoutique } = require('../helpers/factories');
 
@@ -52,4 +52,15 @@ test('parcourt toutes les pages', async () => {
   for (let i = 0; i < 3; i += 1) await creerBoutique({ statut: 'essai', date_fin_essai: dans(-1) });
   const { transitions } = await recalculerStatuts(new Date(), { taillePage: 2 });
   expect(transitions).toHaveLength(3);
+});
+
+test("une boutique modifiée après la lecture n'est pas écrasée", async () => {
+  const b = await creerBoutique({ statut: 'essai', date_fin_essai: dans(-1) });
+  const lue = await prismaAdmin.boutique.findUnique({ where: { id: b.id } });
+  // Validation d'admin entre la lecture et l'écriture.
+  await prismaAdmin.boutique.update({ where: { id: b.id }, data: { date_fin_abonnement: dans(30) } });
+  await expect(appliquerTransition(lue, 'suspendue')).resolves.toBe(false);
+  expect(await statutDe(b.id)).toBe('essai');
+  const fraiche = await prismaAdmin.boutique.findUnique({ where: { id: b.id } });
+  await expect(appliquerTransition(fraiche, 'active')).resolves.toBe(true);
 });

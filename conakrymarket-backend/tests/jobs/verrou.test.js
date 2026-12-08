@@ -42,3 +42,25 @@ test('des verrous de noms différents sont indépendants', async () => {
   ]);
   expect(a.execute && b.execute).toBe(true);
 });
+
+test("la libération de A ne libère pas le bail repris par B", async () => {
+  const lire = async () => (await prismaAdmin.$queryRaw`SELECT expire_le > now() AS actif FROM verrous_taches WHERE nom = 'x'`)[0].actif;
+  await executerSousVerrou('x', async () => {
+    // Le bail de A expire, B le reprend (nouvelle échéance dans une heure).
+    await prismaAdmin.$executeRaw`UPDATE verrous_taches SET expire_le = now() + interval '1 hour' WHERE nom = 'x'`;
+  });
+  expect(await lire()).toBe(true);
+});
+
+test("une erreur de libération ne masque pas le résultat de fn", async () => {
+  const erreur = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const original = prismaAdmin.$executeRaw;
+  prismaAdmin.$executeRaw = jest.fn().mockRejectedValue(new Error('base coupée'));
+  try {
+    await expect(executerSousVerrou('x', async () => 'ok')).resolves.toEqual({ execute: true, resultat: 'ok' });
+    expect(erreur).toHaveBeenCalled();
+  } finally {
+    prismaAdmin.$executeRaw = original;
+    erreur.mockRestore();
+  }
+});

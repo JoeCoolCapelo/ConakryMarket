@@ -6,6 +6,21 @@ const { lireReglage } = require('../modules/reglages/reglages.service');
 
 const TAILLE_PAGE = 500;
 
+// Écrit la transition seulement si la boutique est telle qu'on l'a lue (statut et dates) :
+// une validation d'admin survenue entre la lecture et l'écriture n'est jamais écrasée.
+async function appliquerTransition(b, vers) {
+  const { count } = await prismaAdmin.boutique.updateMany({
+    where: {
+      id: b.id,
+      statut: b.statut,
+      date_fin_essai: b.date_fin_essai,
+      date_fin_abonnement: b.date_fin_abonnement,
+    },
+    data: { statut: vers },
+  });
+  return count > 0;
+}
+
 async function recalculerStatuts(maintenant = new Date(), { taillePage = TAILLE_PAGE } = {}) {
   // Lu une seule fois, hors transaction (pool réduit).
   const seuil = (await lireReglage('seuil_alerte_jours')) ?? 7;
@@ -22,12 +37,8 @@ async function recalculerStatuts(maintenant = new Date(), { taillePage = TAILLE_
     for (const b of page) {
       const vers = calculerStatut(b, maintenant, seuil);
       if (vers === b.statut) continue;
-      const { count } = await prismaAdmin.boutique.updateMany({
-        where: { id: b.id, statut: b.statut },
-        data: { statut: vers },
-      });
       // plan 6 : notifier abonnement.alerte / abonnement.suspendu selon vers
-      if (count > 0) transitions.push({ boutique_id: b.id, de: b.statut, vers });
+      if (await appliquerTransition(b, vers)) transitions.push({ boutique_id: b.id, de: b.statut, vers });
     }
     if (page.length < taillePage) break;
     curseur = page[page.length - 1].id;
@@ -35,4 +46,4 @@ async function recalculerStatuts(maintenant = new Date(), { taillePage = TAILLE_
   return { transitions };
 }
 
-module.exports = { recalculerStatuts, TAILLE_PAGE };
+module.exports = { recalculerStatuts, appliquerTransition, TAILLE_PAGE };
