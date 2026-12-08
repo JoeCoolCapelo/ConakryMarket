@@ -47,7 +47,7 @@
 
 ## Review Focus
 
-1. **Le marchand annule une commande à l'instant où la tâche d'expiration l'annule aussi.** Le stock n'est remis qu'une fois, une seule ligne `annulee` apparaît dans l'historique, et l'appel perdant reçoit 409 `STATUT_CONFLIT` (côté marchand) ou est ignoré (côté tâche). Test dans la Task 7.
+1. **Le marchand annule une commande à l'instant où la tâche d'expiration l'annule aussi.** Le stock n'est remis qu'une fois, une seule ligne `annulee` apparaît dans l'historique, et l'appel perdant reçoit un 409 (`STATUT_CONFLIT` ou `TRANSITION_INVALIDE` selon le moment) côté marchand ou est ignoré (côté tâche). Test dans la Task 7.
 2. **Annuler une commande dont un produit a été supprimé depuis** (`produit_id` null). L'annulation réussit, les autres lignes retrouvent leur stock, et rien ne plante. Test dans la Task 6.
 3. **Deux créations de produit simultanées alors qu'il reste une place dans la formule.** Exactement une réussit (201), l'autre reçoit 403 `LIMITE_FORMULE`, et le nombre de produits ne dépasse jamais `max_produits`. Test dans la Task 5.
 4. **La boutique A envoie des identifiants appartenant à B** : `categorie_id` dans le corps, une URL d'image du dossier de B, ou l'id d'une commande, d'un client ou d'un avis de B dans l'URL. Résultat attendu : 400 ou 404, et rien ne change chez B. Tests dans les Tasks 3, 4, 5, 6 et 8.
