@@ -143,8 +143,10 @@ describe('stock', () => {
   test('rollback : un produit en rupture annule toute la commande', async () => {
     const b = await creerBoutique();
     await creerMoyenPaiement(b.id);
-    const a = await creerProduit(b.id, { stock: 5 });
-    const z = await creerProduit(b.id, { stock: 0 });
+    // Rôles choisis après création : A (en stock) est toujours verrouillé/décrémenté en premier.
+    const [a, z] = [await creerProduit(b.id, { stock: 5 }), await creerProduit(b.id, { stock: 5 })]
+      .sort((x, y) => (x.id < y.id ? -1 : 1));
+    await prismaAdmin.produit.update({ where: { id: z.id }, data: { stock: 0 } });
     const res = await commander(b.slug, corps([{ produit_id: a.id, quantite: 1 }, { produit_id: z.id, quantite: 1 }]));
     expect(res.status).toBe(409);
     expect(res.body.details[0].produit_id).toBe(z.id);
@@ -154,6 +156,30 @@ describe('stock', () => {
     expect(boutique.prochain_numero_commande).toBe(1);
     expect(await prismaAdmin.commande.count()).toBe(0);
     expect(await prismaAdmin.clientBoutique.count()).toBe(0);
+  });
+
+  test("rollback : échec après le numéro et l'upsert client annule tout", async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p = await creerProduit(b.id, { stock: 5 });
+    // Une commande numéro 1 existe déjà alors que le compteur vaut 1 : l'insertion de la
+    // commande échoue (unique boutique_id, numero) APRÈS stock, numéro et fiche client.
+    await prismaAdmin.commande.create({
+      data: {
+        boutique_id: b.id, numero: 1, jeton_suivi: `jeton-collision-${b.id}`, client_nom: 'Ancien',
+        client_telephone: '+224620000000', montant_total: 1000n, mode_paiement: 'especes_livraison',
+      },
+    });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 2 }]));
+    // P2002 sur commandes (boutique_id, numero) → 409 CONFLIT (errorHandler), pas STOCK_INSUFFISANT.
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('CONFLIT');
+    expect(await stock(p.id)).toBe(5);
+    const boutique = await prismaAdmin.boutique.findUnique({ where: { id: b.id } });
+    expect(boutique.prochain_numero_commande).toBe(1);
+    expect(await prismaAdmin.clientBoutique.count()).toBe(0);
+    expect(await prismaAdmin.commande.count()).toBe(1);
+    expect(await prismaAdmin.commandeArticle.count()).toBe(0);
   });
 });
 
@@ -215,6 +241,21 @@ describe('fiche client', () => {
     const fiches = await prismaAdmin.clientBoutique.findMany({ where: { boutique_id: b.id } });
     expect(fiches).toHaveLength(1);
     expect(fiches[0]).toMatchObject({ telephone: '+224621234567', nb_commandes: 4, total_achats: 10000n });
+  });
+
+  test('nouveau téléphone : deux premières commandes simultanées → une seule fiche', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id);
+    const p1 = await creerProduit(b.id, { prix: 1000n, stock: 10 });
+    const p2 = await creerProduit(b.id, { prix: 3000n, stock: 10 });
+    const resultats = await Promise.all([
+      commander(b.slug, corps([{ produit_id: p1.id, quantite: 1 }], { client: client({ telephone: '628000001' }) })),
+      commander(b.slug, corps([{ produit_id: p2.id, quantite: 1 }], { client: client({ telephone: '628000001' }) })),
+    ]);
+    expect(resultats.map((r) => r.status)).toEqual([201, 201]);
+    const fiches = await prismaAdmin.clientBoutique.findMany({ where: { boutique_id: b.id } });
+    expect(fiches).toHaveLength(1);
+    expect(fiches[0]).toMatchObject({ telephone: '+224628000001', nb_commandes: 2, total_achats: 4000n });
   });
 
   test('téléphone invalide → 400 VALIDATION sur body.client.telephone', async () => {
