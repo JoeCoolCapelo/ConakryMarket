@@ -11,6 +11,8 @@ function creerRoutesAuth() {
   router.post('/inscription', creerLimiteurInscription(), validate({ body: schemas.inscription }), controller.inscription);
   router.post('/connexion', creerLimiteurConnexion(), validate({ body: schemas.connexion }), controller.connexion);
   router.get('/moi', protect, controller.moi);
+  router.patch('/moi', protect, validate({ body: schemas.modifierProfil }), controller.modifierProfil);
+  router.post('/mot-de-passe', protect, creerLimiteurConnexion(), validate({ body: schemas.changerMotDePasse }), controller.changerMotDePasse);
   return router;
 }
 

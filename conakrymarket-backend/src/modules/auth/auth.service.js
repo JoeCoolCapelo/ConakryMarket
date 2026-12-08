@@ -129,10 +129,29 @@ async function profil(user) {
   return { user, boutique: await boutiqueDe(user.id) };
 }
 
+async function modifierProfil(userId, { nom, telephone }) {
+  const user = await prismaAdmin.utilisateur.update({
+    where: { id: userId },
+    data: { ...(nom !== undefined && { nom }), ...(telephone !== undefined && { telephone }) },
+    select: CHAMPS_USER,
+  });
+  return { user };
+}
+
+// 400 (et non 401) si l'actuel est faux : le frontend ne doit pas déconnecter l'utilisateur.
+async function changerMotDePasse(userId, { actuel, nouveau }) {
+  const trouve = await prismaAdmin.utilisateur.findUnique({ where: { id: userId }, select: { mot_de_passe_hash: true } });
+  if (!trouve || !(await verifierMotDePasse(actuel, trouve.mot_de_passe_hash))) {
+    throw new AppError('Mot de passe actuel incorrect.', 400, 'MOT_DE_PASSE_INCORRECT');
+  }
+  await prismaAdmin.utilisateur.update({ where: { id: userId }, data: { mot_de_passe_hash: await hacherMotDePasse(nouveau) } });
+  return { message: 'Mot de passe modifié.' };
+}
+
 // Utilisé par le middleware protect : null si l'id est invalide ou l'utilisateur supprimé.
 async function trouverUtilisateurActif(id) {
   if (typeof id !== 'string' || !UUID_REGEX.test(id)) return null;
   return prismaAdmin.utilisateur.findUnique({ where: { id }, select: CHAMPS_USER });
 }
 
-module.exports = { inscrire, connecter, profil, trouverUtilisateurActif };
+module.exports = { inscrire, connecter, profil, modifierProfil, changerMotDePasse, trouverUtilisateurActif };

@@ -4,11 +4,13 @@ const { z } = require('zod');
 // Email normalisé (trim + minuscules) avant validation, stockage et recherche.
 const email = z.string().trim().toLowerCase().email('Email invalide').max(254);
 
+const telephone = z.string().trim().regex(/^\+?[0-9 ()-]{6,30}$/, 'Téléphone invalide');
+
 const inscription = z
   .object({
     nom: z.string().trim().min(2).max(100),
     email,
-    telephone: z.string().trim().regex(/^\+?[0-9 ()-]{6,30}$/, 'Téléphone invalide'),
+    telephone,
     // bcrypt ne considère que les 72 premiers octets.
     mot_de_passe: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères').max(72),
     boutique: z
@@ -29,4 +31,24 @@ const connexion = z
   })
   .strict();
 
-module.exports = { inscription, connexion };
+// L'email n'est pas modifiable : .strict() le refuse (400 VALIDATION).
+const modifierProfil = z
+  .object({
+    nom: z.string().trim().min(2).max(100).optional(),
+    telephone: telephone.optional(),
+  })
+  .strict();
+
+const changerMotDePasse = z
+  .object({
+    actuel: z.string().min(1).max(200),
+    // bcrypt ne considère que les 72 premiers octets.
+    nouveau: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères').max(72),
+  })
+  .strict()
+  .refine((d) => d.nouveau !== d.actuel, {
+    path: ['nouveau'],
+    message: "Le nouveau mot de passe doit être différent de l'actuel",
+  });
+
+module.exports = { inscription, connexion, modifierProfil, changerMotDePasse };

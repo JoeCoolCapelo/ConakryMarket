@@ -15,4 +15,12 @@ const moi = capturer(async (req, res) => {
   res.status(200).json(await service.profil(req.user));
 });
 
-module.exports = { inscription, connexion, moi };
+const modifierProfil = capturer(async (req, res) => {
+  res.status(200).json(await service.modifierProfil(req.user.id, req.body));
+});
+
+const changerMotDePasse = capturer(async (req, res) => {
+  res.status(200).json(await service.changerMotDePasse(req.user.id, req.body));
+});
+
+module.exports = { inscription, connexion, moi, modifierProfil, changerMotDePasse };
