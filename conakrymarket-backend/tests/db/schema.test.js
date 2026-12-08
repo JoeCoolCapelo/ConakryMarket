@@ -1,4 +1,5 @@
 const { prismaAdmin } = require('../../src/core/db/admin');
+const { creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement } = require('../helpers/factories');
 
 afterAll(async () => {
   await prismaAdmin.$disconnect();
@@ -75,4 +76,26 @@ describe('clés étrangères intra-boutique', () => {
     });
     expect(produit.categorie_id).toBe(categorieA.id);
   });
+});
+
+test('avis.cree_le est renseignée par défaut ; fabriques catégorie et moyen de paiement', async () => {
+  const boutique = await creerBoutique();
+  try {
+    const categorie = await creerCategorie(boutique.id);
+    const moyen = await creerMoyenPaiement(boutique.id);
+    expect(moyen).toMatchObject({ type: 'orange_money', numero: '+224620000000', actif: true });
+    const produit = await creerProduit(boutique.id, { categorie_id: categorie.id });
+    expect(produit.categorie_id).toBe(categorie.id);
+    const commande = await prismaAdmin.commande.create({
+      data: { boutique_id: boutique.id, numero: 1, jeton_suivi: `jeton-${boutique.id}`, client_nom: 'C',
+        client_telephone: '+224621234567', montant_total: 10000n, mode_paiement: 'especes_livraison' },
+    });
+    const avis = await prismaAdmin.avis.create({
+      data: { boutique_id: boutique.id, produit_id: produit.id, commande_id: commande.id, nom_client: 'C', note: 5 },
+    });
+    expect(avis.cree_le).toBeInstanceOf(Date);
+  } finally {
+    await prismaAdmin.boutique.deleteMany({ where: { id: boutique.id } });
+    await prismaAdmin.utilisateur.deleteMany({ where: { id: boutique.proprietaire_id } });
+  }
 });

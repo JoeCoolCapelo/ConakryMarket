@@ -15,8 +15,9 @@ function creerLimiteur(windowMs, limit) {
 // Fabriques : chaque app (createApp) instancie ses propres compteurs en mémoire.
 const creerLimiteurConnexion = () => creerLimiteur(config.rateLimit.loginWindowMs, config.rateLimit.loginMax);
 const creerLimiteurInscription = () => creerLimiteur(config.rateLimit.registerWindowMs, config.rateLimit.registerMax);
+const creerLimiteurCommande = () => creerLimiteur(config.rateLimit.commandeWindowMs, config.rateLimit.commandeMax);
 
 const limiteurConnexion = creerLimiteurConnexion();
 const limiteurInscription = creerLimiteurInscription();
 
-module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription };
+module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription, creerLimiteurCommande };

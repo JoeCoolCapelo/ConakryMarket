@@ -100,3 +100,29 @@ test('limiteurConnexion : 429 après le maximum', async () => {
   expect(r.status).toBe(429);
   expect(r.body).toEqual({ status: 'fail', code: 'TROP_DE_REQUETES', message: 'Trop de tentatives, réessayez plus tard.' });
 });
+test('AppError avec details : details renvoyés tels quels', async () => {
+  const details = [{ produit_id: 'x', stock_disponible: 0 }];
+  const a = createApp({
+    extraRoutes: (r) => {
+      r.get('/api/det', () => { throw new AppError('Stock insuffisant.', 409, 'STOCK_INSUFFISANT', details); });
+      r.get('/api/nodet', () => { throw new AppError('Interdit', 403, 'INTERDIT'); });
+    },
+  });
+  const r = await request(a).get('/api/det');
+  expect(r.status).toBe(409);
+  expect(r.body.details).toEqual(details);
+  const r2 = await request(a).get('/api/nodet');
+  expect(r2.body).not.toHaveProperty('details');
+});
+test('limiteur de commande : 429 après le maximum', async () => {
+  const config = require('../src/core/config');
+  const { creerLimiteurCommande } = require('../src/middlewares/rateLimit');
+  expect(config.rateLimit.commandeMax).toBe(10);
+  expect(config.rateLimit.commandeWindowMs).toBe(900000);
+  const a = express();
+  a.post('/c', creerLimiteurCommande(), (req, res) => res.json({ ok: 1 }));
+  for (let i = 0; i < config.rateLimit.commandeMax; i++) await request(a).post('/c');
+  const r = await request(a).post('/c');
+  expect(r.status).toBe(429);
+  expect(r.body.code).toBe('TROP_DE_REQUETES');
+});

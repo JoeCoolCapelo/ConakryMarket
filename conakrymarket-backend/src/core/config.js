@@ -28,6 +28,8 @@ const config = Object.freeze({
     loginWindowMs: 15 * 60 * 1000,
     registerMax: 5,
     registerWindowMs: 60 * 60 * 1000,
+    commandeMax: Number(process.env.RATE_LIMIT_COMMANDE_MAX) || 10,
+    commandeWindowMs: Number(process.env.RATE_LIMIT_COMMANDE_WINDOW_MS) || 900000,
   }),
 });
 

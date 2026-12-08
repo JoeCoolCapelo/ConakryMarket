@@ -47,4 +47,17 @@ async function creerProduit(boutiqueId, overrides = {}) {
   });
 }
 
-module.exports = { creerMarchand, creerBoutique, creerProduit };
+async function creerCategorie(boutiqueId, overrides = {}) {
+  const u = unique();
+  return prismaAdmin.categorie.create({
+    data: { nom: `Catégorie ${u}`, slug: `categorie-${u}`, ...overrides, boutique_id: boutiqueId },
+  });
+}
+
+async function creerMoyenPaiement(boutiqueId, overrides = {}) {
+  return prismaAdmin.moyenPaiement.create({
+    data: { type: 'orange_money', numero: '+224620000000', actif: true, ...overrides, boutique_id: boutiqueId },
+  });
+}
+
+module.exports = { creerMarchand, creerBoutique, creerProduit, creerCategorie, creerMoyenPaiement };
