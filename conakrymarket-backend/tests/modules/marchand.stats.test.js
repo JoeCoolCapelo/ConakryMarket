@@ -79,4 +79,21 @@ describe('stats', () => {
     ]);
     expect(res.body.ca_par_ville).toEqual([{ ville: 'Conakry', chiffre_affaires: 10000 }]);
   });
+
+  test('commande d’un mois antérieur : bon bucket ; au-delà de la fenêtre : exclue', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id, { prix: 1000n, stock: 100 });
+    const now = new Date();
+    const dansMois = (decalage) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - decalage, 15, 12));
+    await creerCommande(boutique.id, { statut: 'livree', articles: [{ produit: p, quantite: 2 }], cree_le: dansMois(2) });
+    await creerCommande(boutique.id, { statut: 'payee', articles: [{ produit: p, quantite: 7 }], cree_le: dansMois(5) });
+
+    const res = await stats(auth, '?mois=3');
+    const evo = res.body.evolution_mensuelle;
+    expect(evo).toHaveLength(3);
+    expect(evo[0]).toMatchObject({ mois: dansMois(2).toISOString().slice(0, 7), chiffre_affaires: 2000, nb_commandes: 1 });
+    expect(evo[1]).toMatchObject({ chiffre_affaires: 0, nb_commandes: 0 });
+    expect(evo[2]).toMatchObject({ chiffre_affaires: 0, nb_commandes: 0 });
+    expect(res.body.resume.chiffre_affaires).toBe(9000);
+  });
 });

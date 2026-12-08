@@ -84,6 +84,9 @@ async function deposerAvis(boutique, jeton, { produit_id, note, commentaire }) {
       });
       if (existant) throw new AppError('Vous avez déjà donné votre avis sur ce produit.', 409, 'AVIS_EXISTANT');
 
+      // Même verrou que la modération (avis.service) : le recalcul de note_moyenne ne peut pas
+      // écraser un masquage concurrent avec une moyenne périmée.
+      await tx.$queryRaw`SELECT id FROM produits WHERE id = ${produit_id}::uuid AND boutique_id = ${b}::uuid FOR UPDATE`;
       const avis = await tx.avis.create({
         data: { boutique_id: b, produit_id, commande_id: c.id, nom_client: c.client_nom, note, commentaire: commentaire ?? null },
       });
