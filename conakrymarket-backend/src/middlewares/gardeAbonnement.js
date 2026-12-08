@@ -1,7 +1,7 @@
 // Garde d'abonnement : recalcule le statut, le persiste s'il change, coupe l'accès si bloquée/suspendue.
-const { prismaAdmin } = require('../core/db/admin');
 const { AppError } = require('../core/errors');
 const { calculerStatut, JOUR_MS } = require('../modules/boutiques/statut');
+const { appliquerTransition } = require('../jobs/statutsAbonnements');
 const { lireReglage } = require('../modules/reglages/reglages.service');
 
 async function gardeAbonnement(req, res, next) {
@@ -11,7 +11,8 @@ async function gardeAbonnement(req, res, next) {
     const statut = calculerStatut(req.boutique, maintenant, Number(seuil));
 
     if (statut !== req.boutique.statut) {
-      await prismaAdmin.boutique.update({ where: { id: req.boutique.id }, data: { statut } });
+      // Écriture gardée par les valeurs lues : une validation admin concurrente n'est pas écrasée.
+      await appliquerTransition(req.boutique, statut);
       req.boutique = { ...req.boutique, statut };
     }
 

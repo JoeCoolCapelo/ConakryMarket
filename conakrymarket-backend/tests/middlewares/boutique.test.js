@@ -101,6 +101,21 @@ describe('chaîne marchand', () => {
     expect(en_base.statut).toBe('alerte');
   });
 
+  test("statut périmé : une prolongation admin survenue après la lecture n'est pas écrasée", async () => {
+    const b = await creerBoutique({ statut: 'active', date_fin_essai: dans(-30), date_fin_abonnement: dans(-1) });
+    const lue = await prismaAdmin.boutique.findUniqueOrThrow({ where: { id: b.id } });
+    // validation admin entre la lecture (req.boutique) et l'écriture du garde
+    const prolongee = dans(30);
+    await prismaAdmin.boutique.update({ where: { id: b.id }, data: { date_fin_abonnement: prolongee, statut: 'active' } });
+    const req = { boutique: lue };
+    const res = { set: () => {} };
+    const err = await new Promise((resolve) => gardeAbonnement(req, res, resolve));
+    expect(err.code).toBe('BOUTIQUE_SUSPENDUE');
+    const en_base = await prismaAdmin.boutique.findUniqueOrThrow({ where: { id: b.id } });
+    expect(en_base.statut).toBe('active');
+    expect(en_base.date_fin_abonnement.getTime()).toBe(prolongee.getTime());
+  });
+
   test('admin → 403 ACCES_INTERDIT', async () => {
     const a = await prismaAdmin.utilisateur.create({
       data: { nom: 'Admin', email: 'admin@test.local', mot_de_passe_hash: 'x', role: 'admin' },

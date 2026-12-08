@@ -74,6 +74,18 @@ describe('GET /api/admin/abonnements', () => {
 });
 
 describe('POST valider', () => {
+  test('note vide ou blanche : ignorée, note du marchand conservée', async () => {
+    for (const note of ['', '   ']) {
+      const { b, a } = await boutiqueAvecDemande({ boutique: {} });
+      await prismaAdmin.abonnement.update({ where: { id: a.id }, data: { note: 'Note marchand' } });
+      const res = await valider(a.id, { note });
+      expect(res.status).toBe(200);
+      expect(res.body.abonnement.note).toBe('Note marchand');
+      expect((await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: a.id } })).note).toBe('Note marchand');
+      expect(b.id).toBeTruthy();
+    }
+  });
+
   test('boutique suspendue : réactivée pour 1 mois, reactivee_le posé, accès rétabli', async () => {
     const { user, b, a } = await boutiqueAvecDemande({
       boutique: { statut: 'suspendue', date_fin_essai: new Date(Date.now() - 20 * JOUR_MS), date_fin_abonnement: new Date(Date.now() - 10 * JOUR_MS) },

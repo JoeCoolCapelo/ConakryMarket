@@ -8,7 +8,10 @@ const listeQuery = z.object({
   ...pagination(20, 100),
 });
 
-const validerBody = z.object({ note: z.string().trim().max(500).optional() }).strict();
+// Note vide ou blanche = absente : la note existante n'est pas écrasée.
+const validerBody = z
+  .object({ note: z.string().trim().max(500).transform((v) => (v === '' ? undefined : v)).optional() })
+  .strict();
 const refuserBody = z.object({ note: z.string().trim().min(3).max(500) }).strict();
 
 module.exports = { idParams, listeQuery, validerBody, refuserBody };
