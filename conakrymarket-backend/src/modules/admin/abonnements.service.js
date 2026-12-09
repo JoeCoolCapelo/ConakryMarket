@@ -18,18 +18,8 @@ const formeAbonnement = (a) => ({
 
 const normaliser = (ref) => (ref ?? '').trim().toLowerCase();
 
-async function lister({ statut, page, par_page }) {
-  const where = { statut };
-  const [lignes, total] = await Promise.all([
-    prismaAdmin.abonnement.findMany({
-      where,
-      include: { boutique: { select: { id: true, nom: true, slug: true } }, formule: { select: { id: true, nom: true } } },
-      orderBy: [{ cree_le: statut === 'en_attente' ? 'asc' : 'desc' }, { id: 'asc' }],
-      skip: (page - 1) * par_page, take: par_page,
-    }),
-    prismaAdmin.abonnement.count({ where }),
-  ]);
-
+// Forme liste admin d'une page de demandes (include boutique{id,nom,slug} et formule{id,nom}).
+async function formerDemandes(lignes) {
   // Doublons de référence : une autre demande en_attente ou valide porte la même référence (sans casse ni espaces extrêmes).
   const refs = [...new Set(lignes.map((a) => normaliser(a.reference)).filter(Boolean))];
   const homonymes = refs.length
@@ -38,7 +28,7 @@ async function lister({ statut, page, par_page }) {
         WHERE statut IN ('en_attente', 'valide') AND lower(btrim(reference)) = ANY(${refs}::text[])`
     : [];
 
-  const abonnements = lignes.map((a) => {
+  return lignes.map((a) => {
     const ref = normaliser(a.reference);
     return {
       id: a.id, boutique: a.boutique, formule: a.formule, duree: a.duree, montant: a.montant,
@@ -47,7 +37,22 @@ async function lister({ statut, page, par_page }) {
       reference_deja_utilisee: ref !== '' && homonymes.some((h) => h.ref === ref && h.id !== a.id),
     };
   });
-  return { abonnements, total, page, par_page };
+}
+
+const INCLUDE_LISTE = { boutique: { select: { id: true, nom: true, slug: true } }, formule: { select: { id: true, nom: true } } };
+
+async function lister({ statut, page, par_page }) {
+  const where = { statut };
+  const [lignes, total] = await Promise.all([
+    prismaAdmin.abonnement.findMany({
+      where,
+      include: INCLUDE_LISTE,
+      orderBy: [{ cree_le: statut === 'en_attente' ? 'asc' : 'desc' }, { id: 'asc' }],
+      skip: (page - 1) * par_page, take: par_page,
+    }),
+    prismaAdmin.abonnement.count({ where }),
+  ]);
+  return { abonnements: await formerDemandes(lignes), total, page, par_page };
 }
 
 // Verrou de la boutique puis lecture de la demande (même ordre pour valider et refuser).
@@ -107,4 +112,4 @@ function refuser(admin, id, { note }) {
   }, TX_OPTIONS);
 }
 
-module.exports = { lister, valider, refuser };
+module.exports = { lister, valider, refuser, formerDemandes, INCLUDE_LISTE };
