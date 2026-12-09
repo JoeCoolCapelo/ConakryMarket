@@ -33,7 +33,7 @@ function commandeCreeeMarchand(c) {
   return composer(`Nouvelle commande n° ${c.numero} - ${c.boutique_nom}`, [
     `Vous avez reçu la commande n° ${c.numero} de ${c.client_nom} sur ${c.boutique_nom}.`,
     `Total : ${formaterGnf(c.total)}`,
-  ], { liste: articlesCommande(c), lien: { libelle: 'Gérer mes commandes', url: lienFrontend('/marchand/commandes') } });
+  ], { liste: articlesCommande(c), lien: { libelle: 'Gérer mes commandes', url: lienFrontend('/dashboard/commandes') } });
 }
 
 function commandeCreeeClient(c) {
@@ -43,9 +43,12 @@ function commandeCreeeClient(c) {
   ], { liste: articlesCommande(c), lien: { libelle: 'Suivre ma commande', url: lienSuivi(c) } });
 }
 
+const LIBELLES_STATUT = { nouvelle: 'nouvelle', confirmee: 'confirmée', payee: 'payée', livree: 'livrée', annulee: 'annulée' };
+
 function commandeStatut(c) {
-  return composer(`Commande n° ${c.numero} : ${c.statut} - ${c.boutique_nom}`, [
-    `Bonjour ${c.client_nom}, votre commande n° ${c.numero} chez ${c.boutique_nom} est maintenant : ${c.statut}.`,
+  const statut = LIBELLES_STATUT[c.statut] ?? c.statut;
+  return composer(`Commande n° ${c.numero} : ${statut} - ${c.boutique_nom}`, [
+    `Bonjour ${c.client_nom}, votre commande n° ${c.numero} chez ${c.boutique_nom} est maintenant : ${statut}.`,
   ], { lien: { libelle: 'Suivre ma commande', url: lienSuivi(c) } });
 }
 
@@ -76,14 +79,14 @@ function abonnementAlerte(b) {
   return composer(`Votre abonnement expire bientôt - ${b.boutique_nom}`, [
     `L'abonnement de ${b.boutique_nom} arrive à échéance le ${date(b.echeance)}.`,
     'Renouvelez-le pour que votre boutique reste visible.',
-  ], { lien: { libelle: 'Renouveler mon abonnement', url: lienFrontend('/marchand/abonnement') } });
+  ], { lien: { libelle: 'Renouveler mon abonnement', url: lienFrontend('/dashboard/abonnement') } });
 }
 
 function abonnementSuspendu(b) {
   return composer(`Boutique suspendue - ${b.boutique_nom}`, [
     `L'abonnement de ${b.boutique_nom} a expiré le ${date(b.echeance)} : la boutique est suspendue.`,
     'Soumettez un nouveau paiement pour la réactiver.',
-  ], { lien: { libelle: 'Réactiver ma boutique', url: lienFrontend('/marchand/abonnement') } });
+  ], { lien: { libelle: 'Réactiver ma boutique', url: lienFrontend('/dashboard/abonnement') } });
 }
 
 function boutiqueBloquee(b) {

@@ -49,9 +49,33 @@ describe('modèles', () => {
     expect(m.sujet).not.toMatch(/[\r\n]/);
   });
 
-  test('commandeStatut mentionne le nouveau statut et le lien', () => {
+  test('commandeStatut affiche le statut en français, dans le sujet, le texte et le HTML', () => {
+    const libelles = { nouvelle: 'nouvelle', confirmee: 'confirmée', payee: 'payée', livree: 'livrée', annulee: 'annulée' };
+    for (const [code, libelle] of Object.entries(libelles)) {
+      const x = modeles.commandeStatut({ ...commande, statut: code });
+      for (const champ of [x.sujet, x.texte, x.html]) expect(champ).toContain(libelle);
+    }
+  });
+
+  test('liens marchand et admin exacts', () => {
+    const b = { boutique_nom: 'B', echeance: new Date('2027-01-31T00:00:00Z') };
+    expect(modeles.commandeCreeeMarchand(commande).texte).toContain('http://localhost:5173/dashboard/commandes');
+    expect(modeles.abonnementAlerte(b).texte).toContain('http://localhost:5173/dashboard/abonnement');
+    expect(modeles.abonnementSuspendu(b).html).toContain('http://localhost:5173/dashboard/abonnement');
+    expect(modeles.abonnementSoumis({ ...b, formule_nom: 'Pro' }).texte).toContain('http://localhost:5173/admin/abonnements');
+  });
+
+  test('refus et blocage : motifs échappés', () => {
+    const mal = '<img src=x onerror=1>';
+    for (const m of [modeles.abonnementRefuse({ boutique_nom: 'B', note_admin: mal }),
+      modeles.boutiqueBloquee({ boutique_nom: 'B', motif: mal })]) {
+      expect(m.html).toContain('&lt;img');
+      expect(m.html).not.toContain('<img');
+    }
+  });
+
+  test('commandeStatut lien de suivi', () => {
     const m = modeles.commandeStatut({ ...commande, statut: 'livree' });
-    expect(m.texte).toContain('livree');
     expect(m.texte).toContain('/b/chez-fanta/suivi/jeton123');
   });
 
