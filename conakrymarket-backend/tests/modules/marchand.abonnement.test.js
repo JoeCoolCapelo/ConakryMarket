@@ -72,6 +72,13 @@ describe('GET /abonnement', () => {
     });
   });
 
+  test('l’historique expose la note admin (motif de refus)', async () => {
+    const a = await marchandAvecBoutique();
+    await creerAbonnement(a.boutique.id, { statut: 'refuse', reference: 'REFUSEE', note: 'payé', note_admin: 'Référence introuvable' });
+    const res = await get(a.auth);
+    expect(res.body.historique[0]).toMatchObject({ reference: 'REFUSEE', note: 'payé', note_admin: 'Référence introuvable' });
+  });
+
   test('jours_restants null si suspendue', async () => {
     const { auth } = await marchandAvecBoutique({ date_fin_essai: new Date(Date.now() - JOUR_MS) });
     const res = await get(auth);

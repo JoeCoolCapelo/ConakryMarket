@@ -175,6 +175,15 @@ describe('abonnements, verrous et réactivation', () => {
     expect(ab.statut).toBe('en_attente');
   });
 
+  test('withBoutique(A) ne peut pas créer un abonnement déjà traité ou portant une note admin', async () => {
+    const a = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule, { statut: 'valide' }) })))
+      .rejects.toThrow(/row-level security/);
+    await expect(withBoutique(a.id, tx => tx.abonnement.create({ data: demande(a, formule, { note_admin: 'ok' }) })))
+      .rejects.toThrow(/row-level security/);
+    expect(await prismaAdmin.abonnement.count()).toBe(0);
+  });
+
   test('app_user ne peut pas modifier un abonnement', async () => {
     const a = await creerBoutique();
     const ab = await creerAbonnement(a.id, { formule_id: formule.id });

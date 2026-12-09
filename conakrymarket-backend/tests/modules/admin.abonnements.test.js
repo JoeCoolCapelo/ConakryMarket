@@ -81,9 +81,21 @@ describe('POST valider', () => {
       const res = await valider(a.id, { note });
       expect(res.status).toBe(200);
       expect(res.body.abonnement.note).toBe('Note marchand');
+      expect(res.body.abonnement.note_admin).toBeNull();
       expect((await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: a.id } })).note).toBe('Note marchand');
       expect(b.id).toBeTruthy();
     }
+  });
+
+  test('validation avec note : note admin séparée de celle du marchand, traite_le rempli', async () => {
+    const { a } = await boutiqueAvecDemande();
+    await prismaAdmin.abonnement.update({ where: { id: a.id }, data: { note: 'payé ce matin' } });
+    const res = await valider(a.id, { note: 'Reçu vérifié' });
+    expect(res.status).toBe(200);
+    expect(res.body.abonnement).toMatchObject({ note: 'payé ce matin', note_admin: 'Reçu vérifié' });
+    const ligne = await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: a.id } });
+    expect(ligne.note).toBe('payé ce matin');
+    expect(ligne.traite_le).toBeInstanceOf(Date);
   });
 
   test('boutique suspendue : réactivée pour 1 mois, reactivee_le posé, accès rétabli', async () => {
@@ -95,7 +107,8 @@ describe('POST valider', () => {
     const avant = Date.now();
     const res = await valider(a.id, { note: 'Reçu OK' });
     expect(res.status).toBe(200);
-    expect(res.body.abonnement).toMatchObject({ id: a.id, statut: 'valide', valide_par: admin.id, note: 'Reçu OK' });
+    expect(res.body.abonnement).toMatchObject({ id: a.id, statut: 'valide', valide_par: admin.id, note_admin: 'Reçu OK' });
+    expect(res.body.abonnement.traite_le).toBeTruthy();
     expect(res.body.boutique).toMatchObject({ id: b.id, statut: 'active', formule_id: b.formule_id });
 
     const apres = await relire(b.id);
@@ -167,11 +180,23 @@ describe('POST refuser', () => {
     expect((await refuser(a.id, { note: 'ab' })).status).toBe(400);
   });
 
+  test('la note admin reste séparée de celle du marchand et traite_le est rempli', async () => {
+    const { a } = await boutiqueAvecDemande();
+    await prismaAdmin.abonnement.update({ where: { id: a.id }, data: { note: 'payé ce matin' } });
+    const res = await refuser(a.id, { note: 'Référence introuvable' });
+    expect(res.status).toBe(200);
+    expect(res.body.abonnement).toMatchObject({ note: 'payé ce matin', note_admin: 'Référence introuvable' });
+    const ligne = await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: a.id } });
+    expect(ligne.note).toBe('payé ce matin');
+    expect(ligne.note_admin).toBe('Référence introuvable');
+    expect(ligne.traite_le).toBeInstanceOf(Date);
+  });
+
   test('refus : demande refusée, boutique inchangée, nouvelle demande possible', async () => {
     const { user, b, a } = await boutiqueAvecDemande();
     const res = await refuser(a.id, { note: 'Paiement introuvable' });
     expect(res.status).toBe(200);
-    expect(res.body.abonnement).toMatchObject({ id: a.id, statut: 'refuse', note: 'Paiement introuvable', valide_par: admin.id });
+    expect(res.body.abonnement).toMatchObject({ id: a.id, statut: 'refuse', valide_par: admin.id });
     const apres = await relire(b.id);
     expect(apres.date_fin_abonnement).toEqual(b.date_fin_abonnement);
     expect(apres.statut).toBe(b.statut);

@@ -63,7 +63,7 @@ async function lire(boutique) {
     demande_en_attente: enAttente ? formeDemande(enAttente) : null,
     historique: historique.map((a) => ({
       id: a.id, formule_nom: a.formule.nom, duree: a.duree, montant: a.montant, statut: a.statut,
-      reference: a.reference, date_debut: a.date_debut, date_fin: a.date_fin, note: a.note, cree_le: a.cree_le,
+      reference: a.reference, date_debut: a.date_debut, date_fin: a.date_fin, note: a.note, note_admin: a.note_admin, cree_le: a.cree_le,
     })),
     formules,
     paiement: { numero_orange_money: numero },

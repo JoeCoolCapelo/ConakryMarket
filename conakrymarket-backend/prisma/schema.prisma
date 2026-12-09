@@ -137,6 +137,8 @@ model Boutique {
   ville                    String?
   statut                   StatutBoutique @default(essai)
   bloquee_par_admin        Boolean        @default(false)
+  motif_blocage            String?
+  bloquee_le               DateTime?      @db.Timestamptz(6)
   formule_id               String?        @db.Uuid
   date_fin_essai           DateTime?      @db.Timestamptz(6)
   date_fin_abonnement      DateTime?      @db.Timestamptz(6)
@@ -183,6 +185,8 @@ model Abonnement {
   date_fin      DateTime?        @db.Timestamptz(6)
   valide_par    String?          @db.Uuid
   note          String?
+  note_admin    String?
+  traite_le     DateTime?        @db.Timestamptz(6)
   cree_le       DateTime         @default(now()) @db.Timestamptz(6)
   modifie_le    DateTime         @updatedAt @db.Timestamptz(6)
 

@@ -13,7 +13,7 @@ const dejaTraitee = () => new AppError('Cette demande a déjà été traitée.',
 const formeAbonnement = (a) => ({
   id: a.id, boutique_id: a.boutique_id, formule_id: a.formule_id, duree: a.duree, montant: a.montant,
   statut: a.statut, mode_paiement: a.mode_paiement, reference: a.reference, date_debut: a.date_debut,
-  date_fin: a.date_fin, valide_par: a.valide_par, note: a.note, cree_le: a.cree_le,
+  date_fin: a.date_fin, valide_par: a.valide_par, note: a.note, note_admin: a.note_admin, traite_le: a.traite_le, cree_le: a.cree_le,
 });
 
 const normaliser = (ref) => (ref ?? '').trim().toLowerCase();
@@ -42,7 +42,7 @@ async function lister({ statut, page, par_page }) {
     const ref = normaliser(a.reference);
     return {
       id: a.id, boutique: a.boutique, formule: a.formule, duree: a.duree, montant: a.montant,
-      reference: a.reference, note: a.note, statut: a.statut, date_debut: a.date_debut, date_fin: a.date_fin,
+      reference: a.reference, note: a.note, note_admin: a.note_admin, statut: a.statut, date_debut: a.date_debut, date_fin: a.date_fin,
       cree_le: a.cree_le,
       reference_deja_utilisee: ref !== '' && homonymes.some((h) => h.ref === ref && h.id !== a.id),
     };
@@ -73,7 +73,7 @@ async function valider(admin, id, { note } = {}) {
 
     const { count } = await tx.abonnement.updateMany({
       where: { id, statut: 'en_attente' },
-      data: { statut: 'valide', date_debut, date_fin, valide_par: admin.id, ...(note !== undefined && { note }) },
+      data: { statut: 'valide', date_debut, date_fin, valide_par: admin.id, traite_le: maintenant, ...(note !== undefined && { note_admin: note }) },
     });
     if (count !== 1) throw dejaTraitee();
 
@@ -98,7 +98,7 @@ function refuser(admin, id, { note }) {
     await verrouillerDemande(tx, id);
     const { count } = await tx.abonnement.updateMany({
       where: { id, statut: 'en_attente' },
-      data: { statut: 'refuse', valide_par: admin.id, note },
+      data: { statut: 'refuse', valide_par: admin.id, traite_le: new Date(), note_admin: note },
     });
     if (count !== 1) throw dejaTraitee();
     const abonnement = await tx.abonnement.findUniqueOrThrow({ where: { id } });
