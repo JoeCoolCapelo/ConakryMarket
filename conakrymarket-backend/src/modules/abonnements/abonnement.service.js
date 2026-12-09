@@ -3,6 +3,7 @@ const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { calculerStatut, JOUR_MS } = require('../boutiques/statut');
 const { lireReglage } = require('../reglages/reglages.service');
+const evenements = require('../notifications/evenements');
 
 const HISTORIQUE_MAX = 20;
 
@@ -86,15 +87,16 @@ async function creerDemande(boutique, { formule_id, duree, reference, note }) {
         where: { boutique_id: boutique.id, statut: 'en_attente' }, select: { id: true },
       });
       if (existante) throw demandeEnAttente();
-      return tx.abonnement.create({
+      const creee = await tx.abonnement.create({
         data: {
           boutique_id: boutique.id, formule_id: formule.id, duree,
           montant: duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel,
           statut: 'en_attente', mode_paiement: 'orange_money', reference, note: note ?? null,
         },
       });
+      await evenements.abonnementSoumis(tx, { abonnement_id: creee.id, boutique_nom: boutique.nom, formule_nom: formule.nom });
+      return creee;
     });
-    // plan 6 : notifier abonnement.paiement_soumis (admin)
     return { demande: formeDemandeCreee(demande) };
   } catch (err) {
     // Course entre deux demandes : l'index partiel abonnements_une_demande_en_attente refuse la seconde.

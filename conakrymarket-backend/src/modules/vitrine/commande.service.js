@@ -6,6 +6,7 @@ const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { formaterReference } = require('../commandes/reference');
 const { produitsVisiblesWhere } = require('./catalogue.service');
+const evenements = require('../notifications/evenements');
 
 const ESPECES = 'especes_livraison';
 
@@ -122,6 +123,9 @@ async function creerCommande(boutique, donnees) {
     await tx.commandeHistorique.create({
       data: { boutique_id: b, commande_id: commande.id, statut: 'nouvelle', par: 'client' },
     });
+
+    // Enfilé dans la transaction : annulé avec la commande (rupture de stock, etc.), jamais envoyé ici.
+    await evenements.commandeCreee(tx, { boutique, commande, articles });
 
     const reference = formaterReference(numero);
     return {

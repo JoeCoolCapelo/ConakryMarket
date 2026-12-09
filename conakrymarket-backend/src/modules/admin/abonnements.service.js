@@ -4,6 +4,7 @@ const { AppError } = require('../../core/errors');
 const { calculerStatut } = require('../boutiques/statut');
 const { calculerPeriode } = require('../abonnements/periode');
 const { lireReglage } = require('../reglages/reglages.service');
+const evenements = require('../notifications/evenements');
 
 const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 
@@ -93,21 +94,26 @@ async function valider(admin, id, { note } = {}) {
       select: { id: true, statut: true, formule_id: true, date_fin_abonnement: true },
     });
     const abonnement = await tx.abonnement.findUniqueOrThrow({ where: { id } });
-    // plan 6 : notifier abonnement.valide
+    await evenements.abonnementValide(tx, {
+      abonnement_id: id, boutique, date_fin, reactivation: Boolean(etaitSuspendue),
+    });
     return { abonnement: formeAbonnement(abonnement), boutique: majBoutique };
   }, TX_OPTIONS);
 }
 
 function refuser(admin, id, { note }) {
   return prismaAdmin.$transaction(async (tx) => {
-    await verrouillerDemande(tx, id);
+    const demande = await verrouillerDemande(tx, id);
     const { count } = await tx.abonnement.updateMany({
       where: { id, statut: 'en_attente' },
       data: { statut: 'refuse', valide_par: admin.id, traite_le: new Date(), note_admin: note },
     });
     if (count !== 1) throw dejaTraitee();
     const abonnement = await tx.abonnement.findUniqueOrThrow({ where: { id } });
-    // plan 6 : notifier abonnement.refuse
+    const boutique = await tx.boutique.findUniqueOrThrow({
+      where: { id: demande.boutique_id }, select: { nom: true, proprietaire_id: true },
+    });
+    await evenements.abonnementRefuse(tx, { abonnement_id: id, boutique, note_admin: note });
     return { abonnement: formeAbonnement(abonnement) };
   }, TX_OPTIONS);
 }

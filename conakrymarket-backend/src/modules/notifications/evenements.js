@@ -1,0 +1,102 @@
+// Événements métier -> notifications. Chaque fonction prend (db, données) : `db` est le client de la
+// transaction de l'action (tx de withBoutique ou de prismaAdmin.$transaction), l'enfilement fait donc
+// partie de l'action (annulé avec elle) et rien n'est envoyé ici. Ce module n'importe jamais prismaAdmin.
+// Le commerçant est désigné par boutique.proprietaire_id (jamais de lecture de `utilisateurs` sous app_user).
+const { enfiler } = require('./file');
+const modeles = require('./modeles');
+
+const iso = (d) => new Date(d).toISOString();
+const marchand = (boutique) => ({ utilisateur_id: boutique.proprietaire_id });
+
+// boutique : { nom, slug, proprietaire_id } ; commande : { id, numero, montant_total, client_nom, client_email, jeton_suivi }
+const donneesCommande = (boutique, commande, articles = []) => ({
+  boutique_nom: boutique.nom, boutique_slug: boutique.slug, numero: commande.numero, total: commande.montant_total,
+  client_nom: commande.client_nom, jeton_suivi: commande.jeton_suivi, articles,
+});
+
+// articles : [{ nom, quantite, prix_unitaire }]
+async function commandeCreee(db, { boutique, commande, articles }) {
+  const donnees = donneesCommande(boutique, commande, articles);
+  await enfiler(db, {
+    type: 'commande.creee', destinataire: marchand(boutique), modele: modeles.commandeCreeeMarchand(donnees),
+    cle: `commande.creee:${commande.id}:marchand`,
+  });
+  if (commande.client_email) {
+    await enfiler(db, {
+      type: 'commande.creee', destinataire: { email: commande.client_email }, modele: modeles.commandeCreeeClient(donnees),
+      cle: `commande.creee:${commande.id}:client`,
+    });
+  }
+}
+
+const STATUTS_NOTIFIES = new Set(['confirmee', 'payee', 'livree', 'annulee']);
+
+async function commandeStatutChange(db, { boutique, commande, statut }) {
+  if (!commande.client_email || !STATUTS_NOTIFIES.has(statut)) return;
+  await enfiler(db, {
+    type: 'commande.statut_change', destinataire: { email: commande.client_email },
+    modele: modeles.commandeStatut({ ...donneesCommande(boutique, commande), statut }),
+    cle: `commande.statut:${commande.id}:${statut}`,
+  });
+}
+
+async function abonnementSoumis(db, { abonnement_id, boutique_nom, formule_nom }) {
+  await enfiler(db, {
+    type: 'abonnement.paiement_soumis', destinataire: { role: 'admin' },
+    modele: modeles.abonnementSoumis({ boutique_nom, formule_nom }), cle: `abonnement.soumis:${abonnement_id}`,
+  });
+}
+
+async function abonnementValide(db, { abonnement_id, boutique, date_fin, reactivation }) {
+  await enfiler(db, {
+    type: 'abonnement.valide', destinataire: marchand(boutique),
+    modele: modeles.abonnementValide({ boutique_nom: boutique.nom, date_fin, reactivation }),
+    cle: `abonnement.valide:${abonnement_id}`,
+  });
+}
+
+async function abonnementRefuse(db, { abonnement_id, boutique, note_admin }) {
+  await enfiler(db, {
+    type: 'abonnement.refuse', destinataire: marchand(boutique),
+    modele: modeles.abonnementRefuse({ boutique_nom: boutique.nom, note_admin }),
+    cle: `abonnement.refuse:${abonnement_id}`,
+  });
+}
+
+// Seules les transitions vers 'alerte' et 'suspendue' sont notifiées. echeance : date de fin concernée.
+async function transitionAbonnement(db, { boutique, vers, echeance }) {
+  if (vers === 'alerte') {
+    await enfiler(db, {
+      type: 'abonnement.alerte', destinataire: marchand(boutique),
+      modele: modeles.abonnementAlerte({ boutique_nom: boutique.nom, echeance }),
+      cle: `abonnement.alerte:${boutique.id}:${iso(echeance)}`,
+    });
+  } else if (vers === 'suspendue') {
+    await enfiler(db, {
+      type: 'abonnement.suspendu', destinataire: marchand(boutique),
+      modele: modeles.abonnementSuspendu({ boutique_nom: boutique.nom, echeance }),
+      cle: `abonnement.suspendu:${boutique.id}:${iso(echeance)}`,
+    });
+  }
+}
+
+async function boutiqueBloquee(db, { boutique, motif, bloquee_le }) {
+  await enfiler(db, {
+    type: 'boutique.bloquee', destinataire: marchand(boutique),
+    modele: modeles.boutiqueBloquee({ boutique_nom: boutique.nom, motif }),
+    cle: `boutique.bloquee:${boutique.id}:${iso(bloquee_le)}`,
+  });
+}
+
+async function boutiqueDebloquee(db, { boutique, instant = new Date() }) {
+  await enfiler(db, {
+    type: 'boutique.debloquee', destinataire: marchand(boutique),
+    modele: modeles.boutiqueDebloquee({ boutique_nom: boutique.nom }),
+    cle: `boutique.debloquee:${boutique.id}:${iso(instant)}`,
+  });
+}
+
+module.exports = {
+  commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
+};

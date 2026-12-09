@@ -5,6 +5,9 @@ const { prismaAdmin } = require('../../core/db/admin');
 const { AppError } = require('../../core/errors');
 const { calculerStatut } = require('../boutiques/statut');
 const { lireReglage } = require('../reglages/reglages.service');
+const evenements = require('../notifications/evenements');
+
+const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 const { expressionStatut } = require('./statutSql');
 const { formerDemandes, INCLUDE_LISTE } = require('./abonnements.service');
 
@@ -91,24 +94,31 @@ const reponseBlocage = (b, seuil) => ({
 // UPDATE atomique : idempotent, bloquee_le conservé si la boutique est déjà bloquée.
 async function bloquer(id, { motif }) {
   const seuil = await lireSeuil();
-  const lignes = await prismaAdmin.$queryRaw`
-    UPDATE boutiques SET bloquee_par_admin = true, motif_blocage = ${motif},
-      bloquee_le = CASE WHEN bloquee_par_admin THEN COALESCE(bloquee_le, now()) ELSE now() END, modifie_le = now()
-    WHERE id = ${id}::uuid
-    RETURNING id, bloquee_par_admin, motif_blocage, bloquee_le, date_fin_essai, date_fin_abonnement`;
+  // Mise à jour et enfilement dans la même transaction ; un second blocage garde bloquee_le, donc la même clé.
+  const lignes = await prismaAdmin.$transaction(async (tx) => {
+    const l = await tx.$queryRaw`
+      UPDATE boutiques SET bloquee_par_admin = true, motif_blocage = ${motif},
+        bloquee_le = CASE WHEN bloquee_par_admin THEN COALESCE(bloquee_le, now()) ELSE now() END, modifie_le = now()
+      WHERE id = ${id}::uuid
+      RETURNING id, nom, proprietaire_id::text AS proprietaire_id, bloquee_par_admin, motif_blocage, bloquee_le, date_fin_essai, date_fin_abonnement`;
+    if (l.length > 0) await evenements.boutiqueBloquee(tx, { boutique: l[0], motif, bloquee_le: l[0].bloquee_le });
+    return l;
+  }, TX_OPTIONS);
   if (lignes.length === 0) throw introuvable();
-  // plan 6 : notifier boutique.bloquee (marchand)
   return reponseBlocage(lignes[0], seuil);
 }
 
 async function debloquer(id) {
   const seuil = await lireSeuil();
-  const lignes = await prismaAdmin.$queryRaw`
-    UPDATE boutiques SET bloquee_par_admin = false, motif_blocage = NULL, bloquee_le = NULL, modifie_le = now()
-    WHERE id = ${id}::uuid
-    RETURNING id, bloquee_par_admin, motif_blocage, bloquee_le, date_fin_essai, date_fin_abonnement`;
+  const lignes = await prismaAdmin.$transaction(async (tx) => {
+    const l = await tx.$queryRaw`
+      UPDATE boutiques SET bloquee_par_admin = false, motif_blocage = NULL, bloquee_le = NULL, modifie_le = now()
+      WHERE id = ${id}::uuid
+      RETURNING id, nom, proprietaire_id::text AS proprietaire_id, bloquee_par_admin, motif_blocage, bloquee_le, date_fin_essai, date_fin_abonnement`;
+    if (l.length > 0) await evenements.boutiqueDebloquee(tx, { boutique: l[0] });
+    return l;
+  }, TX_OPTIONS);
   if (lignes.length === 0) throw introuvable();
-  // plan 6 : notifier boutique.debloquee (marchand)
   return reponseBlocage(lignes[0], seuil);
 }
 

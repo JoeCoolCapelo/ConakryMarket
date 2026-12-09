@@ -4,6 +4,7 @@ const { AppError } = require('../../core/errors');
 const { formaterReference } = require('./reference');
 const { transitionAutorisee } = require('./transitions');
 const { analyserRecherche, numeroValide } = require('../../core/recherche');
+const evenements = require('../notifications/evenements');
 
 
 const introuvable = () => new AppError('Commande introuvable.', 404, 'COMMANDE_INTROUVABLE');
@@ -106,7 +107,10 @@ async function changerStatut(boutiqueId, commandeId, vers, { par, attendu } = {}
   return withBoutique(boutiqueId, async (tx) => {
     const commande = await tx.commande.findFirst({
       where: { id: commandeId, boutique_id: boutiqueId },
-      select: { id: true, statut: true, client_id: true, montant_total: true },
+      select: {
+        id: true, statut: true, client_id: true, montant_total: true,
+        numero: true, client_nom: true, client_email: true, jeton_suivi: true,
+      },
     });
     if (!commande) throw introuvable();
     const actuel = commande.statut;
@@ -123,7 +127,12 @@ async function changerStatut(boutiqueId, commandeId, vers, { par, attendu } = {}
       data: { boutique_id: boutiqueId, commande_id: commandeId, statut: vers, par },
     });
     if (vers === 'annulee') await annuler(tx, boutiqueId, commande);
-    // plan 6 : notifier commande.statut_change
+    if (commande.client_email) {
+      const boutique = await tx.boutique.findUniqueOrThrow({
+        where: { id: boutiqueId }, select: { nom: true, slug: true, proprietaire_id: true },
+      });
+      await evenements.commandeStatutChange(tx, { boutique, commande, statut: vers });
+    }
     return chargerDetail(tx, boutiqueId, commandeId);
   });
 }

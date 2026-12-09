@@ -3,22 +3,39 @@
 const { prismaAdmin } = require('../core/db/admin');
 const { calculerStatut } = require('../modules/boutiques/statut');
 const { lireReglage } = require('../modules/reglages/reglages.service');
+const evenements = require('../modules/notifications/evenements');
+
+const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 
 const TAILLE_PAGE = 500;
 
 // Écrit la transition seulement si la boutique est telle qu'on l'a lue (statut et dates) :
 // une validation d'admin survenue entre la lecture et l'écriture n'est jamais écrasée.
+// L'email d'alerte ou de suspension est enfilé dans la même transaction, seulement si une ligne a été touchée :
+// la garde et la tâche horaire concurrentes n'en produisent qu'un (la clé d'unicité fait le reste).
 async function appliquerTransition(b, vers) {
-  const { count } = await prismaAdmin.boutique.updateMany({
-    where: {
-      id: b.id,
-      statut: b.statut,
-      date_fin_essai: b.date_fin_essai,
-      date_fin_abonnement: b.date_fin_abonnement,
-    },
-    data: { statut: vers },
-  });
-  return count > 0;
+  return prismaAdmin.$transaction(async (tx) => {
+    const { count } = await tx.boutique.updateMany({
+      where: {
+        id: b.id,
+        statut: b.statut,
+        date_fin_essai: b.date_fin_essai,
+        date_fin_abonnement: b.date_fin_abonnement,
+      },
+      data: { statut: vers },
+    });
+    if (count === 0) return false;
+    if (vers === 'alerte' || vers === 'suspendue') {
+      const boutique = await tx.boutique.findUniqueOrThrow({
+        where: { id: b.id }, select: { id: true, nom: true, proprietaire_id: true },
+      });
+      // Échéance concernée : fin d'abonnement pour l'alerte ; dernière date de fin connue pour la suspension.
+      const fins = [b.date_fin_abonnement, b.date_fin_essai].filter(Boolean);
+      const echeance = vers === 'alerte' ? b.date_fin_abonnement : new Date(Math.max(...fins.map((d) => d.getTime())));
+      await evenements.transitionAbonnement(tx, { boutique, vers, echeance });
+    }
+    return true;
+  }, TX_OPTIONS);
 }
 
 async function recalculerStatuts(maintenant = new Date(), { taillePage = TAILLE_PAGE } = {}) {
@@ -37,7 +54,6 @@ async function recalculerStatuts(maintenant = new Date(), { taillePage = TAILLE_
     for (const b of page) {
       const vers = calculerStatut(b, maintenant, seuil);
       if (vers === b.statut) continue;
-      // plan 6 : notifier abonnement.alerte / abonnement.suspendu selon vers
       if (await appliquerTransition(b, vers)) transitions.push({ boutique_id: b.id, de: b.statut, vers });
     }
     if (page.length < taillePage) break;
