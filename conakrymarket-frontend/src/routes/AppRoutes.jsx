@@ -8,6 +8,13 @@ import Register from '../pages/Register';
 import Login from '../pages/Login';
 import MotDePasseOublie from '../pages/MotDePasseOublie';
 import ReinitialiserMotDePasse from '../pages/ReinitialiserMotDePasse';
+import AccueilBoutique from '../pages/vitrine/AccueilBoutique';
+import Produits from '../pages/vitrine/Produits';
+import FicheProduit from '../pages/vitrine/FicheProduit';
+import Panier from '../pages/vitrine/Panier';
+import Commande from '../pages/vitrine/Commande';
+import Confirmation from '../pages/vitrine/Confirmation';
+import Suivi from '../pages/vitrine/Suivi';
 import { RouteMarchand, RouteAdmin } from './Gardes';
 
 // Dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
@@ -34,13 +41,13 @@ const AppRoutes = () => (
       </Route>
 
       <Route path="/b/:slug" element={<VitrineLayout />}>
-        <Route index element={a('vitrine de la boutique')} />
-        <Route path="produits" element={a('catalogue de la boutique')} />
-        <Route path="produits/:produitSlug" element={a('fiche produit')} />
-        <Route path="panier" element={a('panier')} />
-        <Route path="commande" element={a('commande')} />
-        <Route path="commande/confirmation" element={a('confirmation de commande')} />
-        <Route path="suivi/:jeton" element={a('suivi de commande')} />
+        <Route index element={<AccueilBoutique />} />
+        <Route path="produits" element={<Produits />} />
+        <Route path="produits/:produitSlug" element={<FicheProduit />} />
+        <Route path="panier" element={<Panier />} />
+        <Route path="commande" element={<Commande />} />
+        <Route path="commande/confirmation" element={<Confirmation />} />
+        <Route path="suivi/:jeton" element={<Suivi />} />
       </Route>
 
       <Route path="/dashboard" element={<RouteMarchand><DashboardLayout /></RouteMarchand>}>

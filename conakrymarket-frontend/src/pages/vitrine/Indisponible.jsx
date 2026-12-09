@@ -1,0 +1,19 @@
+import React from 'react';
+import { FiClock } from 'react-icons/fi';
+import { useBoutique } from '../../hooks/useBoutique';
+
+const Indisponible = () => {
+  const { boutique } = useBoutique();
+  return (
+    <div className="max-w-xl mx-auto px-4 py-24 text-center">
+      <FiClock size={48} className="mx-auto text-boutique mb-6" />
+      <h1 className="text-3xl font-black text-accent-dark mb-3">Cette boutique est temporairement indisponible</h1>
+      <p className="text-gray-600">
+        {boutique.nom} ne prend pas de commandes pour le moment. Revenez bientôt.
+        {boutique.telephone && ` Vous pouvez la joindre au ${boutique.telephone}.`}
+      </p>
+    </div>
+  );
+};
+
+export default Indisponible;

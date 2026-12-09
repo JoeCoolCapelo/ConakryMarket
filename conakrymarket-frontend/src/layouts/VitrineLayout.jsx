@@ -1,16 +1,65 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useMatch, useParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
+import EnTeteBoutique from '../components/vitrine/EnTeteBoutique';
+import PiedBoutique from '../components/vitrine/PiedBoutique';
+import BoutonWhatsApp from '../components/vitrine/BoutonWhatsApp';
+import Indisponible from '../pages/vitrine/Indisponible';
+import { BoutiqueContext } from '../hooks/useBoutique';
+import * as vitrine from '../services/vitrine';
 
-// Coquille de la vitrine ; la Task 3 y ajoute l'en-tête, le pied de page et la couleur de la boutique.
-const VitrineLayout = () => (
-  <div className="flex flex-col min-h-screen bg-background" style={{ '--couleur-boutique': '#EA580C' }}>
-    <main className="flex-grow">
-      <ErrorBoundary>
-        <Outlet />
-      </ErrorBoundary>
-    </main>
+const COULEUR_PAR_DEFAUT = '#EA580C';
+
+const Message = ({ titre, texte }) => (
+  <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background">
+    <h1 className="text-2xl font-black text-accent-dark mb-2">{titre}</h1>
+    {texte && <p className="text-gray-600">{texte}</p>}
   </div>
 );
+
+// Charge les informations de la boutique une fois, les fournit par contexte (useBoutique) et pose sa couleur.
+const VitrineLayout = () => {
+  const { slug } = useParams();
+  const [infos, setInfos] = useState(null);
+  const [erreur, setErreur] = useState(null); // 'introuvable' | 'autre'
+  const surSuivi = !!useMatch('/b/:slug/suivi/*');
+
+  const charger = useCallback(async () => {
+    try {
+      setInfos(await vitrine.infosBoutique(slug, { silencieux: true }));
+      setErreur(null);
+    } catch (e) {
+      setErreur(e?.response?.status === 404 ? 'introuvable' : 'autre');
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    setInfos(null);
+    setErreur(null);
+    charger();
+  }, [charger]);
+
+  const valeur = useMemo(() => (infos ? { slug, ...infos, recharger: charger } : null), [slug, infos, charger]);
+
+  if (erreur === 'introuvable') return <Message titre="Boutique introuvable" texte="Cette adresse ne correspond à aucune boutique." />;
+  if (erreur) return <Message titre="Boutique momentanément inaccessible" texte="Veuillez réessayer dans quelques instants." />;
+  if (!valeur) return <div className="min-h-screen flex items-center justify-center text-stone-500">Chargement…</div>;
+
+  const { boutique, disponible, afficher_mention } = infos;
+  const couleur = boutique.couleur_principale || COULEUR_PAR_DEFAUT;
+
+  return (
+    <BoutiqueContext.Provider value={valeur}>
+      <div data-vitrine className="flex flex-col min-h-screen bg-background" style={{ '--couleur-boutique': couleur }}>
+        <EnTeteBoutique slug={slug} boutique={boutique} />
+        <main className="flex-grow">
+          <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible />}</ErrorBoundary>
+        </main>
+        <PiedBoutique boutique={boutique} afficherMention={afficher_mention} />
+        <BoutonWhatsApp numero={boutique.whatsapp} nomBoutique={boutique.nom} />
+      </div>
+    </BoutiqueContext.Provider>
+  );
+};
 
 export default VitrineLayout;

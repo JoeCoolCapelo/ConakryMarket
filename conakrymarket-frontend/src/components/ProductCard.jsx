@@ -1,27 +1,31 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { FiStar, FiMapPin, FiShoppingCart, FiPlus } from 'react-icons/fi';
 import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
 import { motion } from 'framer-motion';
-import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { imageOptimisee } from '../utils/imageCloudinary';
 import toast from 'react-hot-toast';
 
 const ProductCard = ({ product }) => {
-  const { addItem } = useCart();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { slug } = useParams();
+  const { ajouter } = useCart(slug);
+  // Les cartes de la liste donnent `en_stock` (booléen) ; la fiche produit donne aussi `stock`.
+  const enStock = product.en_stock ?? product.stock > 0;
+  const image = product.image || product.images?.[0];
 
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isAuthenticated) {
-      toast.error('Veuillez vous connecter pour ajouter au panier');
-      navigate('/connexion');
-      return;
-    }
-    addItem(product, 1);
+    ajouter({
+      produit_id: product.id,
+      slug_produit: product.slug,
+      nom: product.nom,
+      prix: product.prix,
+      image: image || null,
+      quantite: 1,
+    });
+    toast.success('Ajouté au panier');
   };
 
   const getCategoryColor = (cat) => {
@@ -34,7 +38,7 @@ const ProductCard = ({ product }) => {
     }
   };
 
-  const mainImage = product.images?.[0] || 'https://via.placeholder.com/300x300?text=Pas+d%27image';
+  const mainImage = imageOptimisee(image) || 'https://via.placeholder.com/300x300?text=Pas+d%27image';
 
   return (
     <motion.div
@@ -45,7 +49,7 @@ const ProductCard = ({ product }) => {
       whileHover={{ y: -8 }}
     >
       <Link 
-        to={`/produit/${product._id}`} 
+        to={`/b/${slug}/produits/${product.slug}`} 
         className="group relative block bg-white/70 backdrop-blur-md rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all duration-500 overflow-hidden border border-white/50"
       >
         <div className="relative aspect-square overflow-hidden bg-gray-100/50">
@@ -59,11 +63,13 @@ const ProductCard = ({ product }) => {
           />
           
           {/* Badge catégorie avec glassmorphism */}
-          <div className="absolute top-4 left-4 z-10">
-            <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm ${getCategoryColor(product.categorie)}`}>
-              {product.categorie}
-            </span>
-          </div>
+          {product.categorie && (
+            <div className="absolute top-4 left-4 z-10">
+              <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm ${getCategoryColor(product.categorie)}`}>
+                {product.categorie}
+              </span>
+            </div>
+          )}
           
           {/* Overlay dégradé au hover pour le côté premium */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -97,7 +103,7 @@ const ProductCard = ({ product }) => {
                   ))}
                 </div>
                 <span className="font-semibold text-gray-700 text-xs">{product.note_moyenne?.toFixed(1) || '0.0'}</span>
-                <span className="text-gray-400 text-[10px]">({product.nombre_avis || 0})</span>
+                <span className="text-gray-400 text-[10px]">({product.nb_avis ?? product.nombre_avis ?? 0})</span>
               </div>
             </div>
             
@@ -105,15 +111,15 @@ const ProductCard = ({ product }) => {
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
               onClick={handleAddToCart}
-              disabled={product.stock <= 0}
+              disabled={!enStock}
               className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-lg transition-colors ${
-                product.stock > 0 
+                enStock 
                 ? 'bg-primary text-white hover:bg-primary-dark shadow-primary/30' 
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
               }`}
-              title={product.stock > 0 ? "Ajouter au panier" : "Rupture de stock"}
+              title={enStock ? "Ajouter au panier" : "Rupture de stock"}
             >
-              {product.stock > 0 ? <FiPlus size={18} /> : <FiShoppingCart size={16} />}
+              {enStock ? <FiPlus size={18} /> : <FiShoppingCart size={16} />}
             </motion.button>
           </div>
         </div>

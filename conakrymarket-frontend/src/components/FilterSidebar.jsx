@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
 import { FiFilter, FiChevronDown, FiChevronUp, FiX, FiRefreshCw } from 'react-icons/fi';
 
-const CATEGORIES = ['Électronique', 'Vêtements', 'Alimentation', 'Équipement agricole'];
-const CITIES = ['Conakry', 'Kindia', 'Labé', 'Kankan', 'Nzérékoré', 'Boké'];
-
-const FilterSidebar = ({ filters, setFilters, isOpen, setIsOpen }) => {
+// filters : { categorie (slug), prix_min, prix_max } ; categories : [{ id, nom, slug }] de la boutique.
+const FilterSidebar = ({ filters, setFilters, categories = [], isOpen, setIsOpen }) => {
   const [isCatOpen, setIsCatOpen] = useState(true);
   const [isPriceOpen, setIsPriceOpen] = useState(true);
-  const [isCityOpen, setIsCityOpen] = useState(true);
 
   const handleCategoryChange = (cat) => {
-    const updatedCats = filters.categorie?.includes(cat) ? [] : [cat];
-    setFilters({ ...filters, categorie: updatedCats });
+    const { categorie, ...autres } = filters;
+    setFilters(categorie === cat ? autres : { ...filters, categorie: cat });
   };
 
   const handlePriceChange = (e) => {
     const { name, value } = e.target;
     setFilters({ ...filters, [name]: value });
-  };
-
-  const handleCityChange = (e) => {
-    setFilters({ ...filters, ville: e.target.value });
   };
 
   const resetFilters = () => {
@@ -79,19 +72,19 @@ const FilterSidebar = ({ filters, setFilters, isOpen, setIsOpen }) => {
               </button>
               {isCatOpen && (
                 <div className="space-y-2 mt-2">
-                  {CATEGORIES.map(cat => (
-                    <label key={cat} className="flex items-center gap-3 cursor-pointer group">
+                  {categories.map(({ id, nom, slug }) => (
+                    <label key={id} className="flex items-center gap-3 cursor-pointer group">
                       <div className="relative flex items-center">
                         <input 
                           type="checkbox" 
                           className="peer sr-only"
-                          checked={filters.categorie?.includes(cat) || false}
-                          onChange={() => handleCategoryChange(cat)}
+                          checked={filters.categorie === slug}
+                          onChange={() => handleCategoryChange(slug)}
                         />
                         <div className="w-5 h-5 border-2 border-gray-300 rounded-full group-hover:border-primary peer-checked:bg-primary peer-checked:border-primary transition-all"></div>
                         <div className="absolute w-2 h-2 bg-white rounded-full left-[6px] pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity"></div>
                       </div>
-                      <span className="text-gray-600 group-hover:text-gray-900 transition-colors">{cat}</span>
+                      <span className="text-gray-600 group-hover:text-gray-900 transition-colors">{nom}</span>
                     </label>
                   ))}
                 </div>
@@ -113,8 +106,8 @@ const FilterSidebar = ({ filters, setFilters, isOpen, setIsOpen }) => {
                     <label className="text-xs text-gray-500 mb-1 block">Min</label>
                     <input 
                       type="number" 
-                      name="minPrix"
-                      value={filters.minPrix || ''}
+                      name="prix_min"
+                      value={filters.prix_min || ''}
                       onChange={handlePriceChange}
                       className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       placeholder="0"
@@ -124,38 +117,13 @@ const FilterSidebar = ({ filters, setFilters, isOpen, setIsOpen }) => {
                     <label className="text-xs text-gray-500 mb-1 block">Max</label>
                     <input 
                       type="number" 
-                      name="maxPrix"
-                      value={filters.maxPrix || ''}
+                      name="prix_max"
+                      value={filters.prix_max || ''}
                       onChange={handlePriceChange}
                       className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       placeholder="Max"
                     />
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* City */}
-            <div className="bg-white lg:rounded-2xl lg:border lg:border-gray-100 lg:p-5 lg:shadow-sm">
-              <button 
-                className="flex items-center justify-between w-full font-semibold text-gray-800 mb-3"
-                onClick={() => setIsCityOpen(!isCityOpen)}
-              >
-                Ville du vendeur
-                {isCityOpen ? <FiChevronUp /> : <FiChevronDown />}
-              </button>
-              {isCityOpen && (
-                <div className="mt-2">
-                  <select 
-                    value={filters.ville || ''}
-                    onChange={handleCityChange}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
-                  >
-                    <option value="">Toutes les villes</option>
-                    {CITIES.map(city => (
-                      <option key={city} value={city}>{city}</option>
-                    ))}
-                  </select>
                 </div>
               )}
             </div>

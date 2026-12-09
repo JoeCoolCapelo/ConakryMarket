@@ -1,29 +1,30 @@
 import React from 'react';
 import { FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
+import { imageOptimisee } from '../utils/imageCloudinary';
 
 const CartItem = ({ item }) => {
-  const { updateQty, removeItem } = useCart();
+  const { slug } = useParams();
+  const { changerQuantite, retirer } = useCart(slug);
+  const lienProduit = `/b/${slug}/produits/${item.slug_produit}`;
+  // Stock inconnu (ligne ajoutée depuis une carte) : pas de plafond côté panier, l'API tranche à la commande.
+  const plafonne = typeof item.stock === 'number' && item.quantite >= item.stock;
 
   const handleIncrease = () => {
-    if (item.quantity < item.stock) {
-      updateQty(item._id, item.quantity + 1);
-    }
+    if (!plafonne) changerQuantite(item.produit_id, item.quantite + 1);
   };
 
   const handleDecrease = () => {
-    if (item.quantity > 1) {
-      updateQty(item._id, item.quantity - 1);
-    }
+    if (item.quantite > 1) changerQuantite(item.produit_id, item.quantite - 1);
   };
 
   return (
     <div className="flex flex-col sm:flex-row items-center gap-4 py-6 border-b border-gray-100 last:border-0 group">
-      <Link to={`/produit/${item._id}`} className="shrink-0">
+      <Link to={lienProduit} className="shrink-0">
         <img 
-          src={item.images?.[0] || 'https://via.placeholder.com/100x100'} 
+          src={imageOptimisee(item.image || item.images?.[0]) || 'https://via.placeholder.com/100x100'} 
           alt={item.nom} 
           className="w-24 h-24 object-cover rounded-xl border border-gray-200"
         />
@@ -32,10 +33,10 @@ const CartItem = ({ item }) => {
       <div className="flex-1 flex flex-col justify-between w-full">
         <div className="flex justify-between items-start gap-4">
           <div>
-            <Link to={`/produit/${item._id}`} className="text-lg font-semibold text-accent-dark hover:text-primary transition-colors line-clamp-2">
+            <Link to={lienProduit} className="text-lg font-semibold text-accent-dark hover:text-primary transition-colors line-clamp-2">
               {item.nom}
             </Link>
-            <p className="text-sm text-gray-500 mt-1">{item.categorie}</p>
+            {item.categorie && <p className="text-sm text-gray-500 mt-1">{item.categorie}</p>}
           </div>
           <p className="font-bold text-lg text-primary whitespace-nowrap">
             {formatPrice(item.prix)}
@@ -46,15 +47,17 @@ const CartItem = ({ item }) => {
           <div className="flex items-center gap-3 bg-gray-50 rounded-lg p-1 border border-gray-200">
             <button 
               onClick={handleDecrease}
-              disabled={item.quantity <= 1}
+              disabled={item.quantite <= 1}
+              aria-label="Diminuer la quantité"
               className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
             >
               <FiMinus />
             </button>
-            <span className="w-8 text-center font-medium text-gray-700">{item.quantity}</span>
+            <span className="w-8 text-center font-medium text-gray-700">{item.quantite}</span>
             <button 
               onClick={handleIncrease}
-              disabled={item.quantity >= item.stock}
+              disabled={plafonne}
+              aria-label="Augmenter la quantité"
               className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
             >
               <FiPlus />
@@ -63,10 +66,10 @@ const CartItem = ({ item }) => {
           
           <div className="flex items-center gap-6">
             <p className="font-bold text-accent-dark">
-              Total: {formatPrice(item.prix * item.quantity)}
+              Total: {formatPrice(item.prix * item.quantite)}
             </p>
             <button 
-              onClick={() => removeItem(item._id)}
+              onClick={() => retirer(item.produit_id)}
               className="text-gray-400 hover:text-red-500 transition-colors p-2 rounded-full hover:bg-red-50"
               title="Retirer"
             >
