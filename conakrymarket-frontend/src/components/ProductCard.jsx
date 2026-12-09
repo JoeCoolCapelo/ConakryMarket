@@ -3,8 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { FiStar, FiMapPin, FiShoppingCart, FiPlus } from 'react-icons/fi';
 import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
-import { motion } from 'framer-motion';
 import { imageOptimisee } from '../utils/imageCloudinary';
+import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
 import toast from 'react-hot-toast';
 
 const ProductCard = ({ product }) => {
@@ -38,28 +38,20 @@ const ProductCard = ({ product }) => {
     }
   };
 
-  const mainImage = imageOptimisee(image) || 'https://via.placeholder.com/300x300?text=Pas+d%27image';
+  const mainImage = imageOptimisee(image) || IMAGE_INDISPONIBLE;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.5 }}
-      whileHover={{ y: -8 }}
-    >
+    <div className="transition-transform duration-300 ease-out hover:-translate-y-2">
       <Link 
         to={`/b/${slug}/produits/${product.slug}`} 
         className="group relative block bg-white/70 backdrop-blur-md rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all duration-500 overflow-hidden border border-white/50"
       >
         <div className="relative aspect-square overflow-hidden bg-gray-100/50">
-          <motion.img 
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            src={mainImage} 
+          <img
+            src={mainImage}
             alt={product.nom} 
-            className="w-full h-full object-contain object-center p-4 bg-white"
-            onError={(e) => { e.target.src = 'https://via.placeholder.com/300x300?text=Pas+d%27image'; }}
+            className="w-full h-full object-contain object-center p-4 bg-white transition-transform duration-[600ms] ease-out group-hover:scale-105"
+            onError={(e) => { e.target.src = IMAGE_INDISPONIBLE; }}
           />
           
           {/* Badge catégorie avec glassmorphism */}
@@ -109,12 +101,10 @@ const ProductCard = ({ product }) => {
               </div>
             </div>
             
-            <motion.button 
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={handleAddToCart}
               disabled={!enStock}
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-lg transition-colors ${
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-lg transition duration-200 ${enStock ? 'hover:scale-110 active:scale-95' : ''} ${
                 enStock 
                 ? 'bg-primary text-white hover:bg-primary-dark shadow-primary/30' 
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
@@ -122,11 +112,11 @@ const ProductCard = ({ product }) => {
               title={enStock ? "Ajouter au panier" : "Rupture de stock"}
             >
               {enStock ? <FiPlus size={18} /> : <FiShoppingCart size={16} />}
-            </motion.button>
+            </button>
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 };
 

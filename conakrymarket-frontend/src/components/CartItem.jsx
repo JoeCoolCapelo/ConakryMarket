@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
 import { imageOptimisee } from '../utils/imageCloudinary';
+import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
 
 const CartItem = ({ item }) => {
   const { slug } = useParams();
@@ -24,7 +25,7 @@ const CartItem = ({ item }) => {
     <div className="flex flex-col sm:flex-row items-center gap-4 py-6 border-b border-gray-100 last:border-0 group">
       <Link to={lienProduit} className="shrink-0">
         <img 
-          src={imageOptimisee(item.image || item.images?.[0]) || 'https://via.placeholder.com/100x100'} 
+          src={imageOptimisee(item.image || item.images?.[0]) || IMAGE_INDISPONIBLE} 
           alt={item.nom} 
           className="w-24 h-24 object-cover rounded-xl border border-gray-200"
         />

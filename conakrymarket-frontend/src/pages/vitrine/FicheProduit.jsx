@@ -7,6 +7,7 @@ import { useCart } from '../../hooks/useCart';
 import { produit as chargerProduit, avisProduit } from '../../services/vitrine';
 import { formatPrice } from '../../utils/formatPrice';
 import { imageOptimisee } from '../../utils/imageCloudinary';
+import { IMAGE_INDISPONIBLE } from '../../utils/imageIndisponible';
 
 const FicheProduit = () => {
   const { slug, produitSlug } = useParams();
@@ -85,7 +86,7 @@ const FicheProduit = () => {
         <div>
           <div className="aspect-square bg-white rounded-3xl border border-gray-100 overflow-hidden">
             <img
-              src={imageOptimisee(produit.images?.[image], 900) || 'https://via.placeholder.com/600x600?text=Pas+d%27image'}
+              src={imageOptimisee(produit.images?.[image], 900) || IMAGE_INDISPONIBLE}
               alt={produit.nom}
               className="w-full h-full object-contain p-4"
             />

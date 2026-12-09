@@ -6,9 +6,12 @@ const api = axios.create({
   baseURL: '/api',
 });
 
+// Routes d'authentification publiques : jamais de jeton (un mauvais mot de passe ne doit pas toucher à la session ouverte).
+const ROUTES_SANS_JETON = ['/auth/connexion', '/auth/inscription', '/auth/mot-de-passe-oublie', '/auth/reinitialiser-mot-de-passe'];
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
+  if (token && !ROUTES_SANS_JETON.includes(config.url)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

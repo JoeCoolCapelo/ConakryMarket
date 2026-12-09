@@ -134,4 +134,35 @@ describe('intercepteur api', () => {
     await api.get('/auth/moi');
     expect(entete).toBe('Bearer t');
   });
+
+  it.each(['/auth/connexion', '/auth/inscription', '/auth/mot-de-passe-oublie', '/auth/reinitialiser-mot-de-passe'])(
+    'POST %s part sans Authorization même avec un jeton stocké',
+    async (chemin) => {
+      let entete = 'non-appele';
+      api.defaults.adapter = (config) => {
+        entete = config.headers.Authorization;
+        return Promise.resolve({ status: 200, data: {}, headers: {}, config });
+      };
+      await api.post(chemin, {});
+      expect(entete).toBeUndefined();
+    }
+  );
+
+  it('GET /auth/moi part avec Authorization', async () => {
+    let entete;
+    api.defaults.adapter = (config) => {
+      entete = config.headers.Authorization;
+      return Promise.resolve({ status: 200, data: {}, headers: {}, config });
+    };
+    await api.get('/auth/moi');
+    expect(entete).toBe('Bearer t');
+  });
+
+  it('mauvais mot de passe sur /connexion : la session existante est conservée', async () => {
+    placerLocation('/connexion');
+    echoue(401, { code: 'IDENTIFIANTS_INVALIDES' });
+    await expect(api.post('/auth/connexion', {})).rejects.toBeDefined();
+    expect(localStorage.getItem('token')).toBe('t');
+    expect(localStorage.getItem('utilisateur')).not.toBeNull();
+  });
 });

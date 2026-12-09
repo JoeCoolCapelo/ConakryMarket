@@ -1,13 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import PlateformeLayout from '../layouts/PlateformeLayout';
 import VitrineLayout from '../layouts/VitrineLayout';
-import NotFound from '../pages/NotFound';
-import Home from '../pages/Home';
-import Register from '../pages/Register';
-import Login from '../pages/Login';
-import MotDePasseOublie from '../pages/MotDePasseOublie';
-import ReinitialiserMotDePasse from '../pages/ReinitialiserMotDePasse';
 import AccueilBoutique from '../pages/vitrine/AccueilBoutique';
 import Produits from '../pages/vitrine/Produits';
 import FicheProduit from '../pages/vitrine/FicheProduit';
@@ -17,7 +10,14 @@ import Confirmation from '../pages/vitrine/Confirmation';
 import Suivi from '../pages/vitrine/Suivi';
 import { RouteMarchand, RouteAdmin } from './Gardes';
 
-// Dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
+// Pages plateforme, dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
+const PlateformeLayout = lazy(() => import('../layouts/PlateformeLayout'));
+const NotFound = lazy(() => import('../pages/NotFound'));
+const Home = lazy(() => import('../pages/Home'));
+const Register = lazy(() => import('../pages/Register'));
+const Login = lazy(() => import('../pages/Login'));
+const MotDePasseOublie = lazy(() => import('../pages/MotDePasseOublie'));
+const ReinitialiserMotDePasse = lazy(() => import('../pages/ReinitialiserMotDePasse'));
 const DashboardLayout = lazy(() => import('../layouts/DashboardLayout'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 const TableauDeBord = lazy(() => import('../pages/dashboard/TableauDeBord'));

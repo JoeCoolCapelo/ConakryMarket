@@ -6,6 +6,19 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          // React isolé pour que le chunk framer-motion (tiré par les seules pages plateforme) ne l'embarque pas,
+          // sinon l'entrée de la vitrine l'importerait via ce chunk.
+          manualChunks: (id) => {
+            if (/node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return 'react-vendor';
+            if (/node_modules[\/](framer-motion|motion-dom|motion-utils)[\/]/.test(id)) return 'framer-motion';
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': {
