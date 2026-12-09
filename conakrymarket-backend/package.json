@@ -11,7 +11,8 @@
     "db:test:down": "docker compose -f docker-compose.test.yml down",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "admin:create": "node scripts/createAdmin.js"
+    "admin:create": "node scripts/createAdmin.js",
+    "config:verifier": "node scripts/verifierConfig.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

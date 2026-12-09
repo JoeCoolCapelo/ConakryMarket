@@ -1,0 +1,45 @@
+# Blueprint Render : un seul service web Node qui sert l'API et le frontend construit.
+# Guide complet : docs/deploiement.md
+services:
+  - type: web
+    name: conakrymarket
+    runtime: node
+    region: frankfurt
+    # Offre gratuite : preDeployCommand est indisponible. Supprimer la ligne preDeployCommand
+    # et ajouter « && npx prisma migrate deploy » à la fin du buildCommand.
+    buildCommand: cd conakrymarket-frontend && npm ci && npm run build && cd ../conakrymarket-backend && npm ci && npx prisma generate
+    preDeployCommand: cd conakrymarket-backend && npx prisma migrate deploy
+    startCommand: cd conakrymarket-backend && node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # Supabase : pooler en mode transaction (…:6543/postgres?pgbouncer=true&connection_limit=5)
+      - key: DATABASE_URL
+        sync: false
+      # Supabase : connexion directe (…:5432/postgres), utilisée par les migrations
+      - key: DIRECT_URL
+        sync: false
+      # URL publique du service, sans / final (ex. https://conakrymarket.onrender.com)
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_EXPEDITEUR_EMAIL
+        sync: false
+      - key: BREVO_EXPEDITEUR_NOM
+        value: ConakryMarket
+      - key: TACHES_ACTIVES
+        value: true
