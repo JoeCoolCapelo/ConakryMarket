@@ -13,6 +13,9 @@ const DUREE_ESSAI_PAR_DEFAUT = 14;
 const TENTATIVES_SLUG_DERIVE = 3;
 const HEURE_MS = 60 * 60 * 1000;
 const DELAI_ENTRE_DEMANDES_MS = 2 * 60 * 1000;
+// Plafond d'emails de réinitialisation par compte sur une heure glissante.
+const MAX_REINITIALISATIONS_PAR_HEURE = 5;
+const PLAFOND_ATTEINT = Symbol('plafond_reinitialisation');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true };
@@ -174,19 +177,33 @@ async function demanderReinitialisation({ email }) {
 
   const jeton = randomBytes(32).toString('base64url');
   const maintenant = Date.now();
-  await prismaAdmin.$transaction(async (tx) => {
-    // Un jeton émis il y a moins de 2 min (expire > maintenant + 1 h - 2 min) bloque la demande ; la garde est
-    // dans l'UPDATE, donc deux demandes simultanées ne créent qu'un seul jeton et un seul email.
-    const { count } = await tx.utilisateur.updateMany({
-      where: {
-        id: trouve.id,
-        OR: [{ reset_token_expire: null }, { reset_token_expire: { lte: new Date(maintenant + HEURE_MS - DELAI_ENTRE_DEMANDES_MS) } }],
-      },
-      data: { reset_token_hash: hacherJeton(jeton), reset_token_expire: new Date(maintenant + HEURE_MS) },
+  try {
+    await prismaAdmin.$transaction(async (tx) => {
+      // Un jeton émis il y a moins de 2 min (expire > maintenant + 1 h - 2 min) bloque la demande ; la garde est
+      // dans l'UPDATE, donc deux demandes simultanées ne créent qu'un seul jeton et un seul email.
+      const { count } = await tx.utilisateur.updateMany({
+        where: {
+          id: trouve.id,
+          OR: [{ reset_token_expire: null }, { reset_token_expire: { lte: new Date(maintenant + HEURE_MS - DELAI_ENTRE_DEMANDES_MS) } }],
+        },
+        data: { reset_token_hash: hacherJeton(jeton), reset_token_expire: new Date(maintenant + HEURE_MS) },
+      });
+      if (count === 0) return;
+      // L'UPDATE ci-dessus verrouille la ligne de l'utilisateur jusqu'à la fin de la transaction : le décompte est donc
+      // sérialisé par compte. Au-delà du plafond on annule la transaction (le jeton n'est pas remplacé) sans rien enfiler.
+      const envoyes = await tx.notification.count({
+        where: {
+          type: 'auth.mot_de_passe_oublie',
+          destinataire_utilisateur_id: trouve.id,
+          cree_le: { gt: new Date(maintenant - HEURE_MS) },
+        },
+      });
+      if (envoyes >= MAX_REINITIALISATIONS_PAR_HEURE) throw PLAFOND_ATTEINT;
+      await evenements.motDePasseOublie(tx, { utilisateur_id: trouve.id, nom: trouve.nom, jeton });
     });
-    if (count === 0) return;
-    await evenements.motDePasseOublie(tx, { utilisateur_id: trouve.id, nom: trouve.nom, jeton });
-  });
+  } catch (err) {
+    if (err !== PLAFOND_ATTEINT) throw err;
+  }
   return reponse;
 }
 

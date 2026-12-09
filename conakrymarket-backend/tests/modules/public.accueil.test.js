@@ -1,5 +1,6 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
+const { invaliderChiffres } = require('../../src/modules/public/accueil.routes');
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
 const { resetDb, disconnect } = require('../helpers/db');
@@ -10,6 +11,7 @@ let app;
 beforeEach(async () => {
   await resetDb();
   viderCacheReglages();
+  invaliderChiffres();
   app = createApp();
 });
 afterAll(disconnect);
@@ -74,4 +76,17 @@ test('boutiques-vitrines : suspendue et inexistante ignorées, réglage vide →
   await definirVitrines([]);
   res = await request(app).get('/api/public/boutiques-vitrines');
   expect(res.body).toEqual({ boutiques: [] });
+});
+
+test('GET /api/public/chiffres est gardé 60 s en mémoire jusqu’à invaliderChiffres()', async () => {
+  await creerBoutique();
+  const premier = await request(app).get('/api/public/chiffres');
+  expect(premier.body.boutiques).toBe(1);
+  await creerBoutique();
+  const second = await request(app).get('/api/public/chiffres');
+  expect(second.body).toEqual(premier.body);
+  expect(second.headers['cache-control']).toBe('public, max-age=300');
+  invaliderChiffres();
+  const apres = await request(app).get('/api/public/chiffres');
+  expect(apres.body.boutiques).toBe(2);
 });

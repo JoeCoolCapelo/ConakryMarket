@@ -26,3 +26,8 @@ test('une formule inactive n’est pas listée', async () => {
   const res = await request(app).get('/api/public/formules');
   expect(res.body.formules.map((f) => f.nom)).toEqual(['Starter']);
 });
+
+test('GET /api/public/formules porte Cache-Control: public, max-age=300', async () => {
+  const res = await request(app).get('/api/public/formules');
+  expect(res.headers['cache-control']).toBe('public, max-age=300');
+});

@@ -34,9 +34,9 @@ async function tacheEnvoiNotifications() {
 }
 
 // Exécute les tâches l'une après l'autre ; un passage n'en chevauche jamais un autre du même minuteur.
-function creerPassage(taches) {
+function creerPassage(taches, suivis) {
   let enCours = false;
-  return async function passage() {
+  async function passage() {
     if (enCours) return;
     enCours = true;
     try {
@@ -50,21 +50,32 @@ function creerPassage(taches) {
     } finally {
       enCours = false;
     }
+  }
+  // Chaque passage est suivi tant qu'il tourne, pour que l'arrêt puisse l'attendre.
+  return function passageSuivi() {
+    const promesse = passage().finally(() => suivis.delete(promesse));
+    suivis.add(promesse);
+    return promesse;
   };
 }
 
-// Lance les tâches une fois puis à chaque intervalle ; renvoie la fonction d'arrêt.
+// Lance les tâches une fois puis à chaque intervalle ; renvoie la fonction d'arrêt (stoppe les minuteries et attend
+// la fin du passage en cours).
 function demarrerTaches({ intervalleMs = 3_600_000, intervalleEnvoiMs = 60_000 } = {}) {
+  const suivis = new Set();
   const minuteries = [
-    [creerPassage([tacheStatuts, tacheExpiration, tachePurgeNotifications]), intervalleMs],
-    [creerPassage([tacheEnvoiNotifications]), intervalleEnvoiMs],
+    [creerPassage([tacheStatuts, tacheExpiration, tachePurgeNotifications], suivis), intervalleMs],
+    [creerPassage([tacheEnvoiNotifications], suivis), intervalleEnvoiMs],
   ].map(([passage, intervalle]) => {
     passage();
     const minuterie = setInterval(passage, intervalle);
     minuterie.unref();
     return minuterie;
   });
-  return () => minuteries.forEach(clearInterval);
+  return async function arreter() {
+    minuteries.forEach(clearInterval);
+    await Promise.allSettled([...suivis]);
+  };
 }
 
 module.exports = { demarrerTaches };

@@ -32,6 +32,55 @@ const jetonDeLaLigne = (ligne) => ligne.contenu_html.match(/reinitialiser-mot-de
 const jetonAvecIat = (iat) => jwt.sign({ role: user.role, iat }, config.jwtSecret, { subject: user.id, expiresIn: '1h', algorithm: 'HS256' });
 
 describe('POST /api/auth/mot-de-passe-oublie', () => {
+  describe('limite horaire par compte', () => {
+    // Une app neuve par demande : le limiteur par IP (5/h) ne doit pas masquer la limite par compte.
+    const demander = (email) => request(createApp()).post('/api/auth/mot-de-passe-oublie').send({ email });
+    const rembobiner = (id) =>
+      prismaAdmin.utilisateur.update({ where: { id }, data: { reset_token_expire: new Date(Date.now() + 3600_000 - 180_000) } });
+
+    test('la 6e demande dans l’heure n’enfile rien et répond le même 200 ; un autre compte reste servi', async () => {
+      for (let i = 0; i < 5; i++) {
+        await rembobiner(user.id);
+        expect((await demander(EMAIL)).status).toBe(200);
+      }
+      expect(await lignes()).toHaveLength(5);
+      await rembobiner(user.id);
+      const avant = (await prismaAdmin.utilisateur.findUnique({ where: { id: user.id } })).reset_token_hash;
+      const sixieme = await demander(EMAIL);
+      expect(sixieme.status).toBe(200);
+      expect(sixieme.body).toEqual({ message: MESSAGE });
+      expect(await lignes()).toHaveLength(5);
+      // Le jeton n'a pas été remplacé (transaction annulée).
+      expect((await prismaAdmin.utilisateur.findUnique({ where: { id: user.id } })).reset_token_hash).toBe(avant);
+
+      await creerMarchand({ email: 'autre@mail.com' });
+      expect((await demander('autre@mail.com')).status).toBe(200);
+      expect(await lignes()).toHaveLength(6);
+    });
+
+    test('les notifications de plus d’une heure ne comptent plus', async () => {
+      for (let i = 0; i < 5; i++) {
+        await rembobiner(user.id);
+        await demander(EMAIL);
+      }
+      await prismaAdmin.notification.updateMany({ data: { cree_le: new Date(Date.now() - 3600_000 - 1000) } });
+      await rembobiner(user.id);
+      await demander(EMAIL);
+      expect(await lignes()).toHaveLength(6);
+    });
+
+    test('des demandes simultanées ne dépassent jamais le plafond', async () => {
+      const ancien = new Date(Date.now() - 600_000);
+      for (let i = 0; i < 4; i++) {
+        await prismaAdmin.notification.create({
+          data: { type: 'auth.mot_de_passe_oublie', destinataire_utilisateur_id: user.id, sujet: 's', contenu: 'c', sensible: true, cree_le: ancien },
+        });
+      }
+      await Promise.all(Array.from({ length: 6 }, () => demander(EMAIL)));
+      expect(await lignes()).toHaveLength(5);
+    });
+  });
+
   test('email inconnu : 200 générique, aucune notification', async () => {
     const r = await demander('inconnu@mail.com');
     expect(r.status).toBe(200);

@@ -8,7 +8,7 @@ const serveur = createApp().listen(config.port, () => {
   console.log(`Serveur démarré sur le port ${config.port}`);
 });
 
-const arreterTaches = config.tachesActives ? demarrerTaches() : () => {};
+const arreterTaches = config.tachesActives ? demarrerTaches() : async () => {};
 
 // Arrêt propre : plus de tâches, plus de connexions entrantes, puis fermeture de la base.
 let arretEnCours = false;
@@ -18,11 +18,13 @@ function arreter(signal) {
   console.log(`${signal} reçu, arrêt du serveur`);
   const forcer = setTimeout(() => process.exit(1), 10_000);
   forcer.unref();
-  arreterTaches();
-  serveur.close(async () => {
+  const tachesArretees = arreterTaches();
+  serveur.close(async (errClose) => {
+    if (errClose) console.error('Erreur à la fermeture du serveur :', errClose);
     try {
+      await tachesArretees;
       await prismaAdmin.$disconnect();
-      process.exit(0);
+      process.exit(errClose ? 1 : 0);
     } catch (err) {
       console.error("Échec de l'arrêt propre :", err);
       process.exit(1);

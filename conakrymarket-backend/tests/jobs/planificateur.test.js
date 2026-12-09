@@ -116,3 +116,23 @@ describe('envoi des notifications', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 });
+
+describe('arrêt propre', () => {
+  test("arreter() stoppe les minuteries et n'est résolu qu'après la fin de la tâche en cours", async () => {
+    jest.useRealTimers();
+    let finie = false;
+    expirerCommandes.mockImplementation(() => new Promise((r) => setTimeout(() => { finie = true; r({ expirees: 0, ignorees: 0 }); }, 300)));
+    const stop = demarrerTaches({ intervalleMs: 60_000, intervalleEnvoiMs: 60_000 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(finie).toBe(false);
+    await stop();
+    expect(finie).toBe(true);
+  });
+
+  test('arreter() sans tâche en cours se résout aussitôt', async () => {
+    jest.useRealTimers();
+    const stop = demarrerTaches({ intervalleMs: 60_000, intervalleEnvoiMs: 60_000 });
+    await new Promise((r) => setTimeout(r, 20));
+    await expect(stop()).resolves.toBeUndefined();
+  });
+});

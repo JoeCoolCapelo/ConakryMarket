@@ -14,6 +14,13 @@ async function conditionDisponible() {
   return Prisma.sql`b.bloquee_par_admin = false AND ${expressionStatut(new Date(), seuil)} <> 'suspendue'`;
 }
 
+// Chiffres de l'accueil : gardés 60 s dans le processus (la page d'accueil est publique et très lue).
+const CHIFFRES_TTL_MS = 60_000;
+let chiffresMemo = null;
+function invaliderChiffres() {
+  chiffresMemo = null;
+}
+
 function cachePublic(req, res, next) {
   res.set('Cache-Control', 'public, max-age=300');
   next();
@@ -24,6 +31,7 @@ function creerRoutesAccueil() {
   const router = express.Router();
 
   router.get('/chiffres', cachePublic, handler(async () => {
+    if (chiffresMemo && chiffresMemo.expire > Date.now()) return chiffresMemo.valeur;
     const disponible = await conditionDisponible();
     const [{ boutiques, produits }] = await prismaAdmin.$queryRaw`
       SELECT count(DISTINCT b.id) AS boutiques, count(p.id) AS produits
@@ -32,7 +40,9 @@ function creerRoutesAccueil() {
       WHERE ${disponible}`;
     const [{ commandes }] = await prismaAdmin.$queryRaw`
       SELECT count(*) AS commandes FROM commandes WHERE statut <> 'annulee'`;
-    return { boutiques: Number(boutiques), produits: Number(produits), commandes: Number(commandes) };
+    const valeur = { boutiques: Number(boutiques), produits: Number(produits), commandes: Number(commandes) };
+    chiffresMemo = { valeur, expire: Date.now() + CHIFFRES_TTL_MS };
+    return valeur;
   }));
 
   router.get('/boutiques-vitrines', cachePublic, handler(async () => {
@@ -57,4 +67,4 @@ function creerRoutesAccueil() {
   return router;
 }
 
-module.exports = { creerRoutesAccueil };
+module.exports = { creerRoutesAccueil, invaliderChiffres };

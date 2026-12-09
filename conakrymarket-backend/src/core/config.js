@@ -72,6 +72,8 @@ const config = Object.freeze({
     commandeWindowMs: Number(process.env.RATE_LIMIT_COMMANDE_WINDOW_MS) || 900000,
     avisMax: Number(process.env.RATE_LIMIT_AVIS_MAX) || 30,
     avisWindowMs: Number(process.env.RATE_LIMIT_AVIS_WINDOW_MS) || 900000,
+    vitrineMax: Number(process.env.RATE_LIMIT_VITRINE_MAX) || 300,
+    vitrineWindowMs: Number(process.env.RATE_LIMIT_VITRINE_WINDOW_MS) || 60000,
   }),
 });
 

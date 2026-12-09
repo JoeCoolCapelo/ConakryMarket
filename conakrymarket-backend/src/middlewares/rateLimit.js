@@ -36,7 +36,11 @@ const creerLimiteurInscription = () => creerLimiteur(config.rateLimit.registerWi
 const creerLimiteurCommande = () => creerLimiteur(config.rateLimit.commandeWindowMs, config.rateLimit.commandeMax, cleIpSlug);
 const creerLimiteurAvis = () => creerLimiteur(config.rateLimit.avisWindowMs, config.rateLimit.avisMax, cleIpSlug);
 
+// Lectures de la vitrine : une limite par IP (toutes boutiques confondues), indépendante des limiteurs d'écriture.
+const creerLimiteurLectureVitrine = () =>
+  creerLimiteur(config.rateLimit.vitrineWindowMs, config.rateLimit.vitrineMax, (req) => ipSure(req.ip));
+
 const limiteurConnexion = creerLimiteurConnexion();
 const limiteurInscription = creerLimiteurInscription();
 
-module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription, creerLimiteurCommande, creerLimiteurAvis };
+module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription, creerLimiteurCommande, creerLimiteurAvis, creerLimiteurLectureVitrine };
