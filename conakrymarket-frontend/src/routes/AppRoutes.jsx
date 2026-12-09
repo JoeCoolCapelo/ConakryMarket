@@ -32,12 +32,14 @@ const Reglages = lazy(() => import('../pages/dashboard/Reglages'));
 const Abonnement = lazy(() => import('../pages/dashboard/Abonnement'));
 const Profil = lazy(() => import('../pages/dashboard/Profil'));
 const Bloquee = lazy(() => import('../pages/dashboard/Bloquee'));
-
-// Page pas encore écrite : remplacée par les tâches suivantes.
-const AVenir = ({ nom }) => (
-  <div className="max-w-3xl mx-auto px-4 py-16 text-center text-stone-600">À venir : {nom}</div>
-);
-const a = (nom) => <AVenir nom={nom} />;
+const Statistiques = lazy(() => import('../pages/admin/Statistiques'));
+const BoutiquesAdmin = lazy(() => import('../pages/admin/Boutiques'));
+const BoutiqueFiche = lazy(() => import('../pages/admin/BoutiqueFiche'));
+const Paiements = lazy(() => import('../pages/admin/Paiements'));
+const Formules = lazy(() => import('../pages/admin/Formules'));
+const ReglagesAdmin = lazy(() => import('../pages/admin/Reglages'));
+const Emails = lazy(() => import('../pages/admin/Emails'));
+const ProfilAdmin = lazy(() => import('../pages/admin/Profil'));
 
 const Chargement = () => <div className="p-8 text-center text-stone-500">Chargement…</div>;
 
@@ -79,14 +81,14 @@ const AppRoutes = () => (
       </Route>
 
       <Route path="/admin" element={<RouteAdmin><AdminLayout /></RouteAdmin>}>
-        <Route index element={a('tableau de bord admin')} />
-        <Route path="boutiques" element={a('boutiques')} />
-        <Route path="boutiques/:id" element={a('détail de la boutique')} />
-        <Route path="abonnements" element={a('abonnements')} />
-        <Route path="formules" element={a('formules')} />
-        <Route path="reglages" element={a('réglages de la plateforme')} />
-        <Route path="emails" element={a('emails')} />
-        <Route path="profil" element={a('profil')} />
+        <Route index element={<Statistiques />} />
+        <Route path="boutiques" element={<BoutiquesAdmin />} />
+        <Route path="boutiques/:id" element={<BoutiqueFiche />} />
+        <Route path="abonnements" element={<Paiements />} />
+        <Route path="formules" element={<Formules />} />
+        <Route path="reglages" element={<ReglagesAdmin />} />
+        <Route path="emails" element={<Emails />} />
+        <Route path="profil" element={<ProfilAdmin />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
