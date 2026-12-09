@@ -1,3 +1,5 @@
+const path = require('path');
+
 // Sans NODE_ENV explicite on est en production (jamais de stack dans les réponses par défaut).
 const env = process.env.NODE_ENV || 'production';
 
@@ -38,6 +40,8 @@ const config = Object.freeze({
     .filter(Boolean),
   // Base des liens des emails, sans / final.
   frontendUrl: (frontendBrut || 'http://localhost:5173').replace(/\/+$/, ''),
+  // Frontend construit (Vite), servi par le backend s'il contient index.html.
+  frontendDist: process.env.FRONTEND_DIST || path.resolve(__dirname, '../../../conakrymarket-frontend/dist'),
   brevo: Object.freeze({
     apiKey: brevoApiKey,
     expediteurEmail: brevoExpediteurEmail,

@@ -11,6 +11,7 @@ const { creerRoutesAccueil } = require('./modules/public/accueil.routes');
 const { creerRoutesVitrine } = require('./modules/vitrine/vitrine.routes');
 const { creerRoutesMarchand } = require('./modules/marchand/marchand.routes');
 const { creerRoutesAdmin } = require('./modules/admin/admin.routes');
+const { monterFrontend } = require('./web/frontend');
 
 // extraRoutes : option réservée aux tests, reçoit un express.Router() monté sur / avant le 404.
 function createApp({ extraRoutes } = {}) {
@@ -20,7 +21,20 @@ function createApp({ extraRoutes } = {}) {
     typeof v === 'bigint' ? (Number.isSafeInteger(Number(v)) ? Number(v) : v.toString()) : v
   );
 
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        'default-src': ["'self'"],
+        'img-src': ["'self'", 'data:', 'https://res.cloudinary.com', 'https://images.unsplash.com'],
+        'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        'font-src': ["'self'", 'https://fonts.gstatic.com'],
+        'script-src': ["'self'"],
+        'connect-src': ["'self'"],
+        'frame-ancestors': ["'none'"],
+      },
+    },
+  }));
   app.use(cors({
   origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
   exposedHeaders: ['X-Abonnement-Alerte'],
@@ -40,6 +54,8 @@ function createApp({ extraRoutes } = {}) {
     extraRoutes(router);
     app.use('/', router);
   }
+
+  monterFrontend(app, { dossier: config.frontendDist });
 
   app.use((req, res, next) => next(new AppError('Route introuvable.', 404, 'ROUTE_INTROUVABLE')));
   app.use(errorHandler);
