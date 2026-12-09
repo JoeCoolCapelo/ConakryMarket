@@ -16,7 +16,7 @@ const LIENS = [
   { to: '/dashboard/profil', texte: 'Profil', icone: FiUser },
 ];
 
-const BarreLaterale = ({ nomBoutique, slug, onNavigation, onDeconnexion }) => (
+const BarreLaterale = ({ nomBoutique, slug, nouvellesCommandes = 0, onNavigation, onDeconnexion }) => (
   <nav aria-label="Navigation du dashboard" className="flex flex-col h-full p-4">
     <div className="mb-6 px-2">
       <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Ma boutique</p>
@@ -36,6 +36,14 @@ const BarreLaterale = ({ nomBoutique, slug, onNavigation, onDeconnexion }) => (
             }
           >
             <Icone size={18} /> {texte}
+            {to === '/dashboard/commandes' && nouvellesCommandes > 0 && (
+              <span
+                aria-label={`${nouvellesCommandes} nouvelle${nouvellesCommandes > 1 ? 's' : ''} commande${nouvellesCommandes > 1 ? 's' : ''}`}
+                className="ml-auto min-w-[1.25rem] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center"
+              >
+                {nouvellesCommandes}
+              </span>
+            )}
           </NavLink>
         </li>
       ))}

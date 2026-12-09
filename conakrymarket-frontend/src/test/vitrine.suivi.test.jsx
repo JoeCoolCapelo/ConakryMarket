@@ -30,6 +30,7 @@ describe('suivi de commande', () => {
     fireEvent.change(screen.getByLabelText(/Commentaire/), { target: { value: 'Très bien' } });
     fireEvent.click(screen.getByRole('button', { name: /Envoyer mon avis/ }));
     await waitFor(() => expect(screen.queryAllByRole('form')).toHaveLength(0));
+    expect(screen.getByText(/Merci pour votre avis/)).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith(
       '/vitrine/b/suivi/jeton/avis',
       { produit_id: 'p2', note: 4, commentaire: 'Très bien' },

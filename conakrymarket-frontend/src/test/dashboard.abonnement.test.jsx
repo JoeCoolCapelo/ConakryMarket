@@ -74,6 +74,27 @@ describe('Abonnement', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/marchand/abonnement/demandes', { formule_id: 'f2', duree: 'annuel', reference: 'OM987654' }, { silencieux: true }));
   });
 
+  it('demande envoyée mais rechargement en échec : pas de faux message d erreur', async () => {
+    let lectures = 0;
+    api.get.mockImplementation(async (url) => {
+      if (url === '/marchand/boutique') return { data: boutiqueApi(), headers: {} };
+      if (url === '/marchand/abonnement') {
+        lectures += 1;
+        if (lectures > 1) throw erreurApi(500, {});
+        return { data: abonnement() };
+      }
+      throw new Error(`URL inattendue ${url}`);
+    });
+    api.post.mockResolvedValue({ data: { demande: {} } });
+    monterDashboard('/dashboard/abonnement', pages);
+    fireEvent.change(await screen.findByLabelText('Référence du paiement'), { target: { value: 'OM1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer ma demande' }));
+    await waitFor(() => expect(lectures).toBeGreaterThan(1));
+    await new Promise((r) => setTimeout(r, 50)); // laisse le catch éventuel s'exécuter
+    expect(screen.getByLabelText('Référence du paiement')).toHaveValue('');
+    expect(screen.queryByText(/Impossible d'envoyer la demande/)).not.toBeInTheDocument();
+  });
+
   it('DEMANDE_EN_ATTENTE affiche le message de l\'API', async () => {
     repondreGet(api, reponses());
     api.post.mockRejectedValue(erreurApi(409, { code: 'DEMANDE_EN_ATTENTE', message: 'Une demande de paiement est déjà en attente de validation.' }));

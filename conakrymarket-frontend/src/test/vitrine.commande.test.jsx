@@ -108,6 +108,26 @@ describe('commande', () => {
     expect(JSON.parse(localStorage.getItem('panier:a'))).toHaveLength(1);
   });
 
+  it('MODE_PAIEMENT_INDISPONIBLE : le moyen retiré est remplacé par le premier moyen restant', async () => {
+    let appels = 0;
+    api.get.mockImplementation(async () => {
+      appels += 1;
+      return { data: appels === 1 ? infosBoutique() : infosBoutique({ moyens_paiement: [{ type: 'especes_livraison', numero: null }] }) };
+    });
+    api.post.mockRejectedValueOnce(erreurApi(400, { code: 'MODE_PAIEMENT_INDISPONIBLE', message: 'x' }));
+    monter('/b/b/commande', { paniers: paniers() });
+    await remplir();
+    expect(screen.getByRole('radio', { name: /Orange Money/ })).toBeChecked();
+    valider();
+    await screen.findByText(/mode de paiement n'est plus proposé/i);
+    await waitFor(() => expect(screen.queryByRole('radio', { name: /Orange Money/ })).not.toBeInTheDocument());
+    expect(screen.getByRole('radio')).toBeChecked();
+    api.post.mockResolvedValueOnce({ data: REPONSE });
+    valider();
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(api.post.mock.calls[1][1].mode_paiement).toBe('especes_livraison');
+  });
+
   it('confirmation sans état : redirige vers l\'accueil de la boutique', async () => {
     monter('/b/b/commande/confirmation');
     expect(await screen.findByText('Page accueil')).toBeInTheDocument();

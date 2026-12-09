@@ -18,6 +18,9 @@ const COULEURS = ['#EA580C', '#047857', '#FBBF24', '#3B82F6', '#8B5CF6', '#EC489
 const STATUTS = { nouvelle: 'Nouvelles', confirmee: 'Confirmées', payee: 'Payées', livree: 'Livrées', annulee: 'Annulées' };
 const COULEURS_STATUT = ['#3B82F6', '#FBBF24', '#047857', '#10B981', '#EF4444'];
 const SANS_LEGENDE = { maintainAspectRatio: false, plugins: { legend: { display: false } } };
+// Série à zéro : sans borne basse, Chart.js choisit une échelle symétrique (« -1 »).
+const AXE_VALEURS = { beginAtZero: true, suggestedMax: 1, ticks: { precision: 0 } };
+const AVEC_ZERO = { ...SANS_LEGENDE, scales: { y: AXE_VALEURS } };
 
 const libelleMois = (m) => {
   const [annee, mois] = m.split('-');
@@ -121,16 +124,16 @@ const TableauDeBord = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         <Carte titre={`Évolution sur ${mois} mois`} className="lg:col-span-2">
-          <div className="h-72"><Line data={evolutionData} options={SANS_LEGENDE} /></div>
+          <div className="h-72"><Line data={evolutionData} options={AVEC_ZERO} /></div>
         </Carte>
         <Carte titre="Commandes par statut">
           <div className="h-72 flex items-center justify-center"><div className="w-full max-w-[300px] h-full"><Doughnut data={statutsData} options={{ maintainAspectRatio: false }} /></div></div>
         </Carte>
         <Carte titre="CA par catégorie">
-          <div className="h-72"><Bar data={categorieData} options={SANS_LEGENDE} /></div>
+          <div className="h-72"><Bar data={categorieData} options={AVEC_ZERO} /></div>
         </Carte>
         <Carte titre="Mes meilleures ventes">
-          <div className="h-72"><Bar data={topData} options={{ ...SANS_LEGENDE, indexAxis: 'y' }} /></div>
+          <div className="h-72"><Bar data={topData} options={{ ...SANS_LEGENDE, indexAxis: 'y', scales: { x: AXE_VALEURS } }} /></div>
         </Carte>
         <Carte titre="Ventes par ville">
           <div className="h-72 flex items-center justify-center"><div className="w-full max-w-[300px] h-full"><Doughnut data={villesData} options={{ maintainAspectRatio: false }} /></div></div>

@@ -20,7 +20,13 @@ const Emails = () => {
   const charger = useCallback(() => {
     const numero = ++derniere.current;
     return listerNotifications({ statut, page })
-      .then((d) => { if (numero === derniere.current) { setResultat(d); setChargementEchoue(false); } })
+      .then((d) => {
+        if (numero !== derniere.current) return;
+        // Page devenue vide (dernière ligne traitée) : on recule d'une page.
+        if (d.notifications.length === 0 && page > 1) { setPage(page - 1); return; }
+        setResultat(d);
+        setChargementEchoue(false);
+      })
       .catch(() => { if (numero === derniere.current) setChargementEchoue(true); });
   }, [statut, page]);
 

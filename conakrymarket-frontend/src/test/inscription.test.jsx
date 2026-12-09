@@ -71,9 +71,9 @@ describe('page Inscription', () => {
     expect(screen.getByLabelText('Téléphone')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('affiche un 409 SLUG_PRIS sous le slug', async () => {
+  it('affiche un 409 SLUG_INDISPONIBLE sous le slug', async () => {
     const user = userEvent.setup();
-    api.post.mockRejectedValue(erreurApi(409, { status: 409, code: 'SLUG_PRIS', message: 'Cette adresse est déjà utilisée.' }));
+    api.post.mockRejectedValue(erreurApi(409, { status: 409, code: 'SLUG_INDISPONIBLE', message: 'Cette adresse est déjà utilisée.' }));
     monter();
     await remplir(user);
     await user.click(screen.getByRole('button', { name: /Créer ma boutique/ }));

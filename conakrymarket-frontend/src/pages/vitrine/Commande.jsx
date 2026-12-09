@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
 import { useBoutique } from '../../hooks/useBoutique';
@@ -27,6 +27,10 @@ const Commande = () => {
   const { items, total, vider, retirer, changerQuantite } = useCart(slug);
   const [form, setForm] = useState({ nom: '', telephone: '', email: '', ville: '', quartier: '', details: '' });
   const [mode, setMode] = useState(moyens[0]?.type || 'especes_livraison');
+  // Un moyen retiré par le marchand (MODE_PAIEMENT_INDISPONIBLE, puis rechargement) ne doit pas rester sélectionné.
+  useEffect(() => {
+    if (moyens.length && !moyens.some((m) => m.type === mode)) setMode(moyens[0].type);
+  }, [moyens, mode]);
   const [erreurs, setErreurs] = useState({});
   const [messages, setMessages] = useState([]);
   const [envoi, setEnvoi] = useState(false);

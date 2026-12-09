@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import GuideDemarrage from '../components/dashboard/GuideDemarrage';
-import { boutiqueApi, monterDashboard, repondreGet } from './dashboardHelpers';
+import { boutiqueApi, erreurApi, monterDashboard, repondreGet } from './dashboardHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
@@ -57,6 +57,27 @@ describe('DashboardLayout', () => {
     // Rechargement : le store n'est pas persisté, GET /boutique ne renvoie que le slug.
     monterDashboard('/dashboard', pages, null);
     expect(await screen.findByText('partage:oui')).toBeInTheDocument();
+  });
+
+  it('badge des nouvelles commandes sur le lien Commandes, masqué à 0', async () => {
+    repondreGet(api, { '/marchand/boutique': boutiqueApi({ compteurs: { commandes_nouvelles: 3, produits: 0 } }) });
+    const { unmount } = monterDashboard('/dashboard', accueil);
+    expect(await screen.findByLabelText('3 nouvelles commandes')).toBeInTheDocument();
+    unmount();
+    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    monterDashboard('/dashboard', accueil);
+    await screen.findByText('Page accueil');
+    expect(screen.queryByLabelText(/nouvelle/)).not.toBeInTheDocument();
+  });
+
+  it('échec 5xx de GET /boutique : message avec « Réessayer » qui recharge', async () => {
+    api.get.mockRejectedValueOnce(erreurApi(500, { message: 'boom' }));
+    api.get.mockResolvedValue({ data: boutiqueApi(), headers: {} });
+    monterDashboard('/dashboard', accueil);
+    expect(await screen.findByText(/Impossible de charger votre boutique/)).toBeInTheDocument();
+    expect(screen.queryByText('Page accueil')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('Page accueil')).toBeInTheDocument();
   });
 
   it('recharge la boutique à chaque changement de page', async () => {

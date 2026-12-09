@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 
 import toast from 'react-hot-toast';
-import api from '../services/api';
+import api, { brancherStore } from '../services/api';
+import { configureStore } from '@reduxjs/toolkit';
+import authReducer from '../store/authSlice';
 
 const echoue = (status, data = {}) => {
   api.defaults.adapter = (config) => Promise.reject({ config, response: { status, data, config } });
@@ -11,7 +13,7 @@ const echoue = (status, data = {}) => {
 
 const placerLocation = (pathname) => {
   const assign = vi.fn();
-  vi.stubGlobal('location', { pathname, search: '', assign });
+  vi.stubGlobal('location', { pathname, search: '', assign, replace: assign });
   return assign;
 };
 
@@ -36,6 +38,41 @@ describe('intercepteur api', () => {
     expect(localStorage.getItem('utilisateur')).toBeNull();
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Session expirée'), expect.anything());
     expect(assign).toHaveBeenCalledWith('/connexion?retour=/dashboard/produits');
+  });
+
+  it('401 avec jeton : le store Redux est aussi déconnecté', async () => {
+    placerLocation('/b/boutique');
+    const store = configureStore({
+      reducer: { auth: authReducer },
+      preloadedState: { auth: { token: 't', utilisateur: { role: 'marchand' }, boutique: null } },
+    });
+    brancherStore(store);
+    echoue(401, { code: 'NON_AUTHENTIFIE' });
+    await expect(api.get('/auth/moi')).rejects.toBeDefined();
+    expect(store.getState().auth.token).toBeNull();
+    expect(store.getState().auth.utilisateur).toBeNull();
+    brancherStore(null);
+  });
+
+  it('401 sans jeton (identifiants faux) : la session stockée est conservée', async () => {
+    placerLocation('/connexion');
+    localStorage.removeItem('token');
+    localStorage.setItem('token', 'autre');
+    // Requête partie sans en-tête Authorization (cas d une session ouverte dans un autre onglet)
+    api.defaults.adapter = (config) => {
+      delete config.headers.Authorization;
+      return Promise.reject({ config, response: { status: 401, data: { code: 'IDENTIFIANTS_INVALIDES' }, config } });
+    };
+    await expect(api.post('/auth/connexion', {})).rejects.toBeDefined();
+    expect(localStorage.getItem('token')).toBe('autre');
+    expect(localStorage.getItem('utilisateur')).not.toBeNull();
+  });
+
+  it('403 vitrine : toast avec le message de l\'API', async () => {
+    placerLocation('/b/boutique');
+    echoue(403, { code: 'BOUTIQUE_INDISPONIBLE', message: 'Cette boutique est indisponible.' });
+    await expect(api.get('/vitrine/boutique/produits')).rejects.toBeDefined();
+    expect(toast.error).toHaveBeenCalledWith('Cette boutique est indisponible.');
   });
 
   it('401 sur /connexion : pas de redirection ni de toast', async () => {

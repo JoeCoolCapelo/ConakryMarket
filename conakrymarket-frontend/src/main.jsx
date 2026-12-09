@@ -5,7 +5,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import App from './App.jsx'
 import { store } from './store/store'
+import { brancherStore } from './services/api'
 import './index.css'
+
+brancherStore(store)
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

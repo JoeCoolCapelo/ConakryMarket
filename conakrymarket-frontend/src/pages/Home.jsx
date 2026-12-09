@@ -48,7 +48,7 @@ const FAQ = [
 ];
 
 const Home = () => {
-  const [formules, setFormules] = useState([]);
+  const [formules, setFormules] = useState(null); // null : chargement ; [] : échec ou aucune formule
   const [boutiques, setBoutiques] = useState([]);
   const [chiffres, setChiffres] = useState({ boutiques: 0, produits: 0, commandes: 0 });
   const [statsVisible, setStatsVisible] = useState(false);
@@ -57,7 +57,7 @@ const Home = () => {
   useEffect(() => {
     let actif = true;
     // Chaque bloc se charge seul : l'échec d'un appel ne vide pas les autres sections.
-    plateforme.formules().then((d) => actif && setFormules(d.formules || [])).catch(() => {});
+    plateforme.formules().then((d) => actif && setFormules(d.formules || [])).catch(() => actif && setFormules([]));
     plateforme.chiffres().then((d) => actif && setChiffres(d)).catch(() => {});
     plateforme.boutiquesVitrines().then((d) => actif && setBoutiques(d.boutiques || [])).catch(() => {});
     return () => { actif = false; };
@@ -333,6 +333,9 @@ const Home = () => {
             <h2 className="text-4xl font-black text-gray-900 mb-3 tracking-tight">Tarifs</h2>
             <p className="text-xl text-gray-500">14 jours d'essai, puis la formule qui vous convient</p>
           </motion.div>
+          {formules && formules.length === 0 && (
+            <p className="text-center text-gray-500 font-medium">Tarifs bientôt disponibles.</p>
+          )}
           <motion.div
             variants={containerVariants}
             initial="hidden"
@@ -340,7 +343,7 @@ const Home = () => {
             viewport={{ once: true }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto"
           >
-            {formules.map((f) => (
+            {(formules || []).map((f) => (
               <motion.div key={f.id} variants={itemVariants} className="flex flex-col p-8 rounded-3xl bg-white border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all">
                 <h3 className="text-2xl font-black text-gray-900 mb-4">{f.nom}</h3>
                 <p className="text-sm text-gray-500 font-medium">Par mois</p>

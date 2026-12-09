@@ -26,7 +26,12 @@ const Paiements = () => {
   const charger = useCallback(() => {
     const numero = ++derniere.current;
     return listerAbonnements({ statut, page })
-      .then((d) => { if (numero === derniere.current) setResultat(d); })
+      .then((d) => {
+        if (numero !== derniere.current) return;
+        // Dernière ligne de la page traitée : on recule d'une page plutôt que d'afficher une page vide.
+        if (d.abonnements.length === 0 && page > 1) setPage(page - 1);
+        else setResultat(d);
+      })
       .catch(() => { if (numero === derniere.current) setErreur('chargement'); });
   }, [statut, page]);
 

@@ -60,7 +60,7 @@ npm test               # tests Vitest
 npm run build          # build de production
 ```
 
-Le proxy `/api` vise `http://localhost:5000` par défaut ; pour une autre adresse, définir `VITE_API_URL` (voir `.env.example`).
+Le proxy `/api` vise `http://localhost:5000` par défaut ; pour une autre adresse, définir `VITE_API_URL` dans `conakrymarket-frontend/.env` ou dans l'environnement (voir `.env.example`) ; le serveur de dev doit être relancé après modification.
 
 ### Intégration continue
 

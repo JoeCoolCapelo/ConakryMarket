@@ -59,7 +59,8 @@ const Abonnement = () => {
       await demanderAbonnement({ formule_id: formuleId, duree, reference: reference.trim() }, SILENCIEUX);
       toast.success('Demande envoyée : nous la vérifions rapidement.');
       setReference('');
-      await charger();
+      // La demande est partie : un échec du rechargement ne doit pas la faire passer pour perdue.
+      await charger().catch(() => {});
     } catch (err) {
       const data = err?.response?.data;
       if (data?.code === 'PAIEMENT_NON_CONFIGURE') {

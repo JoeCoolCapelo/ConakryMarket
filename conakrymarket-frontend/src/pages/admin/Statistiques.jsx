@@ -29,13 +29,13 @@ const options = {
   plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1917', padding: 12, cornerRadius: 12 } },
   scales: {
     x: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold' } } },
-    y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 } } },
+    y: { beginAtZero: true, suggestedMax: 1, grid: { color: '#f3f4f6' }, ticks: { precision: 0, font: { size: 11 } } },
   },
 };
 const optionsRevenus = {
   ...options,
   plugins: { ...options.plugins, tooltip: { ...options.plugins.tooltip, callbacks: { label: (c) => formatPrice(c.raw) } } },
-  scales: { ...options.scales, y: { ...options.scales.y, ticks: { font: { size: 11 }, callback: (v) => formatPrice(v) } } },
+  scales: { ...options.scales, y: { ...options.scales.y, ticks: { precision: 0, font: { size: 11 }, callback: (v) => formatPrice(v) } } },
 };
 const optionsStatuts = {
   responsive: true,

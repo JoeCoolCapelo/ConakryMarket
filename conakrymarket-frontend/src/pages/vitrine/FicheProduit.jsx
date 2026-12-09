@@ -13,6 +13,7 @@ const FicheProduit = () => {
   const panier = useCart(slug);
   const [produit, setProduit] = useState(null);
   const [introuvable, setIntrouvable] = useState(false);
+  const [indisponible, setIndisponible] = useState(false); // erreur autre que 404
   const [image, setImage] = useState(0);
   const [quantite, setQuantite] = useState(1);
   const [avis, setAvis] = useState({ avis: [], total: 0, page: 1, par_page: 10 });
@@ -21,11 +22,16 @@ const FicheProduit = () => {
     let annule = false;
     setProduit(null);
     setIntrouvable(false);
+    setIndisponible(false);
     setImage(0);
     setQuantite(1);
     chargerProduit(slug, produitSlug)
       .then((d) => !annule && setProduit(d.produit))
-      .catch(() => !annule && setIntrouvable(true));
+      .catch((e) => {
+        if (annule) return;
+        if (e?.response?.status === 404) setIntrouvable(true);
+        else setIndisponible(true);
+      });
     return () => { annule = true; };
   }, [slug, produitSlug]);
 
@@ -33,6 +39,15 @@ const FicheProduit = () => {
     avisProduit(slug, produitSlug, { page }).then(setAvis).catch(() => {});
   useEffect(() => { chargerAvis(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [slug, produitSlug]);
 
+  if (indisponible) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center">
+        <h1 className="text-2xl font-black text-accent-dark mb-2">Produit momentanément indisponible</h1>
+        <p className="text-gray-600 mb-4">Veuillez réessayer dans quelques instants.</p>
+        <Link to={`/b/${slug}/produits`} className="text-boutique font-semibold hover:underline">Retour aux produits</Link>
+      </div>
+    );
+  }
   if (introuvable) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { deconnecte } from '../store/authSlice';
 
 const api = axios.create({
   baseURL: '/api',
@@ -13,6 +14,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Le store est branché au démarrage (main.jsx) : évite un import circulaire api <-> store.
+let storeApp = null;
+export const brancherStore = (store) => { storeApp = store; };
+
 // Routes publiques : un 401 n'y déclenche ni toast ni redirection (ex. identifiants faux sur /connexion).
 const estRoutePublique = (chemin) =>
   chemin === '/' ||
@@ -21,7 +26,7 @@ const estRoutePublique = (chemin) =>
   chemin.startsWith('/b/');
 
 const aller = (cible) => {
-  if (window.location.pathname !== cible) window.location.assign(cible);
+  if (window.location.pathname !== cible) window.location.replace(cible);
 };
 
 api.interceptors.response.use(
@@ -40,8 +45,13 @@ api.interceptors.response.use(
     const code = data?.code;
 
     if (status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('utilisateur');
+      // Seule une requête authentifiée prouve que la session est périmée : des identifiants faux sur /connexion
+      // (401 sans jeton) ne doivent pas déconnecter une session ouverte. Redux est vidé avec le localStorage.
+      if (config?.headers?.Authorization) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('utilisateur');
+        storeApp?.dispatch(deconnecte());
+      }
       const chemin = window.location.pathname;
       if (!estRoutePublique(chemin)) {
         if (!silencieux) toast.error('Session expirée. Veuillez vous reconnecter.', { id: 'session-expiree' });
@@ -56,7 +66,8 @@ api.interceptors.response.use(
     } else if (status === 409 || status === 429) {
       toast.error(data?.message || 'Action impossible pour le moment.');
     } else if (status === 403) {
-      toast.error("Vous n'avez pas la permission d'effectuer cette action.");
+      // Le message de l'API est en français et destiné à l'utilisateur (ex. BOUTIQUE_INDISPONIBLE côté vitrine).
+      toast.error(data?.message || "Vous n'avez pas la permission d'effectuer cette action.");
     } else if (status >= 500) {
       toast.error('Erreur serveur. Veuillez réessayer plus tard.');
     }

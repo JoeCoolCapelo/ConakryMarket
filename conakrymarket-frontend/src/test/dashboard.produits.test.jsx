@@ -84,7 +84,7 @@ describe('ProduitFormulaire', () => {
   });
 
   it('une limite de formule affiche le message avec un lien vers l\'abonnement', async () => {
-    api.post.mockRejectedValue(erreurApi(409, { code: 'LIMITE_FORMULE', message: 'Votre formule permet 20 produits.' }));
+    api.post.mockRejectedValue(erreurApi(403, { code: 'LIMITE_FORMULE', message: 'Votre formule permet 20 produits.' }));
     monterFormulaire('/dashboard/produits/nouveau');
     await remplir();
     enregistrer();

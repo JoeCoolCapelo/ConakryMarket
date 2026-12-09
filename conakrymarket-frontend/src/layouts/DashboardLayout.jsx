@@ -15,7 +15,7 @@ import { cleLienPartage } from '../utils/lienPartage';
 const PAGE_ABONNEMENT = '/dashboard/abonnement';
 const PAGE_BLOQUEE = '/dashboard/bloquee';
 
-// Les pages reçoivent via useOutletContext() : { donnees, lienPartage, fusionnerDonnees }.
+// Les pages reçoivent via useOutletContext() : { donnees, lienPartage, fusionnerDonnees, aPartage }.
 // `donnees` = réponse de GET /marchand/boutique (+ alerteJours), null tant qu'elle n'est pas arrivée (ou si elle est refusée :
 // une boutique suspendue doit pouvoir atteindre la page Abonnement).
 // `fusionnerDonnees({ boutique?, lien?, moyens_paiement? })` met à jour `donnees` (et le store) après une modification.
@@ -29,6 +29,8 @@ const DashboardLayout = () => {
   const [menuOuvert, setMenuOuvert] = useState(false);
   const [lienPartage, setLienPartage] = useState(false);
   const [suspendue, setSuspendue] = useState(false);
+  const [erreurChargement, setErreurChargement] = useState(false);
+  const [essai, setEssai] = useState(0);
 
   // Rechargé à chaque changement de page : abonnement, compteurs et logo restent à jour.
   // Pas d'appel sur la page « bloquée » : toute route marchand y est refusée et l'intercepteur redirigerait vers elle-même.
@@ -39,6 +41,7 @@ const DashboardLayout = () => {
       .then((d) => {
         if (annule) return;
         setSuspendue(false);
+        setErreurChargement(false);
         setDonnees(d);
         dispatch(boutiqueChargee({ ...store.getState().auth.boutique, ...d.boutique }));
       })
@@ -51,10 +54,13 @@ const DashboardLayout = () => {
           if (pathname !== PAGE_ABONNEMENT) navigate(PAGE_ABONNEMENT, { replace: true });
         } else if (code === 'BOUTIQUE_BLOQUEE') {
           navigate(PAGE_BLOQUEE, { replace: true });
+        } else {
+          // 5xx ou réseau : les pages qui attendent `donnees` ne doivent pas rester bloquées sur « Chargement… ».
+          setErreurChargement(true);
         }
       });
     return () => { annule = true; };
-  }, [pathname, dispatch, store, navigate]);
+  }, [pathname, dispatch, store, navigate, essai]);
 
   const fusionnerDonnees = ({ boutique, ...reste }) => {
     setDonnees((d) => (d ? { ...d, ...reste, boutique: { ...d.boutique, ...boutique } } : d));
@@ -77,7 +83,7 @@ const DashboardLayout = () => {
   };
 
   const barre = (
-    <BarreLaterale nomBoutique={donnees?.boutique?.nom} slug={slug} onNavigation={() => setMenuOuvert(false)} onDeconnexion={quitter} />
+    <BarreLaterale nomBoutique={donnees?.boutique?.nom} slug={slug} nouvellesCommandes={donnees?.compteurs?.commandes_nouvelles ?? 0} onNavigation={() => setMenuOuvert(false)} onDeconnexion={quitter} />
   );
 
   return (
@@ -117,7 +123,16 @@ const DashboardLayout = () => {
         <main className="p-4 md:p-8">
           <ErrorBoundary>
             <Suspense fallback={<div className="p-8 text-center text-stone-500">Chargement…</div>}>
-              <Outlet context={{ donnees, lienPartage, fusionnerDonnees }} />
+              {erreurChargement && !donnees && pathname !== PAGE_BLOQUEE ? (
+                <div role="alert" className="text-center py-16 space-y-4">
+                  <p className="text-red-600">Impossible de charger votre boutique pour le moment.</p>
+                  <button type="button" onClick={() => { setErreurChargement(false); setEssai((n) => n + 1); }} className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold">
+                    Réessayer
+                  </button>
+                </div>
+              ) : (
+                <Outlet context={{ donnees, lienPartage, fusionnerDonnees, aPartage }} />
+              )}
             </Suspense>
           </ErrorBoundary>
         </main>

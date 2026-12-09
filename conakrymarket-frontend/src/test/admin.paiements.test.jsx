@@ -56,6 +56,24 @@ describe('Paiements (admin)', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/admin/abonnements/a1/valider', {}, { silencieux: true }));
   });
 
+  it('dernière demande de la page 2 traitée : retour à la page 1', async () => {
+    const page = (n, ...abonnements) => ({ data: { abonnements, total: 21, page: n, par_page: 20 } });
+    api.get.mockImplementation(async (url, { params }) => {
+      if (params.page === 1) return page(1, demande('a1'));
+      // Page 2 : une demande tant qu'elle n'est pas traitée, vide ensuite.
+      return api.post.mock.calls.length ? page(2) : page(2, demande('b1'));
+    });
+    api.post.mockResolvedValue({ data: { abonnement: { id: 'b1' } } });
+    monter();
+    await screen.findByText('Boutique a1');
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    await screen.findByText('Boutique b1');
+    fireEvent.click(within(ligneDe('Boutique b1')).getByRole('button', { name: 'Valider' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer la validation' }));
+    expect(await screen.findByText('Boutique a1')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 sur 2')).toBeInTheDocument();
+  });
+
   it('un 409 DEMANDE_DEJA_TRAITEE recharge la liste et affiche le message', async () => {
     api.get.mockResolvedValueOnce(liste(demande('a1'))).mockResolvedValueOnce(liste());
     api.post.mockRejectedValue(erreurApi(409, { code: 'DEMANDE_DEJA_TRAITEE', message: 'Cette demande a déjà été traitée.' }));

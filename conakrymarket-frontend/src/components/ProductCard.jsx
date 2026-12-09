@@ -82,10 +82,12 @@ const ProductCard = ({ product }) => {
             </h3>
           </div>
           
-          <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-3 font-medium">
-            <FiMapPin className="text-secondary" size={12} />
-            <span className="truncate">{product.ville_vendeur || 'Guinée'}</span>
-          </div>
+          {product.ville_vendeur && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-3 font-medium">
+              <FiMapPin className="text-secondary" size={12} />
+              <span className="truncate">{product.ville_vendeur}</span>
+            </div>
+          )}
           
           <div className="flex items-center justify-between mt-auto pt-3 border-t border-gray-100/80">
             <div>

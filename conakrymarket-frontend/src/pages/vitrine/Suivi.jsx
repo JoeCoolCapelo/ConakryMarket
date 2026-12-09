@@ -80,6 +80,7 @@ const Suivi = () => {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [avisRestants, setAvisRestants] = useState([]);
+  const [avisEnvoyes, setAvisEnvoyes] = useState(0);
 
   useEffect(() => {
     let annule = false;
@@ -166,10 +167,15 @@ const Suivi = () => {
               slug={slug}
               jeton={jeton}
               article={article}
-              onEnvoye={(id) => setAvisRestants((l) => l.filter((x) => x.produit_id !== id))}
+              onEnvoye={(id) => { setAvisEnvoyes((n) => n + 1); setAvisRestants((l) => l.filter((x) => x.produit_id !== id)); }}
             />
           ))}
         </section>
+      )}
+      {commande.statut === 'livree' && avisRestants.length === 0 && avisEnvoyes > 0 && (
+        <p role="status" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center font-semibold text-accent-dark">
+          Merci pour votre avis !
+        </p>
       )}
     </div>
   );

@@ -39,7 +39,7 @@ const texteErreur = (err, defaut) => {
 
 // Ne se monte qu'une fois les données de la boutique reçues : les formulaires s'initialisent depuis elles ;
 // `slugActuel` suit la boutique à jour (changement d'adresse).
-const Formulaires = ({ donnees, slugActuel, fusionnerDonnees }) => {
+const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
   const { boutique } = donnees;
 
   const [info, setInfo] = useState(() => Object.fromEntries(CHAMPS_INFO.map(({ nom }) => [nom, boutique[nom] ?? ''])));
@@ -174,7 +174,7 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees }) => {
           <p className="text-xs text-gray-500">3 à 40 caractères : lettres minuscules, chiffres et tirets. L'ancien lien cessera de fonctionner.</p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={occupe === 'lien' || !slug.trim() || slug.trim().toLowerCase() === slugActuel} className={BOUTON}>Changer l'adresse</button>
-            <PartagerLien slug={slugActuel} />
+            <PartagerLien slug={slugActuel} onPartage={aPartage} />
           </div>
         </form>
       </Bloc>
@@ -210,7 +210,7 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees }) => {
 };
 
 const Reglages = () => {
-  const { donnees, fusionnerDonnees } = useOutletContext() || {};
+  const { donnees, fusionnerDonnees, aPartage } = useOutletContext() || {};
 
   // Les formulaires ne se réinitialisent pas quand le layout recharge la boutique : seul le premier chargement compte.
   const [pret, setPret] = useState(null);
@@ -222,7 +222,7 @@ const Reglages = () => {
     <div className="max-w-3xl mx-auto">
       <h1 className="text-3xl font-black text-accent-dark mb-2">Réglages</h1>
       <p className="text-gray-500 mb-8">Personnalisez votre boutique.</p>
-      {pret ? <Formulaires donnees={pret} slugActuel={donnees?.boutique?.slug ?? pret.boutique.slug} fusionnerDonnees={fusionnerDonnees} /> : <div className="text-center text-gray-500 py-12">Chargement…</div>}
+      {pret ? <Formulaires donnees={pret} slugActuel={donnees?.boutique?.slug ?? pret.boutique.slug} fusionnerDonnees={fusionnerDonnees} aPartage={aPartage} /> : <div className="text-center text-gray-500 py-12">Chargement…</div>}
     </div>
   );
 };

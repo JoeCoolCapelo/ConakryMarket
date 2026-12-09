@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FiFilter, FiChevronDown, FiChevronUp, FiX, FiRefreshCw } from 'react-icons/fi';
 
 // filters : { categorie (slug), prix_min, prix_max } ; categories : [{ id, nom, slug }] de la boutique.
@@ -11,12 +11,31 @@ const FilterSidebar = ({ filters, setFilters, categories = [], isOpen, setIsOpen
     setFilters(categorie === cat ? autres : { ...filters, categorie: cat });
   };
 
+  // Prix : saisie locale, appliquée après une pause (une requête et une entrée d'historique par frappe sinon).
+  const [prix, setPrix] = useState({ prix_min: filters.prix_min || '', prix_max: filters.prix_max || '' });
+  const minuteur = useRef(null);
+  const dernierFiltres = useRef(filters);
+  dernierFiltres.current = filters;
+
+  // Resynchronise la saisie quand l'URL change (réinitialisation, retour arrière).
+  useEffect(() => {
+    setPrix({ prix_min: filters.prix_min || '', prix_max: filters.prix_max || '' });
+  }, [filters.prix_min, filters.prix_max]);
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+
   const handlePriceChange = (e) => {
     const { name, value } = e.target;
-    setFilters({ ...filters, [name]: value });
+    const suivant = { ...prix, [name]: value };
+    setPrix(suivant);
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => {
+      const { prix_min, prix_max, ...autres } = dernierFiltres.current;
+      setFilters({ ...autres, ...(suivant.prix_min ? { prix_min: suivant.prix_min } : {}), ...(suivant.prix_max ? { prix_max: suivant.prix_max } : {}) }, { replace: true });
+    }, 400);
   };
 
   const resetFilters = () => {
+    clearTimeout(minuteur.current);
     setFilters({});
   };
 
@@ -107,7 +126,7 @@ const FilterSidebar = ({ filters, setFilters, categories = [], isOpen, setIsOpen
                     <input 
                       type="number" 
                       name="prix_min"
-                      value={filters.prix_min || ''}
+                      value={prix.prix_min}
                       onChange={handlePriceChange}
                       className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       placeholder="0"
@@ -118,7 +137,7 @@ const FilterSidebar = ({ filters, setFilters, categories = [], isOpen, setIsOpen
                     <input 
                       type="number" 
                       name="prix_max"
-                      value={filters.prix_max || ''}
+                      value={prix.prix_max}
                       onChange={handlePriceChange}
                       className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       placeholder="Max"

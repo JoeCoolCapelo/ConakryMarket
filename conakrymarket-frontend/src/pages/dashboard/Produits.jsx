@@ -23,11 +23,11 @@ const Produits = () => {
   const page = Math.max(1, Number(params.get('page')) || 1);
   const cle = params.toString();
 
-  const appliquer = (nouveaux, nouvellePage = 1) => {
+  const appliquer = (nouveaux, nouvellePage = 1, options) => {
     const p = new URLSearchParams();
     for (const c of CHAMPS_FILTRES) if (nouveaux[c]) p.set(c, nouveaux[c]);
     if (nouvellePage > 1) p.set('page', String(nouvellePage));
-    setParams(p);
+    setParams(p, options);
   };
 
   useEffect(() => {
@@ -38,7 +38,12 @@ const Produits = () => {
     let annule = false;
     setErreur(false);
     listerProduits({ ...filtres, page, par_page: PAR_PAGE })
-      .then((d) => !annule && setResultat(d))
+      .then((d) => {
+        if (annule) return;
+        // Dernier produit de la page supprimé : on recule d'une page plutôt que d'afficher une page vide.
+        if (d.produits.length === 0 && page > 1) appliquer(filtres, page - 1, { replace: true });
+        else setResultat(d);
+      })
       .catch(() => !annule && setErreur(true));
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

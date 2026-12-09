@@ -18,14 +18,17 @@ const Produits = () => {
   const [recherche, setRecherche] = useState(params.get('q') || '');
 
   const filters = Object.fromEntries(CLES.filter((c) => params.get(c)).map((c) => [c, params.get(c)]));
+  const qUrl = params.get('q') || '';
+  // La barre de recherche suit l'URL (retour arrière, réinitialisation).
+  useEffect(() => { setRecherche(qUrl); }, [qUrl]);
   const page = Math.max(1, Number(params.get('page')) || 1);
   const cle = params.toString();
 
-  const appliquer = (nouveaux, nouvellePage = 1) => {
+  const appliquer = (nouveaux, nouvellePage = 1, options) => {
     const p = new URLSearchParams();
     for (const c of CLES) if (nouveaux[c]) p.set(c, nouveaux[c]);
     if (nouvellePage > 1) p.set('page', String(nouvellePage));
-    setParams(p);
+    setParams(p, options);
   };
 
   useEffect(() => {
@@ -76,7 +79,7 @@ const Produits = () => {
       <div className="lg:grid lg:grid-cols-4 lg:gap-8">
         <FilterSidebar
           filters={filters}
-          setFilters={(f) => appliquer(f)}
+          setFilters={(f, options) => appliquer(f, 1, options)}
           categories={cats}
           isOpen={filtresOuverts}
           setIsOpen={setFiltresOuverts}
