@@ -1,5 +1,7 @@
-// Tâches périodiques du serveur : recalcul des statuts d'abonnement, puis expiration des commandes.
+// Tâches périodiques du serveur. Chaque heure : statuts d'abonnement, expiration des commandes et purge des
+// notifications, chacune sous son verrou. Chaque minute : envoi des notifications (bail par ligne, sans verrou global).
 const { expirerCommandes } = require('./expirationCommandes');
+const { envoyerNotifications, purgerNotifications } = require('./notifications/envoi');
 const { recalculerStatuts } = require('./statutsAbonnements');
 const { executerSousVerrou } = require('./verrou');
 
@@ -17,14 +19,28 @@ async function tacheExpiration() {
   }
 }
 
-// Lance les tâches une fois puis à chaque intervalle ; renvoie la fonction d'arrêt.
-function demarrerTaches({ intervalleMs = 3_600_000 } = {}) {
+async function tachePurgeNotifications() {
+  const { resultat } = await executerSousVerrou('purge_notifications', () => purgerNotifications());
+  if (resultat && resultat.supprimees > 0) {
+    console.log(`Purge des notifications : ${resultat.supprimees} supprimée(s)`);
+  }
+}
+
+async function tacheEnvoiNotifications() {
+  const { envoyees, reessais, echecs } = await envoyerNotifications();
+  if (envoyees + reessais + echecs > 0) {
+    console.log(`Notifications : ${envoyees} envoyée(s), ${reessais} à réessayer, ${echecs} en échec`);
+  }
+}
+
+// Exécute les tâches l'une après l'autre ; un passage n'en chevauche jamais un autre du même minuteur.
+function creerPassage(taches) {
   let enCours = false;
-  async function passage() {
+  return async function passage() {
     if (enCours) return;
     enCours = true;
     try {
-      for (const tache of [tacheStatuts, tacheExpiration]) {
+      for (const tache of taches) {
         try {
           await tache();
         } catch (err) {
@@ -34,11 +50,21 @@ function demarrerTaches({ intervalleMs = 3_600_000 } = {}) {
     } finally {
       enCours = false;
     }
-  }
-  passage();
-  const minuterie = setInterval(passage, intervalleMs);
-  minuterie.unref();
-  return () => clearInterval(minuterie);
+  };
+}
+
+// Lance les tâches une fois puis à chaque intervalle ; renvoie la fonction d'arrêt.
+function demarrerTaches({ intervalleMs = 3_600_000, intervalleEnvoiMs = 60_000 } = {}) {
+  const minuteries = [
+    [creerPassage([tacheStatuts, tacheExpiration, tachePurgeNotifications]), intervalleMs],
+    [creerPassage([tacheEnvoiNotifications]), intervalleEnvoiMs],
+  ].map(([passage, intervalle]) => {
+    passage();
+    const minuterie = setInterval(passage, intervalle);
+    minuterie.unref();
+    return minuterie;
+  });
+  return () => minuteries.forEach(clearInterval);
 }
 
 module.exports = { demarrerTaches };

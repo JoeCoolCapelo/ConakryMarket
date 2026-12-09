@@ -10,6 +10,8 @@ const reglages = require('./reglages.controller');
 const boutiquesSchemas = require('./boutiques.validation');
 const boutiques = require('./boutiques.controller');
 const stats = require('./stats.controller');
+const notificationsSchemas = require('./notifications.validation');
+const notifications = require('./notifications.controller');
 
 // Monté sur /api/admin. Le plan 5 y ajoute ses routes.
 function creerRoutesAdmin() {
@@ -28,6 +30,8 @@ function creerRoutesAdmin() {
   router.post('/boutiques/:id/bloquer', validate({ params: boutiquesSchemas.idParams, body: boutiquesSchemas.bloquerBody }), boutiques.bloquer);
   router.post('/boutiques/:id/debloquer', validate({ params: boutiquesSchemas.idParams, body: boutiquesSchemas.debloquerBody }), boutiques.debloquer);
   router.get('/stats', stats.lire);
+  router.get('/notifications', validate({ query: notificationsSchemas.listeQuery }), notifications.lister);
+  router.post('/notifications/:id/renvoyer', validate({ params: notificationsSchemas.idParams, body: notificationsSchemas.renvoyerBody }), notifications.renvoyer);
   return router;
 }
 

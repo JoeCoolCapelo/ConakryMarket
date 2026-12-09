@@ -1,4 +1,5 @@
 // Utilitaires de mise en forme des emails : échappement HTML, sujet sur une ligne, montants en GNF, liens.
+const config = require('../../core/config');
 
 const ECHAPPEMENTS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -18,10 +19,9 @@ function formaterGnf(montant) {
   return `${chiffres.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} GNF`;
 }
 
-// Base des liens : Task 2 la lira dans config.frontendUrl.
+// Lien absolu vers le frontend (config.frontendUrl, sans / final).
 function lienFrontend(chemin) {
-  const base = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
-  return `${base}${chemin}`;
+  return `${config.frontendUrl}${chemin}`;
 }
 
 module.exports = { echapperHtml, ligneSujet, formaterGnf, lienFrontend };

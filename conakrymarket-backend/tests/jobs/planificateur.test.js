@@ -1,9 +1,11 @@
 jest.mock('../../src/jobs/expirationCommandes', () => ({ expirerCommandes: jest.fn() }));
 jest.mock('../../src/jobs/statutsAbonnements', () => ({ recalculerStatuts: jest.fn() }));
+jest.mock('../../src/jobs/notifications/envoi', () => ({ envoyerNotifications: jest.fn(), purgerNotifications: jest.fn() }));
 jest.mock('../../src/jobs/verrou', () => ({ executerSousVerrou: jest.fn(async (nom, fn) => ({ execute: true, resultat: await fn() })) }));
 const { expirerCommandes } = require('../../src/jobs/expirationCommandes');
 const { recalculerStatuts } = require('../../src/jobs/statutsAbonnements');
 const { executerSousVerrou } = require('../../src/jobs/verrou');
+const { envoyerNotifications, purgerNotifications } = require('../../src/jobs/notifications/envoi');
 const { demarrerTaches } = require('../../src/jobs/planificateur');
 
 let arreter;
@@ -13,6 +15,8 @@ beforeEach(() => {
   expirerCommandes.mockReset().mockResolvedValue({ expirees: 0, ignorees: 0 });
   recalculerStatuts.mockReset().mockResolvedValue({ transitions: [] });
   executerSousVerrou.mockClear();
+  envoyerNotifications.mockReset().mockResolvedValue({ envoyees: 0, reessais: 0, echecs: 0 });
+  purgerNotifications.mockReset().mockResolvedValue({ supprimees: 0 });
   erreur = jest.spyOn(console, 'error').mockImplementation(() => {});
   arreter = null;
 });
@@ -58,12 +62,13 @@ test("la fonction renvoyée arrête l'intervalle", async () => {
   expect(expirerCommandes).toHaveBeenCalledTimes(1);
 });
 
-test('les deux tâches tournent à chaque passage, chacune sous son verrou', async () => {
+test('les tâches horaires tournent à chaque passage, chacune sous son verrou', async () => {
   arreter = demarrerTaches({ intervalleMs: 1000 });
   await jest.advanceTimersByTimeAsync(0);
   expect(recalculerStatuts).toHaveBeenCalledTimes(1);
   expect(expirerCommandes).toHaveBeenCalledTimes(1);
-  expect(executerSousVerrou.mock.calls.map((c) => c[0])).toEqual(['statuts_abonnements', 'expiration_commandes']);
+  expect(purgerNotifications).toHaveBeenCalledTimes(1);
+  expect(executerSousVerrou.mock.calls.map((c) => c[0])).toEqual(['statuts_abonnements', 'expiration_commandes', 'purge_notifications']);
 });
 
 test("le rejet de la première tâche n'empêche pas la seconde", async () => {
@@ -72,4 +77,42 @@ test("le rejet de la première tâche n'empêche pas la seconde", async () => {
   await jest.advanceTimersByTimeAsync(0);
   expect(erreur).toHaveBeenCalled();
   expect(expirerCommandes).toHaveBeenCalledTimes(1);
+});
+
+describe('envoi des notifications', () => {
+  test('un passage immédiat puis toutes les 60 s, sans verrou global', async () => {
+    arreter = demarrerTaches();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(3);
+    expect(executerSousVerrou.mock.calls.map((c) => c[0])).not.toContain('envoi_notifications');
+  });
+
+  test("pas de second envoi tant que le premier n'est pas fini ; un rejet est journalisé", async () => {
+    let fin;
+    envoyerNotifications.mockReturnValueOnce(new Promise((r) => { fin = r; }));
+    arreter = demarrerTaches();
+    await jest.advanceTimersByTimeAsync(180_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(1);
+    fin({ envoyees: 0, reessais: 0, echecs: 0 });
+    envoyerNotifications.mockRejectedValueOnce(new Error('boum'));
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(2);
+    expect(erreur).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(3);
+  });
+
+  test("l'arrêt coupe les deux minuteurs", async () => {
+    arreter = demarrerTaches({ intervalleMs: 1000 });
+    await jest.advanceTimersByTimeAsync(0);
+    arreter();
+    await jest.advanceTimersByTimeAsync(120_000);
+    expect(envoyerNotifications).toHaveBeenCalledTimes(1);
+    expect(expirerCommandes).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
 });

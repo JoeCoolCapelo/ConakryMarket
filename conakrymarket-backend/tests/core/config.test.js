@@ -34,3 +34,38 @@ test.each([['0', 72], ['-5', 72], ['1.5', 72], ['abc', 72], ['', 72], ['48', 48]
       }
     });
   });
+
+describe('FRONTEND_URL et Brevo', () => {
+  const NOMS = ['FRONTEND_URL', 'BREVO_API_KEY', 'BREVO_EXPEDITEUR_EMAIL', 'BREVO_EXPEDITEUR_NOM'];
+  let anciens;
+  beforeEach(() => { anciens = Object.fromEntries(NOMS.map((n) => [n, process.env[n]])); NOMS.forEach((n) => delete process.env[n]); });
+  afterEach(() => {
+    NOMS.forEach((n) => { if (anciens[n] === undefined) delete process.env[n]; else process.env[n] = anciens[n]; });
+  });
+  const charger = () => {
+    let c;
+    jest.isolateModules(() => { c = require('../../src/core/config'); });
+    return c;
+  };
+
+  test('valeurs par défaut : frontend local, Brevo désactivé', () => {
+    const c = charger();
+    expect(c.frontendUrl).toBe('http://localhost:5173');
+    expect(c.brevo).toEqual({ apiKey: '', expediteurEmail: '', expediteurNom: 'ConakryMarket' });
+  });
+
+  test('FRONTEND_URL sans / final', () => {
+    process.env.FRONTEND_URL = 'https://conakrymarket.gn/';
+    expect(charger().frontendUrl).toBe('https://conakrymarket.gn');
+  });
+
+  test('BREVO_API_KEY sans BREVO_EXPEDITEUR_EMAIL → erreur au chargement', () => {
+    process.env.BREVO_API_KEY = 'cle';
+    expect(charger).toThrow(/BREVO_EXPEDITEUR_EMAIL/);
+  });
+
+  test('Brevo complet', () => {
+    Object.assign(process.env, { BREVO_API_KEY: 'cle', BREVO_EXPEDITEUR_EMAIL: 'no-reply@cm.gn', BREVO_EXPEDITEUR_NOM: 'CM' });
+    expect(charger().brevo).toEqual({ apiKey: 'cle', expediteurEmail: 'no-reply@cm.gn', expediteurNom: 'CM' });
+  });
+});

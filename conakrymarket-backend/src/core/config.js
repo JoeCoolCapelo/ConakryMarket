@@ -13,6 +13,13 @@ if (env !== 'test' && jwtSecret.length < 32) {
   throw new Error("JWT_SECRET doit contenir au moins 32 caractères");
 }
 
+// Brevo (envoi des emails) : facultatif ; sans clé, les emails sont écrits dans les logs.
+const brevoApiKey = process.env.BREVO_API_KEY || '';
+const brevoExpediteurEmail = process.env.BREVO_EXPEDITEUR_EMAIL || '';
+if (brevoApiKey && !brevoExpediteurEmail) {
+  throw new Error('BREVO_EXPEDITEUR_EMAIL est obligatoire quand BREVO_API_KEY est défini');
+}
+
 const config = Object.freeze({
   env,
   port: Number(process.env.PORT) || 5000,
@@ -23,6 +30,13 @@ const config = Object.freeze({
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
+  // Base des liens des emails, sans / final.
+  frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+  brevo: Object.freeze({
+    apiKey: brevoApiKey,
+    expediteurEmail: brevoExpediteurEmail,
+    expediteurNom: process.env.BREVO_EXPEDITEUR_NOM || 'ConakryMarket',
+  }),
   // Facultatif : sans ces trois valeurs, le téléversement d'images répond 503 IMAGES_INDISPONIBLES.
   cloudinary: Object.freeze({
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
@@ -37,7 +51,7 @@ const config = Object.freeze({
       return Number.isInteger(n) && n >= 1 ? n : 72;
     })(),
   }),
-  // Tâches planifiées (expiration des commandes) : désactivées en test ou avec TACHES_ACTIVES=false.
+  // Tâches planifiées (dont l'envoi des emails) : désactivées en test ou avec TACHES_ACTIVES=false.
   tachesActives: process.env.TACHES_ACTIVES !== 'false' && env !== 'test',
   rateLimit: Object.freeze({
     loginMax: 10,
