@@ -38,7 +38,7 @@ describe('liste', () => {
     expect(res.body.notifications.map((n) => n.id)).toEqual([e2.id, e1.id]);
     expect(res.body.notifications[1]).toEqual({
       id: e1.id, type: 'commande.creee', destinataire: 'client@test.local', sujet: 'Sujet', statut: 'echec',
-      tentatives: 4, erreur: 'Brevo a répondu 503', cree_le: e1.cree_le.toISOString(), envoye_le: null,
+      tentatives: 4, erreur: 'Brevo a répondu 503', cree_le: e1.cree_le.toISOString(), envoye_le: null, sensible: false,
     });
     expect(res.body.notifications[0].destinataire).toBe('admin');
     expect(JSON.stringify(res.body)).not.toContain('Secret');
@@ -52,6 +52,12 @@ describe('liste', () => {
     expect(res.body.total).toBe(1);
     expect(res.body.notifications[0].destinataire).toBe('marchand@test.local');
     expect((await lister('?par_page=1&page=2')).body).toMatchObject({ total: 2, page: 2, par_page: 1 });
+  });
+
+  test('expose sensible (le front masque « Renvoyer » sur ces lignes)', async () => {
+    const s = await creerLigne({ statut: 'echec', sensible: true, type: 'auth.mot_de_passe_oublie' });
+    const res = await lister('?statut=echec');
+    expect(res.body.notifications.find((n) => n.id === s.id).sensible).toBe(true);
   });
 
   test('statut inconnu → 400 VALIDATION', async () => {

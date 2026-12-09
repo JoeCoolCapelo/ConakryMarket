@@ -4,7 +4,7 @@ const { prismaAdmin } = require('../../core/db/admin');
 const { AppError } = require('../../core/errors');
 
 const SELECTION = {
-  id: true, type: true, sujet: true, statut: true, tentatives: true, erreur: true, cree_le: true, envoye_le: true,
+  id: true, type: true, sujet: true, statut: true, tentatives: true, erreur: true, cree_le: true, envoye_le: true, sensible: true,
   destinataire_email: true, destinataire_role: true, destinataire_utilisateur: { select: { email: true } },
 };
 
@@ -19,6 +19,7 @@ const forme = ({ destinataire_email, destinataire_role, destinataire_utilisateur
   erreur: n.erreur,
   cree_le: n.cree_le,
   envoye_le: n.envoye_le,
+  sensible: n.sensible,
 });
 
 async function lister({ statut, type, page, par_page }) {
