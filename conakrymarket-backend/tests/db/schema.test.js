@@ -13,6 +13,16 @@ test('RLS activée sur toutes les tables tenant', async () => {
     'commande_articles','commande_historique','commandes','moyens_paiement','produits']);
 });
 
+test('notifications : colonnes de la file et mot_de_passe_modifie_le', async () => {
+  const cols = async (table) => (await prismaAdmin.$queryRaw`
+    SELECT column_name FROM information_schema.columns WHERE table_name = ${table}`).map((r) => r.column_name);
+  const n = await cols('notifications');
+  for (const c of ['destinataire_email', 'destinataire_utilisateur_id', 'destinataire_role', 'cle_unicite',
+    'contenu_html', 'sensible', 'prochain_essai_le', 'verrouille_jusqu_a', 'envoye_le']) expect(n).toContain(c);
+  expect(n).not.toContain('destinataire');
+  expect(await cols('utilisateurs')).toContain('mot_de_passe_modifie_le');
+});
+
 test('le rôle app_user ne contourne pas la RLS', async () => {
   const [r] = await prismaAdmin.$queryRaw`SELECT rolbypassrls FROM pg_roles WHERE rolname='app_user'`;
   expect(r.rolbypassrls).toBe(false);

@@ -230,6 +230,15 @@ describe('tables plateforme', () => {
   });
 });
 
+describe('file de notifications', () => {
+  test('app_user a INSERT seulement sur notifications', async () => {
+    const droit = async (priv) => (await prismaAdmin.$queryRaw`
+      SELECT has_table_privilege('app_user', 'notifications', ${priv}) AS ok`)[0].ok;
+    expect(await droit('INSERT')).toBe(true);
+    for (const priv of ['SELECT', 'UPDATE', 'DELETE']) expect([priv, await droit(priv)]).toEqual([priv, false]);
+  });
+});
+
 describe('validation et contexte', () => {
   test('withBoutique refuse un identifiant non UUID', async () => {
     const err = await withBoutique('abc', tx => tx.produit.findMany()).catch(e => e);
