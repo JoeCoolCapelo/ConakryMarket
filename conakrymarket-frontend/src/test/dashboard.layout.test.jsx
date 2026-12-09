@@ -45,10 +45,17 @@ describe('DashboardLayout', () => {
     await waitFor(() => expect(localStorage.getItem('lien-partage:chez-fanta')).toBe('1'));
   });
 
-  it('après un rechargement (store sans boutique), le partage mémorisé reste connu', async () => {
-    localStorage.setItem('lien-partage:chez-fanta', '1');
+  it('après un rechargement (store sans boutique, GET /boutique sans id), le partage reste mémorisé', async () => {
+    const pages = <Route index element={<GuidePartage />} />;
     repondreGet(api, { '/marchand/boutique': boutiqueApi() });
-    monterDashboard('/dashboard', <Route index element={<GuidePartage />} />, null);
+    // Session ouverte : le store contient la boutique avec son id ; le marchand copie son lien.
+    const session = monterDashboard('/dashboard', pages);
+    expect(await screen.findByText('partage:non')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /copier/i }));
+    expect(await screen.findByText('partage:oui')).toBeInTheDocument();
+    session.unmount();
+    // Rechargement : le store n'est pas persisté, GET /boutique ne renvoie que le slug.
+    monterDashboard('/dashboard', pages, null);
     expect(await screen.findByText('partage:oui')).toBeInTheDocument();
   });
 

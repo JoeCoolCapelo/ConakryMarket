@@ -33,7 +33,7 @@ export const monterDashboard = (chemin, pages, boutiqueStore = { id: 'b1', slug:
     reducer: { auth: authReducer },
     preloadedState: { auth: { token: 't', utilisateur: { role: 'marchand', nom: 'Fanta' }, boutique: boutiqueStore } },
   });
-  render(
+  const { unmount } = render(
     <Provider store={store}>
       <MemoryRouter initialEntries={[chemin]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
@@ -44,5 +44,5 @@ export const monterDashboard = (chemin, pages, boutiqueStore = { id: 'b1', slug:
       </MemoryRouter>
     </Provider>
   );
-  return store;
+  return { store, unmount };
 };
