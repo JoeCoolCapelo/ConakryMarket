@@ -8,6 +8,7 @@ const REGLAGES = {
   duree_essai_jours: 14,
   seuil_alerte_jours: 7,
   numero_orange_money_plateforme: '',
+  boutiques_vitrines: [],
 };
 
 async function appliquerDefauts(prisma) {

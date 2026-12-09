@@ -1,0 +1,28 @@
+const { z } = require('zod');
+const { normaliserTelephone } = require('../../core/telephone');
+
+// '' = paiement désactivé ; sinon un téléphone valide, stocké normalisé.
+const numero = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === '') return '';
+    const n = normaliserTelephone(v);
+    if (!n) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Numéro de téléphone invalide' });
+    return n;
+  });
+
+const modifierBody = z
+  .object({
+    duree_essai_jours: z.number().int().min(1).max(90),
+    seuil_alerte_jours: z.number().int().min(1).max(30),
+    numero_orange_money_plateforme: numero,
+    boutiques_vitrines: z
+      .array(z.string().uuid())
+      .max(12)
+      .refine((a) => new Set(a).size === a.length, { message: 'Doublons interdits' }),
+  })
+  .partial()
+  .strict();
+
+module.exports = { modifierBody };
