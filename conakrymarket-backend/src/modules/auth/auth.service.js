@@ -150,7 +150,13 @@ async function changerMotDePasse(userId, { actuel, nouveau }) {
   }
   const user = await prismaAdmin.utilisateur.update({
     where: { id: userId },
-    data: { mot_de_passe_hash: await hacherMotDePasse(nouveau), mot_de_passe_modifie_le: new Date() },
+    data: {
+      mot_de_passe_hash: await hacherMotDePasse(nouveau),
+      mot_de_passe_modifie_le: new Date(),
+      // Un lien de réinitialisation demandé avant le changement ne doit plus fonctionner.
+      reset_token_hash: null,
+      reset_token_expire: null,
+    },
     select: { id: true, role: true },
   });
   // Les anciens jetons sont désormais refusés par protect : on renvoie un jeton neuf pour la session courante.

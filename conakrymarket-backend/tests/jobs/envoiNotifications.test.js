@@ -261,11 +261,12 @@ describe('adaptateurs', () => {
   describe('journal hors test', () => {
     // Recharge config et adaptateurs avec un NODE_ENV donné (même méthode que tests/core/config.test.js).
     function journalEn(env) {
-      const anciens = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET, BREVO_API_KEY: process.env.BREVO_API_KEY };
+      const anciens = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET, BREVO_API_KEY: process.env.BREVO_API_KEY, FRONTEND_URL: process.env.FRONTEND_URL };
       let journal;
       try {
         process.env.NODE_ENV = env;
         process.env.JWT_SECRET = 'x'.repeat(40);
+        process.env.FRONTEND_URL = 'https://cm.gn';
         delete process.env.BREVO_API_KEY;
         jest.isolateModules(() => { journal = require('../../src/jobs/notifications/adaptateurs').adaptateurParDefaut(); });
       } finally {
@@ -295,6 +296,29 @@ describe('adaptateurs', () => {
       expect(ligne).toContain('Réinitialisation');
       expect(ligne).not.toContain('JETON');
     });
+
+    test('hors développement et test : un seul avertissement (BREVO_API_KEY manquante) par processus', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const anciens = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET, BREVO_API_KEY: process.env.BREVO_API_KEY, FRONTEND_URL: process.env.FRONTEND_URL };
+      try {
+        Object.assign(process.env, { NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), FRONTEND_URL: 'https://cm.gn' });
+        delete process.env.BREVO_API_KEY;
+        jest.isolateModules(() => {
+          const a = require('../../src/jobs/notifications/adaptateurs');
+          a.adaptateurParDefaut(); a.adaptateurParDefaut();
+        });
+      } finally {
+        Object.entries(anciens).forEach(([n, v]) => { if (v === undefined) delete process.env[n]; else process.env[n] = v; });
+      }
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('BREVO_API_KEY');
+    });
+
+    test('en développement : aucun avertissement', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      journalEn('development');
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   describe('Brevo', () => {
@@ -319,7 +343,7 @@ describe('adaptateurs', () => {
       });
     });
 
-    test.each([[400, true], [404, true], [429, false], [503, false], [500, false]])('réponse %p → permanente %p', async (status, permanente) => {
+    test.each([[400, true], [404, true], [401, false], [403, false], [429, false], [503, false], [500, false]])('réponse %p → permanente %p', async (status, permanente) => {
       jest.spyOn(global, 'fetch').mockResolvedValue(reponse(status));
       const err = await brevo().envoyer(message).catch((e) => e);
       expect(err).toBeInstanceOf(ErreurEnvoi);

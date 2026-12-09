@@ -6,10 +6,10 @@ const { AppError } = require('../../core/errors');
 const { calculerStatut } = require('../boutiques/statut');
 const { lireReglage } = require('../reglages/reglages.service');
 const evenements = require('../notifications/evenements');
-
-const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 const { expressionStatut } = require('./statutSql');
 const { formerDemandes, INCLUDE_LISTE } = require('./abonnements.service');
+
+const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 
 const introuvable = () => new AppError('Boutique introuvable.', 404, 'BOUTIQUE_INTROUVABLE');
 

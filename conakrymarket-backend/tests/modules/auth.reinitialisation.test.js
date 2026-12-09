@@ -182,6 +182,20 @@ describe('invalidation des sessions', () => {
     expect((await prismaAdmin.utilisateur.findUnique({ where: { id: user.id } })).mot_de_passe_modifie_le).not.toBeNull();
   });
 
+  test('POST /mot-de-passe annule un lien de réinitialisation en attente', async () => {
+    await demander(EMAIL);
+    const jeton = jetonDeLaLigne((await lignes())[0]);
+    const r = await request(app).post('/api/auth/mot-de-passe').set('Authorization', `Bearer ${signerJeton({ sub: user.id, role: user.role })}`)
+      .send({ actuel: 'ancienmotdepasse', nouveau: 'nouveaumotdepasse' });
+    expect(r.status).toBe(200);
+    const u = await prismaAdmin.utilisateur.findUnique({ where: { id: user.id } });
+    expect(u.reset_token_hash).toBeNull();
+    expect(u.reset_token_expire).toBeNull();
+    const r2 = await reinitialiser(jeton);
+    expect(r2.status).toBe(400);
+    expect(r2.body.code).toBe('JETON_INVALIDE');
+  });
+
   test('/moi n’expose pas mot_de_passe_modifie_le', async () => {
     const r = await moi(signerJeton({ sub: user.id, role: user.role }));
     expect(r.body.user).not.toHaveProperty('mot_de_passe_modifie_le');

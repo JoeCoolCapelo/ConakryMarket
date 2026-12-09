@@ -44,8 +44,9 @@ function creerAdaptateurBrevo({ apiKey, expediteurEmail, expediteurNom, delaiMs 
         clearTimeout(minuterie);
       }
       if (reponse.ok) return;
-      // 4xx (hors 429) : la requête ne passera jamais (adresse invalide, clé refusée…). 429 et 5xx : réessayer.
-      const permanente = reponse.status >= 400 && reponse.status < 500 && reponse.status !== 429;
+      // 4xx (hors 401, 403 et 429) : la requête ne passera jamais (adresse invalide…). 401/403 (clé ou
+      // autorisation, corrigeable sans perdre les emails), 429 et 5xx : réessayer.
+      const permanente = reponse.status >= 400 && reponse.status < 500 && ![401, 403, 429].includes(reponse.status);
       throw new ErreurEnvoi(`Brevo a répondu ${reponse.status} : ${detail}`.trim(), { permanente });
     },
   };
@@ -61,8 +62,15 @@ const adaptateurJournal = {
   },
 };
 
+let avertissementEmis = false;
+
 function adaptateurParDefaut() {
-  return config.brevo.apiKey ? creerAdaptateurBrevo(config.brevo) : adaptateurJournal;
+  if (config.brevo.apiKey) return creerAdaptateurBrevo(config.brevo);
+  if (!avertissementEmis && config.env !== 'development' && config.env !== 'test') {
+    avertissementEmis = true;
+    console.warn("[email] BREVO_API_KEY est absente : les emails ne sont pas envoyés (seul un journal sans contenu est écrit).");
+  }
+  return adaptateurJournal;
 }
 
 let courant = null;

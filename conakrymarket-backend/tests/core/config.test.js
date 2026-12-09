@@ -13,11 +13,16 @@ test('parse CORS_ORIGINS en liste', () => {
 });
 test('NODE_ENV absent → env production (jamais development par défaut)', () => {
   jest.isolateModules(() => {
-    const oldEnv = process.env.NODE_ENV; const oldSecret = process.env.JWT_SECRET;
+    const oldEnv = process.env.NODE_ENV; const oldSecret = process.env.JWT_SECRET; const oldFront = process.env.FRONTEND_URL;
     delete process.env.NODE_ENV;
     process.env.JWT_SECRET = 'x'.repeat(40);
-    expect(require('../../src/core/config').env).toBe('production');
-    process.env.NODE_ENV = oldEnv; process.env.JWT_SECRET = oldSecret;
+    process.env.FRONTEND_URL = 'https://cm.gn';
+    try {
+      expect(require('../../src/core/config').env).toBe('production');
+    } finally {
+      process.env.NODE_ENV = oldEnv; process.env.JWT_SECRET = oldSecret;
+      if (oldFront === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = oldFront;
+    }
   });
 });
 
@@ -67,5 +72,20 @@ describe('FRONTEND_URL et Brevo', () => {
   test('Brevo complet', () => {
     Object.assign(process.env, { BREVO_API_KEY: 'cle', BREVO_EXPEDITEUR_EMAIL: 'no-reply@cm.gn', BREVO_EXPEDITEUR_NOM: 'CM' });
     expect(charger().brevo).toEqual({ apiKey: 'cle', expediteurEmail: 'no-reply@cm.gn', expediteurNom: 'CM' });
+  });
+
+  describe('FRONTEND_URL en production', () => {
+    const enProd = (url) => {
+      const anciens = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET };
+      process.env.NODE_ENV = 'production';
+      process.env.JWT_SECRET = 'x'.repeat(40);
+      if (url === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = url;
+      try { return charger(); } finally {
+        Object.entries(anciens).forEach(([n, v]) => { if (v === undefined) delete process.env[n]; else process.env[n] = v; });
+      }
+    };
+    test('absent → erreur', () => { expect(() => enProd(undefined)).toThrow(/FRONTEND_URL/); });
+    test('invalide → erreur', () => { expect(() => enProd('conakrymarket.gn')).toThrow(/FRONTEND_URL/); });
+    test('valide → accepté, sans / final', () => { expect(enProd('https://conakrymarket.gn/').frontendUrl).toBe('https://conakrymarket.gn'); });
   });
 });

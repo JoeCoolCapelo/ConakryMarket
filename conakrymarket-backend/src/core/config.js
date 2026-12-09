@@ -20,6 +20,12 @@ if (brevoApiKey && !brevoExpediteurEmail) {
   throw new Error('BREVO_EXPEDITEUR_EMAIL est obligatoire quand BREVO_API_KEY est défini');
 }
 
+// Base des liens des emails : obligatoire en production (sinon les liens pointeraient vers localhost).
+const frontendBrut = process.env.FRONTEND_URL || '';
+if (env === 'production' && !/^https?:\/\/\S+$/.test(frontendBrut)) {
+  throw new Error('FRONTEND_URL est obligatoire en production et doit commencer par http:// ou https://');
+}
+
 const config = Object.freeze({
   env,
   port: Number(process.env.PORT) || 5000,
@@ -31,7 +37,7 @@ const config = Object.freeze({
     .map((o) => o.trim())
     .filter(Boolean),
   // Base des liens des emails, sans / final.
-  frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+  frontendUrl: (frontendBrut || 'http://localhost:5173').replace(/\/+$/, ''),
   brevo: Object.freeze({
     apiKey: brevoApiKey,
     expediteurEmail: brevoExpediteurEmail,
