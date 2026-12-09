@@ -35,17 +35,14 @@ export const useAuth = () => {
 
   return {
     utilisateur,
-    user: utilisateur,
     boutique,
     isAuthenticated,
     isMarchand,
-    isVendeur: isMarchand,
     isAdmin,
     connexion,
     inscription,
     modifierProfil,
     changerMotDePasse,
     deconnexion,
-    logout: deconnexion,
   };
 };

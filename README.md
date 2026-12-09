@@ -5,73 +5,63 @@ Plateforme e-commerce pour les petits commerçants guinéens (inspirée de Jumia
 ## Architecture du Projet
 
 Le projet est divisé en deux parties :
-- **Backend** (`conakrymarket-backend/`) : API REST Node.js, Express, MongoDB
+- **Backend** (`conakrymarket-backend/`) : API REST Node.js, Express, PostgreSQL (Prisma)
 - **Frontend** (`conakrymarket-frontend/`) : Application React, Vite, Tailwind CSS
+
+ConakryMarket est une plateforme multi-boutiques : chaque marchand a sa vitrine (`/b/<slug>`), son dashboard (`/dashboard`) et un administrateur gère la plateforme (`/admin`).
 
 ---
 
-## 🚀 Démarrage Rapide
+## Lancer en local
 
 ### Prérequis
 - Node.js (v20+)
-- PostgreSQL (une base Supabase en production, ou n'importe quel PostgreSQL 16 en local)
+- PostgreSQL 16 (une base Supabase en production, ou n'importe quel PostgreSQL en local)
 - Docker (uniquement pour la base de test)
 
-### 1. Configuration du Backend
+### 1. Base de test (Docker)
+
+```bash
+cd conakrymarket-backend
+npm run db:test:up     # postgres:16 sur localhost:54329
+# ... lancer les tests du backend (voir plus bas) ...
+npm run db:test:down
+```
+
+### 2. Backend
 
 ```bash
 cd conakrymarket-backend
 npm install
 cp .env.example .env   # puis renseigner DATABASE_URL, DIRECT_URL, JWT_SECRET (32 caractères min.), CORS_ORIGINS
 npm run db:migrate     # applique les migrations (prisma migrate deploy)
+npm run db:seed        # formules Starter/Pro et réglages plateforme par défaut (idempotent)
+npm run dev            # serveur sur http://localhost:5000
+npm test               # tests (nécessite la base de test lancée avec npm run db:test:up)
 ```
 
 Avec Supabase, `DATABASE_URL` pointe vers le pooler (port 6543, `?pgbouncer=true`) et `DIRECT_URL` vers la connexion directe (port 5432) utilisée par les migrations.
 
-#### Seed et compte administrateur
-```bash
-npm run db:seed        # formules Starter/Pro et réglages plateforme par défaut (idempotent)
+Le seed crée aussi un administrateur si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont définis. Pour créer ou promouvoir un administrateur (le mot de passe n'est jamais passé en argument) :
 
-# Créer ou promouvoir un administrateur (le mot de passe n'est jamais passé en argument) :
+```bash
 ADMIN_PASSWORD='<mot-de-passe-8-caracteres-min>' npm run admin:create -- --email admin@exemple.com --nom "Admin"
 ```
-Le seed crée aussi un admin si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont définis.
 
-#### Lancement du serveur backend
-```bash
-npm run dev
-```
-Le serveur démarrera sur `http://localhost:5000`.
+### 3. Frontend
 
-#### Tests (PostgreSQL de test via Docker)
-```bash
-npm run db:test:up     # postgres:16 sur localhost:54329
-npm test
-npm run db:test:down
-```
-
-### 2. Configuration du Frontend
-
-Ouvrez un nouveau terminal :
+Dans un nouveau terminal :
 
 ```bash
 cd conakrymarket-frontend
 npm install
-npm run dev
+npm run dev            # http://localhost:5173, les appels /api sont redirigés vers le backend (port 5000)
+npm test               # tests Vitest
+npm run build          # build de production
 ```
-L'application web démarrera sur `http://localhost:5173`.
 
----
+Le proxy `/api` vise `http://localhost:5000` par défaut ; pour une autre adresse, définir `VITE_API_URL` (voir `.env.example`).
 
-## Fonctionnalités Principales
+### Intégration continue
 
-- **Authentification** JWT avec rôles (Client / Vendeur).
-- **Catalogue Dynamique** avec filtrage par catégorie, prix, et ville.
-- **Formulaires Intelligents** (champs spécifiques selon la catégorie de produit).
-- **Tableau de Bord Vendeur** avec 4 graphiques (Chart.js) alimentés par des pipelines MongoDB d'agrégation ($unwind).
-- **Gestion des Commandes et Stocks** avec décrémentation atomique ($inc).
-- **Design Premium** (Tailwind CSS, Thème Orange/Vert).
-
-## Connexion Test
-
-Le script de seed génère plusieurs comptes de test. Vous pouvez ouvrir MongoDB Compass (connexion à `mongodb://localhost:27017/conakrymarket`) pour voir les emails générés, ou créer un nouveau compte via l'interface d'inscription de l'application.
+La CI (`.github/workflows/ci.yml`) lance `npm test` du backend, puis `npm test` et `npm run build` du frontend.
