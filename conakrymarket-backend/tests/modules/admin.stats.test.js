@@ -46,6 +46,35 @@ describe('cohÃ©rence calculerStatut / SQL (par_statut)', () => {
   });
 });
 
+describe('séries mensuelles : bornes de mois UTC et fenêtre de 12 mois', () => {
+  test('revenus et inscriptions sont rangés par mois UTC dans la fenêtre fixée', async () => {
+    const maintenant = new Date('2027-03-15T12:00:00.000Z');
+    const b = await creerBoutique({ date_fin_essai: dans(10), cree_le: new Date('2027-03-01T00:00:00.000Z') });
+    const dates = [
+      ['2027-03-01T00:00:00.000Z', 1000n], ['2027-02-28T23:59:59.999Z', 20n],
+      ['2026-04-01T00:00:00.000Z', 300n], ['2026-03-31T23:59:59.000Z', 4000n],
+    ];
+    for (const [d, montant] of dates) await creerAbonnement(b.id, { statut: 'valide', montant, traite_le: new Date(d) });
+    for (const d of ['2027-02-28T23:59:59.999Z', '2026-04-01T00:00:00.000Z', '2026-03-31T23:59:59.000Z']) {
+      await creerBoutique({ cree_le: new Date(d) });
+    }
+    const res = await statsService.lire(maintenant);
+    const labels = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+    expect(res.revenus_par_mois.map((r) => r.mois)).toEqual(labels);
+    expect(res.inscriptions_par_mois.map((r) => r.mois)).toEqual(labels);
+    const montants = Object.fromEntries(res.revenus_par_mois.map((r) => [r.mois, r.montant]));
+    expect(montants['2027-03']).toBe(1000n);
+    expect(montants['2027-02']).toBe(20n);
+    expect(montants['2026-04']).toBe(300n);
+    expect(res.revenus_par_mois.reduce((t, r) => t + r.montant, 0n)).toBe(1320n);
+    const nombres = Object.fromEntries(res.inscriptions_par_mois.map((r) => [r.mois, r.nombre]));
+    expect(nombres['2027-03']).toBe(1);
+    expect(nombres['2027-02']).toBe(1);
+    expect(nombres['2026-04']).toBe(1);
+    expect(res.inscriptions_par_mois.reduce((t, r) => t + r.nombre, 0)).toBe(3);
+  });
+});
+
 describe('GET /api/admin/stats', () => {
   test('refuse un non-admin', async () => {
     const res = await request(app).get('/api/admin/stats');
