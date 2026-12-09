@@ -88,11 +88,12 @@ async function boutiqueBloquee(db, { boutique, motif, bloquee_le }) {
   });
 }
 
-async function boutiqueDebloquee(db, { boutique, instant = new Date() }) {
+// bloquee_le : début de l'épisode de blocage qui prend fin (un email par épisode).
+async function boutiqueDebloquee(db, { boutique, bloquee_le }) {
   await enfiler(db, {
     type: 'boutique.debloquee', destinataire: marchand(boutique),
     modele: modeles.boutiqueDebloquee({ boutique_nom: boutique.nom }),
-    cle: `boutique.debloquee:${boutique.id}:${iso(instant)}`,
+    cle: `boutique.debloquee:${boutique.id}:${iso(bloquee_le)}`,
   });
 }
 

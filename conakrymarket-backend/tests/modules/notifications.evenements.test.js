@@ -51,6 +51,8 @@ describe('commande créée', () => {
     const c = lignes.find((l) => l.destinataire_email === 'mariama@example.com');
     expect(m).toBeDefined();
     expect(c.contenu_html).toContain(`/b/${boutique.slug}/suivi/${res.body.commande.jeton_suivi}`);
+    expect(c.contenu).toContain('10 000 GNF');
+    expect(m.contenu).toContain('10 000 GNF');
   });
 
   test('sans email client : une seule ligne', async () => {
@@ -225,6 +227,26 @@ describe('blocage', () => {
     lignes = await notifs({ type: 'boutique.debloquee' });
     expect(lignes).toHaveLength(1);
     expect(lignes[0].destinataire_utilisateur_id).toBe(user.id);
+  });
+
+  test('double déblocage : une seule ligne ; boutique jamais bloquée : aucune', async () => {
+    const { boutique } = await marchandAvecBoutique();
+    const auth = await adminAuth();
+    expect((await debloquer(auth, boutique.id)).status).toBe(200);
+    expect(await notifs()).toHaveLength(0);
+    expect((await bloquer(auth, boutique.id, 'Fraude avérée')).status).toBe(200);
+    expect((await debloquer(auth, boutique.id)).status).toBe(200);
+    expect((await debloquer(auth, boutique.id)).status).toBe(200);
+    expect(await notifs({ type: 'boutique.debloquee' })).toHaveLength(1);
+  });
+
+  test('deux déblocages concurrents : une seule ligne', async () => {
+    const { boutique } = await marchandAvecBoutique();
+    const auth = await adminAuth();
+    await bloquer(auth, boutique.id, 'Fraude avérée');
+    const reps = await Promise.all([debloquer(auth, boutique.id), debloquer(auth, boutique.id)]);
+    expect(reps.map((r) => r.status)).toEqual([200, 200]);
+    expect(await notifs({ type: 'boutique.debloquee' })).toHaveLength(1);
   });
 
   test('boutique introuvable : 404 et aucune ligne', async () => {

@@ -25,7 +25,8 @@ async function appliquerTransition(b, vers) {
       data: { statut: vers },
     });
     if (count === 0) return false;
-    if (vers === 'alerte' || vers === 'suspendue') {
+    // Sans aucune date de fin (données manuelles), pas d'échéance à notifier : la transition reste appliquée.
+    if ((vers === 'alerte' || vers === 'suspendue') && (b.date_fin_abonnement || b.date_fin_essai)) {
       const boutique = await tx.boutique.findUniqueOrThrow({
         where: { id: b.id }, select: { id: true, nom: true, proprietaire_id: true },
       });

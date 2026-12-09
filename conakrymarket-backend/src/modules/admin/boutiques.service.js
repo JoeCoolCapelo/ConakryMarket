@@ -111,11 +111,17 @@ async function bloquer(id, { motif }) {
 async function debloquer(id) {
   const seuil = await lireSeuil();
   const lignes = await prismaAdmin.$transaction(async (tx) => {
+    // Verrou de ligne : deux déblocages concurrents sont sérialisés, seul le premier voit la boutique bloquée.
+    const avant = await tx.$queryRaw`SELECT bloquee_par_admin, bloquee_le FROM boutiques WHERE id = ${id}::uuid FOR UPDATE`;
+    if (avant.length === 0) return [];
     const l = await tx.$queryRaw`
       UPDATE boutiques SET bloquee_par_admin = false, motif_blocage = NULL, bloquee_le = NULL, modifie_le = now()
       WHERE id = ${id}::uuid
       RETURNING id, nom, proprietaire_id::text AS proprietaire_id, bloquee_par_admin, motif_blocage, bloquee_le, date_fin_essai, date_fin_abonnement`;
-    if (l.length > 0) await evenements.boutiqueDebloquee(tx, { boutique: l[0] });
+    // Un email par épisode de blocage : rien si la boutique n'était pas bloquée.
+    if (avant[0].bloquee_par_admin) {
+      await evenements.boutiqueDebloquee(tx, { boutique: l[0], bloquee_le: avant[0].bloquee_le });
+    }
     return l;
   }, TX_OPTIONS);
   if (lignes.length === 0) throw introuvable();
