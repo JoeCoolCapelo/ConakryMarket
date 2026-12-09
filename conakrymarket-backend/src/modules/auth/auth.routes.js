@@ -13,6 +13,8 @@ function creerRoutesAuth() {
   router.get('/moi', protect, controller.moi);
   router.patch('/moi', protect, validate({ body: schemas.modifierProfil }), controller.modifierProfil);
   router.post('/mot-de-passe', protect, creerLimiteurConnexion(), validate({ body: schemas.changerMotDePasse }), controller.changerMotDePasse);
+  router.post('/mot-de-passe-oublie', creerLimiteurInscription(), validate({ body: schemas.motDePasseOublie }), controller.motDePasseOublie);
+  router.post('/reinitialiser-mot-de-passe', creerLimiteurInscription(), validate({ body: schemas.reinitialiserMotDePasse }), controller.reinitialiserMotDePasse);
   return router;
 }
 

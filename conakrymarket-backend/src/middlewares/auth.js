@@ -18,7 +18,7 @@ async function protect(req, res, next) {
       return next(nonAuthentifie());
     }
 
-    const user = await trouverUtilisateurActif(payload.sub);
+    const user = await trouverUtilisateurActif(payload.sub, payload.iat);
     if (!user) return next(nonAuthentifie());
     req.user = user; // { id, nom, email, telephone, role } — rôle lu en base, pas dans le jeton
     return next();

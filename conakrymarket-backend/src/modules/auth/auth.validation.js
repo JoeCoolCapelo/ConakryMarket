@@ -51,4 +51,13 @@ const changerMotDePasse = z
     message: "Le nouveau mot de passe doit être différent de l'actuel",
   });
 
-module.exports = { inscription, connexion, modifierProfil, changerMotDePasse };
+const motDePasseOublie = z.object({ email }).strict();
+
+const reinitialiserMotDePasse = z
+  .object({
+    jeton: z.string().min(1).max(200),
+    mot_de_passe: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères').max(72),
+  })
+  .strict();
+
+module.exports = { inscription, connexion, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };

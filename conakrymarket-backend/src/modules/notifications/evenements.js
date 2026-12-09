@@ -97,7 +97,15 @@ async function boutiqueDebloquee(db, { boutique, bloquee_le }) {
   });
 }
 
+// Lien de réinitialisation : sensible (le contenu est supprimé après l'envoi), sans déduplication (cle null).
+async function motDePasseOublie(db, { utilisateur_id, nom, jeton }) {
+  await enfiler(db, {
+    type: 'auth.mot_de_passe_oublie', destinataire: { utilisateur_id },
+    modele: modeles.motDePasseOublie({ nom, jeton }), cle: null, sensible: true,
+  });
+}
+
 module.exports = {
-  commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  motDePasseOublie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };

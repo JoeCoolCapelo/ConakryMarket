@@ -15,7 +15,7 @@ function signerJeton({ sub, role }) {
 // Lève une erreur (jsonwebtoken) si le jeton est invalide, expiré ou mal signé.
 function verifierJeton(token) {
   const payload = jwt.verify(token, config.jwtSecret, { algorithms: [ALGORITHME] });
-  return { sub: payload.sub, role: payload.role };
+  return { sub: payload.sub, role: payload.role, iat: payload.iat };
 }
 
 module.exports = { signerJeton, verifierJeton };

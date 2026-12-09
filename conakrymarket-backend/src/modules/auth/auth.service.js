@@ -4,11 +4,15 @@ const { prismaAdmin } = require('../../core/db/admin');
 const { AppError } = require('../../core/errors');
 const { signerJeton } = require('../../core/jwt');
 const { hacherMotDePasse, verifierMotDePasse } = require('../../core/password');
+const { randomBytes, createHash } = require('crypto');
+const evenements = require('../notifications/evenements');
 const { slugifier, validerSlug, trouverSlugLibre } = require('../boutiques/slug');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const DUREE_ESSAI_PAR_DEFAUT = 14;
 const TENTATIVES_SLUG_DERIVE = 3;
+const HEURE_MS = 60 * 60 * 1000;
+const DELAI_ENTRE_DEMANDES_MS = 2 * 60 * 1000;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true };
@@ -144,14 +148,65 @@ async function changerMotDePasse(userId, { actuel, nouveau }) {
   if (!trouve || !(await verifierMotDePasse(actuel, trouve.mot_de_passe_hash))) {
     throw new AppError('Mot de passe actuel incorrect.', 400, 'MOT_DE_PASSE_INCORRECT');
   }
-  await prismaAdmin.utilisateur.update({ where: { id: userId }, data: { mot_de_passe_hash: await hacherMotDePasse(nouveau) } });
-  return { message: 'Mot de passe modifié.' };
+  const user = await prismaAdmin.utilisateur.update({
+    where: { id: userId },
+    data: { mot_de_passe_hash: await hacherMotDePasse(nouveau), mot_de_passe_modifie_le: new Date() },
+    select: { id: true, role: true },
+  });
+  // Les anciens jetons sont désormais refusés par protect : on renvoie un jeton neuf pour la session courante.
+  return { message: 'Mot de passe modifié.', token: signerJeton({ sub: user.id, role: user.role }) };
+}
+
+const MESSAGE_LIEN_ENVOYE = 'Si un compte existe pour cet email, un lien de réinitialisation vient d’être envoyé.';
+const hacherJeton = (jeton) => createHash('sha256').update(jeton).digest('hex');
+
+// Réponse identique que le compte existe ou non. Seul le SHA-256 du jeton est stocké.
+async function demanderReinitialisation({ email }) {
+  const reponse = { message: MESSAGE_LIEN_ENVOYE };
+  const trouve = await prismaAdmin.utilisateur.findUnique({ where: { email }, select: { id: true, nom: true } });
+  if (!trouve) return reponse;
+
+  const jeton = randomBytes(32).toString('base64url');
+  const maintenant = Date.now();
+  await prismaAdmin.$transaction(async (tx) => {
+    // Un jeton émis il y a moins de 2 min (expire > maintenant + 1 h - 2 min) bloque la demande ; la garde est
+    // dans l'UPDATE, donc deux demandes simultanées ne créent qu'un seul jeton et un seul email.
+    const { count } = await tx.utilisateur.updateMany({
+      where: {
+        id: trouve.id,
+        OR: [{ reset_token_expire: null }, { reset_token_expire: { lte: new Date(maintenant + HEURE_MS - DELAI_ENTRE_DEMANDES_MS) } }],
+      },
+      data: { reset_token_hash: hacherJeton(jeton), reset_token_expire: new Date(maintenant + HEURE_MS) },
+    });
+    if (count === 0) return;
+    await evenements.motDePasseOublie(tx, { utilisateur_id: trouve.id, nom: trouve.nom, jeton });
+  });
+  return reponse;
+}
+
+// Usage unique : l'updateMany est gardé par le hash et l'expiration, un second appel ne trouve plus rien.
+async function reinitialiserMotDePasse({ jeton, mot_de_passe }) {
+  const hash = await hacherMotDePasse(mot_de_passe);
+  const { count } = await prismaAdmin.utilisateur.updateMany({
+    where: { reset_token_hash: hacherJeton(jeton), reset_token_expire: { gt: new Date() } },
+    data: { mot_de_passe_hash: hash, reset_token_hash: null, reset_token_expire: null, mot_de_passe_modifie_le: new Date() },
+  });
+  if (count === 0) throw new AppError('Lien de réinitialisation invalide ou expiré.', 400, 'JETON_INVALIDE');
+  return { message: 'Mot de passe modifié. Vous pouvez vous connecter.' };
 }
 
 // Utilisé par le middleware protect : null si l'id est invalide ou l'utilisateur supprimé.
-async function trouverUtilisateurActif(id) {
+// iat (secondes) : un jeton émis avant le dernier changement de mot de passe est refusé.
+async function trouverUtilisateurActif(id, iat) {
   if (typeof id !== 'string' || !UUID_REGEX.test(id)) return null;
-  return prismaAdmin.utilisateur.findUnique({ where: { id }, select: CHAMPS_USER });
+  const trouve = await prismaAdmin.utilisateur.findUnique({ where: { id }, select: { ...CHAMPS_USER, mot_de_passe_modifie_le: true } });
+  if (!trouve) return null;
+  const { mot_de_passe_modifie_le, ...user } = trouve;
+  if (mot_de_passe_modifie_le && !(iat >= Math.floor(mot_de_passe_modifie_le.getTime() / 1000))) return null;
+  return user;
 }
 
-module.exports = { inscrire, connecter, profil, modifierProfil, changerMotDePasse, trouverUtilisateurActif };
+module.exports = {
+  inscrire, connecter, profil, modifierProfil, changerMotDePasse, demanderReinitialisation, reinitialiserMotDePasse,
+  trouverUtilisateurActif,
+};
