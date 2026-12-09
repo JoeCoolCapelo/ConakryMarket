@@ -389,3 +389,42 @@
 - Injection Open Graph pour `GET /b/:slug*` : le backend sert l'`index.html` construit, avec le titre, la description et l'image de la boutique.
 - Le seed de démonstration doit couvrir les parcours de la Task 7 : 1 admin, 3 boutiques avec produits, commandes à divers statuts et avis, et `boutiques_vitrines` rempli.
 - Le déploiement Render sert le frontend construit (au moins `/b/*`) depuis le backend, ou par un proxy équivalent.
+
+## Ajouts après la relecture finale du plan 7
+
+**Écarts au texte du plan (le contrat du backend a primé) :**
+- **Champs en erreur :** `erreursParChamp` retire le préfixe `body.`, `query.` ou `params.` que le backend ajoute aux champs en erreur.
+- **Montants :** `formatPrice` sépare les milliers par une espace ordinaire.
+- **Changement de statut d'une commande :** il n'envoie que `{ statut }`, car le backend refuse tout autre champ (`attendu` n'existe pas). Un 409 recharge la commande. Un onglet resté ouvert peut donc encore faire avancer une commande sans avertissement, tant que la transition reste valide.
+- **Fonctions absentes du backend :**
+  - pas de filtre par période sur les commandes ;
+  - email en lecture seule dans le profil ;
+  - le refus d'un paiement utilise le champ `note`.
+- **Codes d'erreur :**
+  - à l'inscription, un slug pris donne `SLUG_INDISPONIBLE` ; dans les réglages de la boutique, il donne `SLUG_PRIS` ;
+  - `LIMITE_FORMULE` répond 403 ;
+  - supprimer une catégorie utilisée ne renvoie pas d'erreur : ses produits sont détachés.
+- **Emails sensibles :** la liste admin des emails renvoie maintenant `sensible`, et « Renvoyer » est masqué sur ces lignes.
+- **Ajouts issus de la relecture finale :**
+  - badge du nombre de nouvelles commandes dans la barre latérale ;
+  - une redirection après un 403 utilise `location.replace` ;
+  - une erreur de chargement de la boutique propose de réessayer ;
+  - les graphiques commencent à zéro ;
+  - message de remerciement après l'envoi des avis ;
+  - `VITE_API_URL` est lu depuis `.env` grâce à `loadEnv`.
+- **Vérification dans le navigateur :** les quatre parcours de la Task 7 sont passés en local.
+
+**Reste connu (non bloquant) :** une connexion avec un mauvais mot de passe, alors qu'une session est déjà enregistrée, efface cette session. Le jeton est envoyé aussi sur `/auth/connexion`.
+
+**Pour le plan 8 :**
+- **Open Graph et hébergement :** injection Open Graph pour `/b/*`, et frontend construit servi depuis la même origine que `/api`.
+- **Seed de démonstration :** boutiques, produits, commandes, avis, et `boutiques_vitrines` rempli.
+- **Bundle :** charger les pages plateforme à la demande et sortir framer-motion du chemin de la vitrine (le chunk d'entrée fait environ 506 kB, 156 kB compressé).
+- **Backend, ajouts envisageables :**
+  - `attendu` facultatif sur le changement de statut ;
+  - filtre par période sur les commandes ;
+  - changement d'email dans le profil ;
+  - noms des boutiques vitrines dans les réglages admin, pour supprimer les appels un par un.
+- **Accessibilité :** piège de focus et touche Échap dans les fenêtres, `prefers-reduced-motion`, fenêtres stylées à la place de `window.confirm`.
+- **Libellés :** types de notification en français dans la page Emails.
+- **Session :** ne pas envoyer le jeton sur `/auth/connexion`.
