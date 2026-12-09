@@ -18,10 +18,10 @@ export const changerSlug = (corps, config) => data(api.patch('/marchand/boutique
 export const remplacerMoyensPaiement = (corps, config) => data(api.put('/marchand/boutique/moyens-paiement', corps, config));
 
 // Images (multipart) → { url }
-export const televerserImage = (fichier) => {
+export const televerserImage = (fichier, config) => {
   const formData = new FormData();
   formData.append('image', fichier);
-  return data(api.post('/marchand/images', formData, { headers: { 'Content-Type': 'multipart/form-data' } }));
+  return data(api.post('/marchand/images', formData, { ...config, headers: { 'Content-Type': 'multipart/form-data' } }));
 };
 
 // Catégories

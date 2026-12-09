@@ -20,6 +20,10 @@ import { RouteMarchand, RouteAdmin } from './Gardes';
 // Dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
 const DashboardLayout = lazy(() => import('../layouts/DashboardLayout'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
+const TableauDeBord = lazy(() => import('../pages/dashboard/TableauDeBord'));
+const ProduitsMarchand = lazy(() => import('../pages/dashboard/Produits'));
+const ProduitFormulaire = lazy(() => import('../pages/dashboard/ProduitFormulaire'));
+const Categories = lazy(() => import('../pages/dashboard/Categories'));
 
 // Page pas encore écrite : remplacée par les tâches suivantes.
 const AVenir = ({ nom }) => (
@@ -51,11 +55,11 @@ const AppRoutes = () => (
       </Route>
 
       <Route path="/dashboard" element={<RouteMarchand><DashboardLayout /></RouteMarchand>}>
-        <Route index element={a('tableau de bord')} />
-        <Route path="produits" element={a('produits')} />
-        <Route path="produits/nouveau" element={a('nouveau produit')} />
-        <Route path="produits/:id" element={a('modifier le produit')} />
-        <Route path="categories" element={a('catégories')} />
+        <Route index element={<TableauDeBord />} />
+        <Route path="produits" element={<ProduitsMarchand />} />
+        <Route path="produits/nouveau" element={<ProduitFormulaire />} />
+        <Route path="produits/:id" element={<ProduitFormulaire />} />
+        <Route path="categories" element={<Categories />} />
         <Route path="commandes" element={a('commandes')} />
         <Route path="commandes/:id" element={a('détail de la commande')} />
         <Route path="clients" element={a('clients')} />
