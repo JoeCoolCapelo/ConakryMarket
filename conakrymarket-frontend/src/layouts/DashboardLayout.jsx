@@ -10,7 +10,8 @@ import { lireBoutique } from '../services/marchand';
 import { boutiqueChargee } from '../store/authSlice';
 import { useAuth } from '../hooks/useAuth';
 
-const cleLienPartage = (id) => `lien-partage:${id}`;
+// Clé par slug : le slug est la seule identité de boutique présente après un rechargement (le store n'est pas persisté).
+const cleLienPartage = (slug) => `lien-partage:${slug}`;
 
 // Les pages reçoivent via useOutletContext() : { donnees, lienPartage }.
 // `donnees` = réponse de GET /marchand/boutique (+ alerteJours), null tant qu'elle n'est pas arrivée (ou si elle est refusée :
@@ -38,17 +39,16 @@ const DashboardLayout = () => {
     return () => { annule = true; };
   }, [pathname, dispatch, store]);
 
-  const idBoutique = store.getState().auth.boutique?.id ?? donnees?.boutique?.slug;
+  const slug = donnees?.boutique?.slug;
   useEffect(() => {
-    setLienPartage(!!idBoutique && localStorage.getItem(cleLienPartage(idBoutique)) === '1');
-  }, [idBoutique]);
+    setLienPartage(!!slug && localStorage.getItem(cleLienPartage(slug)) === '1');
+  }, [slug]);
 
   const aPartage = () => {
-    if (idBoutique) localStorage.setItem(cleLienPartage(idBoutique), '1');
+    if (slug) localStorage.setItem(cleLienPartage(slug), '1');
     setLienPartage(true);
   };
 
-  const slug = donnees?.boutique?.slug;
   const quitter = () => {
     deconnexion();
     navigate('/');

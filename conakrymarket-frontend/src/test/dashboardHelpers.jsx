@@ -28,10 +28,10 @@ export const repondreGet = (api, routes, alerte) => {
 };
 
 // Monte `pages` (éléments de route sous /dashboard) dans le vrai DashboardLayout.
-export const monterDashboard = (chemin, pages) => {
+export const monterDashboard = (chemin, pages, boutiqueStore = { id: 'b1', slug: 'chez-fanta' }) => {
   const store = configureStore({
     reducer: { auth: authReducer },
-    preloadedState: { auth: { token: 't', utilisateur: { role: 'marchand', nom: 'Fanta' }, boutique: { id: 'b1', slug: 'chez-fanta' } } },
+    preloadedState: { auth: { token: 't', utilisateur: { role: 'marchand', nom: 'Fanta' }, boutique: boutiqueStore } },
   });
   render(
     <Provider store={store}>

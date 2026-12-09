@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Route } from 'react-router-dom';
+import { MemoryRouter, Route, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import GuideDemarrage from '../components/dashboard/GuideDemarrage';
 import { boutiqueApi, monterDashboard, repondreGet } from './dashboardHelpers';
@@ -10,6 +10,10 @@ vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patc
 
 const accueil = [<Route key="i" index element={<div>Page accueil</div>} />, <Route key="p" path="produits" element={<div>Page produits</div>} />];
 const ecrire = vi.fn();
+const GuidePartage = () => {
+  const { lienPartage } = useOutletContext();
+  return <div>partage:{lienPartage ? 'oui' : 'non'}</div>;
+};
 
 describe('DashboardLayout', () => {
   beforeEach(() => {
@@ -38,7 +42,14 @@ describe('DashboardLayout', () => {
     monterDashboard('/dashboard', accueil);
     fireEvent.click(await screen.findByRole('button', { name: /copier/i }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith('http://localhost:3000/b/chez-fanta'));
-    await waitFor(() => expect(localStorage.getItem('lien-partage:b1')).toBe('1'));
+    await waitFor(() => expect(localStorage.getItem('lien-partage:chez-fanta')).toBe('1'));
+  });
+
+  it('après un rechargement (store sans boutique), le partage mémorisé reste connu', async () => {
+    localStorage.setItem('lien-partage:chez-fanta', '1');
+    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    monterDashboard('/dashboard', <Route index element={<GuidePartage />} />, null);
+    expect(await screen.findByText('partage:oui')).toBeInTheDocument();
   });
 
   it('recharge la boutique à chaque changement de page', async () => {
