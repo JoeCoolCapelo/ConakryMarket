@@ -7,6 +7,7 @@ const { AppError } = require('./core/errors');
 const healthRoutes = require('./modules/public/health.routes');
 const { creerRoutesAuth } = require('./modules/auth/auth.routes');
 const { creerRoutesFormules } = require('./modules/public/formules.routes');
+const { creerRoutesAccueil } = require('./modules/public/accueil.routes');
 const { creerRoutesVitrine } = require('./modules/vitrine/vitrine.routes');
 const { creerRoutesMarchand } = require('./modules/marchand/marchand.routes');
 const { creerRoutesAdmin } = require('./modules/admin/admin.routes');
@@ -28,6 +29,7 @@ function createApp({ extraRoutes } = {}) {
 
   app.use('/api', healthRoutes);
   app.use('/api/public', creerRoutesFormules());
+  app.use('/api/public', creerRoutesAccueil());
   app.use('/api/auth', creerRoutesAuth()); // limiteurs instanciés par app
   app.use('/api/vitrine', creerRoutesVitrine());
   app.use('/api/marchand', creerRoutesMarchand());
