@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useStore } from 'react-redux';
-import { FiMenu, FiX } from 'react-icons/fi';
+import { FiMenu, FiX, FiLock } from 'react-icons/fi';
 import ErrorBoundary from '../components/ErrorBoundary';
 import BarreLaterale from '../components/dashboard/BarreLaterale';
 import BandeauAlerte from '../components/dashboard/BandeauAlerte';
@@ -9,13 +9,16 @@ import PartagerLien from '../components/dashboard/PartagerLien';
 import { lireBoutique } from '../services/marchand';
 import { boutiqueChargee } from '../store/authSlice';
 import { useAuth } from '../hooks/useAuth';
+import { cleLienPartage } from '../utils/lienPartage';
 
-// Clé par slug : le slug est la seule identité de boutique présente après un rechargement (le store n'est pas persisté).
-const cleLienPartage = (slug) => `lien-partage:${slug}`;
 
-// Les pages reçoivent via useOutletContext() : { donnees, lienPartage }.
+const PAGE_ABONNEMENT = '/dashboard/abonnement';
+const PAGE_BLOQUEE = '/dashboard/bloquee';
+
+// Les pages reçoivent via useOutletContext() : { donnees, lienPartage, fusionnerDonnees }.
 // `donnees` = réponse de GET /marchand/boutique (+ alerteJours), null tant qu'elle n'est pas arrivée (ou si elle est refusée :
 // une boutique suspendue doit pouvoir atteindre la page Abonnement).
+// `fusionnerDonnees({ boutique?, lien?, moyens_paiement? })` met à jour `donnees` (et le store) après une modification.
 const DashboardLayout = () => {
   const dispatch = useDispatch();
   const store = useStore();
@@ -25,19 +28,38 @@ const DashboardLayout = () => {
   const [donnees, setDonnees] = useState(null);
   const [menuOuvert, setMenuOuvert] = useState(false);
   const [lienPartage, setLienPartage] = useState(false);
+  const [suspendue, setSuspendue] = useState(false);
 
   // Rechargé à chaque changement de page : abonnement, compteurs et logo restent à jour.
+  // Pas d'appel sur la page « bloquée » : toute route marchand y est refusée et l'intercepteur redirigerait vers elle-même.
   useEffect(() => {
+    if (pathname === PAGE_BLOQUEE) return undefined;
     let annule = false;
     lireBoutique()
       .then((d) => {
         if (annule) return;
+        setSuspendue(false);
         setDonnees(d);
         dispatch(boutiqueChargee({ ...store.getState().auth.boutique, ...d.boutique }));
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (annule) return;
+        const code = err?.response?.status === 403 ? err.response.data?.code : null;
+        if (code === 'BOUTIQUE_SUSPENDUE') {
+          // Seule la page Abonnement reste accessible : on y mène (replace : pas de boucle avec le bouton retour).
+          setSuspendue(true);
+          if (pathname !== PAGE_ABONNEMENT) navigate(PAGE_ABONNEMENT, { replace: true });
+        } else if (code === 'BOUTIQUE_BLOQUEE') {
+          navigate(PAGE_BLOQUEE, { replace: true });
+        }
+      });
     return () => { annule = true; };
-  }, [pathname, dispatch, store]);
+  }, [pathname, dispatch, store, navigate]);
+
+  const fusionnerDonnees = ({ boutique, ...reste }) => {
+    setDonnees((d) => (d ? { ...d, ...reste, boutique: { ...d.boutique, ...boutique } } : d));
+    if (boutique) dispatch(boutiqueChargee({ ...store.getState().auth.boutique, ...boutique }));
+  };
 
   const slug = donnees?.boutique?.slug;
   useEffect(() => {
@@ -80,13 +102,22 @@ const DashboardLayout = () => {
 
         {/* Emplacement des bandeaux : d'autres bandeaux (boutique suspendue…) s'ajoutent ici. */}
         <div className="px-4 md:px-8 pt-4 space-y-3 empty:hidden" data-emplacement="bandeaux">
+          {suspendue && (
+            <div role="alert" className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex items-start gap-3">
+              <FiLock className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-red-800">
+                <p className="font-bold">Boutique suspendue</p>
+                <p>Votre boutique n'est plus visible de vos clients. <Link to={PAGE_ABONNEMENT} className="font-medium underline">Renouvelez votre abonnement</Link> pour la rouvrir.</p>
+              </div>
+            </div>
+          )}
           <BandeauAlerte jours={donnees?.alerteJours ?? null} />
         </div>
 
         <main className="p-4 md:p-8">
           <ErrorBoundary>
             <Suspense fallback={<div className="p-8 text-center text-stone-500">Chargement…</div>}>
-              <Outlet context={{ donnees, lienPartage }} />
+              <Outlet context={{ donnees, lienPartage, fusionnerDonnees }} />
             </Suspense>
           </ErrorBoundary>
         </main>

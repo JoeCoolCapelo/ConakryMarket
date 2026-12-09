@@ -11,7 +11,7 @@ const messageErreur = (err) => {
 };
 
 // Liste d'URL d'images (la première est l'image principale) ; chaque fichier choisi est téléversé aussitôt.
-const TeleverseurImage = ({ images, onChange, max = 5, erreur }) => {
+const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur-image' }) => {
   const [envoi, setEnvoi] = useState(false);
   const [erreurEnvoi, setErreurEnvoi] = useState('');
 
@@ -53,8 +53,8 @@ const TeleverseurImage = ({ images, onChange, max = 5, erreur }) => {
       </div>
       {images.length < max && (
         <div className="border-2 border-dashed border-gray-300 rounded-2xl p-6 text-center hover:bg-gray-50 transition-colors">
-          <input type="file" multiple accept="image/*" onChange={choisir} disabled={envoi} className="hidden" id="televerseur-image" />
-          <label htmlFor="televerseur-image" className="cursor-pointer flex flex-col items-center">
+          <input type="file" multiple accept="image/*" onChange={choisir} disabled={envoi} className="hidden" id={id} />
+          <label htmlFor={id} className="cursor-pointer flex flex-col items-center">
             <FiImage size={36} className="text-gray-400 mb-3" />
             <span className="bg-white border border-gray-200 px-4 py-2 rounded-full text-sm font-bold text-gray-700 hover:text-primary hover:border-primary transition-all">
               {envoi ? 'Envoi en cours…' : 'Ajouter des images'}

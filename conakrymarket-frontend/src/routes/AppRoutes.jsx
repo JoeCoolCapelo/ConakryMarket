@@ -24,6 +24,14 @@ const TableauDeBord = lazy(() => import('../pages/dashboard/TableauDeBord'));
 const ProduitsMarchand = lazy(() => import('../pages/dashboard/Produits'));
 const ProduitFormulaire = lazy(() => import('../pages/dashboard/ProduitFormulaire'));
 const Categories = lazy(() => import('../pages/dashboard/Categories'));
+const Commandes = lazy(() => import('../pages/dashboard/Commandes'));
+const CommandeDetail = lazy(() => import('../pages/dashboard/CommandeDetail'));
+const Clients = lazy(() => import('../pages/dashboard/Clients'));
+const Avis = lazy(() => import('../pages/dashboard/Avis'));
+const Reglages = lazy(() => import('../pages/dashboard/Reglages'));
+const Abonnement = lazy(() => import('../pages/dashboard/Abonnement'));
+const Profil = lazy(() => import('../pages/dashboard/Profil'));
+const Bloquee = lazy(() => import('../pages/dashboard/Bloquee'));
 
 // Page pas encore écrite : remplacée par les tâches suivantes.
 const AVenir = ({ nom }) => (
@@ -60,14 +68,14 @@ const AppRoutes = () => (
         <Route path="produits/nouveau" element={<ProduitFormulaire />} />
         <Route path="produits/:id" element={<ProduitFormulaire />} />
         <Route path="categories" element={<Categories />} />
-        <Route path="commandes" element={a('commandes')} />
-        <Route path="commandes/:id" element={a('détail de la commande')} />
-        <Route path="clients" element={a('clients')} />
-        <Route path="avis" element={a('avis')} />
-        <Route path="reglages" element={a('réglages de la boutique')} />
-        <Route path="abonnement" element={a('abonnement')} />
-        <Route path="profil" element={a('profil')} />
-        <Route path="bloquee" element={a('boutique bloquée')} />
+        <Route path="commandes" element={<Commandes />} />
+        <Route path="commandes/:id" element={<CommandeDetail />} />
+        <Route path="clients" element={<Clients />} />
+        <Route path="avis" element={<Avis />} />
+        <Route path="reglages" element={<Reglages />} />
+        <Route path="abonnement" element={<Abonnement />} />
+        <Route path="profil" element={<Profil />} />
+        <Route path="bloquee" element={<Bloquee />} />
       </Route>
 
       <Route path="/admin" element={<RouteAdmin><AdminLayout /></RouteAdmin>}>
