@@ -2,7 +2,7 @@
 
 Un seul service Render sert l'API et le frontend construit (`conakrymarket-frontend/dist`). La base PostgreSQL est hébergée par Supabase.
 
-Variables d'environnement : voir `conakrymarket-backend/.env.example` (toutes les variables y sont décrites).
+Variables d'environnement : voir `conakrymarket-backend/.env.example` (la plupart y sont décrites ; la configuration lue par le serveur est dans `src/core/config.js`).
 
 ## 1. Supabase
 
@@ -45,11 +45,12 @@ Variables d'environnement : voir `conakrymarket-backend/.env.example` (toutes le
    `JWT_SECRET` est généré par Render (32 caractères au moins sont exigés). `NODE_ENV=production`, `NODE_VERSION=20`, `BREVO_EXPEDITEUR_NOM` et `TACHES_ACTIVES=true` sont déjà dans le blueprint.
    Si l'URL du service n'est connue qu'après la création, déployer une première fois puis renseigner `FRONTEND_URL` et `CORS_ORIGINS` et redéployer : sans `FRONTEND_URL`, le serveur refuse de démarrer en production.
 3. **Plan payant conseillé.** Sur l'offre gratuite, l'instance **s'endort après environ 15 minutes sans trafic** : les tâches planifiées (envoi des emails, expiration des commandes, statuts) sont alors **suspendues** jusqu'à la requête suivante, et le premier chargement est lent.
-4. **Offre gratuite : migrations.** `preDeployCommand` n'existe que sur les offres payantes. Sur l'offre gratuite, supprimer la ligne `preDeployCommand` de `render.yaml` et terminer le `buildCommand` par `&& npx prisma migrate deploy` (le build dispose alors de `DIRECT_URL`) :
+4. **Offre gratuite : migrations.** `preDeployCommand` n'existe que sur les offres payantes. Sur l'offre gratuite, passer `plan: starter` à `plan: free`, supprimer la ligne `preDeployCommand` de `render.yaml` et terminer le `buildCommand` par `&& npx prisma migrate deploy` (le build dispose alors de `DIRECT_URL`) :
    ```yaml
-   buildCommand: cd conakrymarket-frontend && npm ci && npm run build && cd ../conakrymarket-backend && npm ci && npx prisma generate && npx prisma migrate deploy
+   buildCommand: cd conakrymarket-frontend && npm ci --include=dev && npm run build && cd ../conakrymarket-backend && npm ci --include=dev && npx prisma generate && npx prisma migrate deploy
    ```
 5. Contrôle de santé : `/api/health`.
+6. `--include=dev` dans les commandes de build est indispensable : `NODE_ENV=production` fait sinon ignorer les dépendances de développement (vite, tailwindcss, CLI `prisma`) nécessaires à la construction. `npx prisma migrate deploy` utilise alors la version de Prisma épinglée du backend, installée par le build.
 
 Pour contrôler la configuration depuis le shell Render (n'affiche aucune valeur, seulement présent/absent ; code 1 si la configuration est invalide) :
 ```bash
@@ -58,7 +59,7 @@ cd conakrymarket-backend && node scripts/verifierConfig.js
 
 ## 3. Premier déploiement
 
-Les migrations s'exécutent avant la mise en service (`preDeployCommand`, ou fin du build sur l'offre gratuite). Une fois le service démarré, ouvrir le **Shell** Render :
+Les migrations s'exécutent avant la mise en service (`preDeployCommand`, ou fin du build sur l'offre gratuite). Une fois le service démarré, sur une **offre payante**, ouvrir le **Shell** Render :
 
 ```bash
 cd conakrymarket-backend
@@ -71,6 +72,15 @@ ADMIN_PASSWORD='<mot-de-passe-8-caracteres-min>' node scripts/createAdmin.js --e
 En option, les boutiques de démonstration (refusées en production sans `SEED_DEMO=true`) :
 ```bash
 SEED_DEMO=true DEMO_PASSWORD='<mot-de-passe-commun-des-marchands-de-demo>' npm run db:seed
+```
+**Offre gratuite : pas de Shell Render.** Lancer les mêmes commandes depuis votre machine, dans `conakrymarket-backend` (après `npm ci`), en définissant dans la session du terminal `DATABASE_URL` **et** `DIRECT_URL` avec les URL Supabase (connexion directe, port 5432, pour les scripts), puis `ADMIN_PASSWORD` / `DEMO_PASSWORD` uniquement dans cette session. Ne jamais les écrire dans un fichier versionné (`.env` est ignoré par git ; ne rien commiter). Exemple (bash) :
+```bash
+cd conakrymarket-backend
+export DATABASE_URL='<url-directe-supabase>' DIRECT_URL='<url-directe-supabase>'
+npm run db:seed
+ADMIN_PASSWORD='<mot-de-passe>' node scripts/createAdmin.js --email admin@exemple.com --nom "Admin"
+SEED_DEMO=true NODE_ENV=production DEMO_PASSWORD='<mot-de-passe-demo>' npm run db:seed   # option : démo
+unset DATABASE_URL DIRECT_URL
 ```
 Les comptes de démonstration se terminent par `@demo.conakrymarket.test`. Ne pas créer la démo sur une base contenant de vraies données sans l'avoir décidé.
 

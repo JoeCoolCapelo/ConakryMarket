@@ -11,6 +11,7 @@ function lister(config, ecrire) {
 
   ecrire(`NODE_ENV : ${config.env}`);
   ligne('DATABASE_URL', ok(config.databaseUrl), 'base de données inaccessible');
+  ligne('DIRECT_URL', ok(process.env.DIRECT_URL), 'migrations Prisma impossibles');
   ligne('JWT_SECRET', ok(config.jwtSecret), 'connexion impossible');
   ligne('FRONTEND_URL', ok(process.env.FRONTEND_URL), 'liens des emails vers localhost (refusé en production)');
   ligne('CORS_ORIGINS', config.corsOrigins.length > 0, 'aucune origine externe autorisée (suffisant si le backend sert le frontend)');

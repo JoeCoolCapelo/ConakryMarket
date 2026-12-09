@@ -5,15 +5,18 @@ services:
     name: conakrymarket
     runtime: node
     region: frankfurt
+    # Offre payante (requise pour preDeployCommand ; offre gratuite : plan: free, voir le guide). « --include=dev » : NODE_ENV=production ferait
+    # sinon ignorer vite, tailwindcss et la CLI prisma, nécessaires au build.
+    plan: starter
     # Offre gratuite : preDeployCommand est indisponible. Supprimer la ligne preDeployCommand
     # et ajouter « && npx prisma migrate deploy » à la fin du buildCommand.
-    buildCommand: cd conakrymarket-frontend && npm ci && npm run build && cd ../conakrymarket-backend && npm ci && npx prisma generate
+    buildCommand: cd conakrymarket-frontend && npm ci --include=dev && npm run build && cd ../conakrymarket-backend && npm ci --include=dev && npx prisma generate
     preDeployCommand: cd conakrymarket-backend && npx prisma migrate deploy
     startCommand: cd conakrymarket-backend && node server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: "20"
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
@@ -42,4 +45,4 @@ services:
       - key: BREVO_EXPEDITEUR_NOM
         value: ConakryMarket
       - key: TACHES_ACTIVES
-        value: true
+        value: "true"
