@@ -51,6 +51,17 @@ test('erreur inattendue → 500 sans stack hors développement', async () => {
   expect(r.body.stack).toBeUndefined();
   expect(r.body.message).not.toMatch('secret');
 });
+test('une erreur n’est jamais mise en cache, même après un Cache-Control public', async () => {
+  const a = createApp({
+    extraRoutes: (r) => r.get('/api/cache-boom', (req, res) => {
+      res.set('Cache-Control', 'public, max-age=300');
+      throw new Error('panne');
+    }),
+  });
+  const r = await request(a).get('/api/cache-boom');
+  expect(r.status).toBe(500);
+  expect(r.headers['cache-control']).toBe('no-store');
+});
 test('les BigInt (montants GNF) sont sérialisés en nombres', async () => {
   const a = createApp({ extraRoutes: (r) => r.get('/api/big', (req, res) => res.json({ prix: 150000n })) });
   expect((await request(a).get('/api/big')).body).toEqual({ prix: 150000 });

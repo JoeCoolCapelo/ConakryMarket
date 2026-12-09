@@ -13,6 +13,8 @@ function reponse(res, statusCode, code, message, extra = {}) {
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
+  // Une réponse d'erreur n'est jamais mise en cache (une route publique a pu poser un Cache-Control avant l'erreur).
+  res.set('Cache-Control', 'no-store');
   if (err instanceof AppError) {
     // Erreur de validation métier portant [{ champ, message }] : même forme que les erreurs zod.
     if (err.code === 'VALIDATION' && Array.isArray(err.details)) {

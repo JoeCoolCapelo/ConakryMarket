@@ -49,7 +49,7 @@ describe('GET /api/admin/formules', () => {
 
 describe('POST /api/admin/formules', () => {
   test('crée une formule, visible dans la liste publique', async () => {
-    const res = await creer(business());
+    const res = await creer(business({ prix_mensuel: '300000' })); // prix accepté en chaîne de chiffres
     expect(res.status).toBe(201);
     expect(res.body.formule).toMatchObject({
       nom: 'Business', prix_mensuel: 300000, prix_annuel: 3000000, max_produits: null,
