@@ -1,77 +1,30 @@
 import api from './api';
 
-export const getGlobalStats = async () => {
-  const response = await api.get('/admin/stats');
-  return response.data;
-};
+const data = (promesse) => promesse.then((r) => r.data);
 
-export const getAllUsers = async () => {
-  const response = await api.get('/admin/users');
-  return response.data;
-};
+// Abonnements
+export const listerAbonnements = (params) => data(api.get('/admin/abonnements', { params }));
+export const validerAbonnement = (id, corps, config) => data(api.post(`/admin/abonnements/${id}/valider`, corps, config));
+export const refuserAbonnement = (id, corps, config) => data(api.post(`/admin/abonnements/${id}/refuser`, corps, config));
 
-export const deleteUser = async (uid) => {
-  const response = await api.delete(`/admin/users/${uid}`);
-  return response.data;
-};
+// Formules
+export const listerFormules = () => data(api.get('/admin/formules'));
+export const creerFormule = (corps, config) => data(api.post('/admin/formules', corps, config));
+export const modifierFormule = (id, corps, config) => data(api.patch(`/admin/formules/${id}`, corps, config));
 
-export const getAllCommandes = async () => {
-  const response = await api.get('/admin/commandes');
-  return response.data;
-};
+// Réglages
+export const lireReglages = () => data(api.get('/admin/reglages'));
+export const modifierReglages = (corps, config) => data(api.patch('/admin/reglages', corps, config));
 
-export const getAdminCACategories = async () => {
-  const response = await api.get('/admin/ca-categories');
-  return response.data;
-};
+// Boutiques
+export const listerBoutiques = (params) => data(api.get('/admin/boutiques', { params }));
+export const lireBoutique = (id) => data(api.get(`/admin/boutiques/${id}`));
+export const bloquerBoutique = (id, corps, config) => data(api.post(`/admin/boutiques/${id}/bloquer`, corps, config));
+export const debloquerBoutique = (id, corps, config) => data(api.post(`/admin/boutiques/${id}/debloquer`, corps, config));
 
-export const getAdminTopProduits = async () => {
-  const response = await api.get('/admin/top-produits');
-  return response.data;
-};
+// Statistiques
+export const stats = () => data(api.get('/admin/stats'));
 
-export const getAdminCAVilles = async () => {
-  const response = await api.get('/admin/ca-villes');
-  return response.data;
-};
-
-export const getAdminEvolutionMensuelle = async () => {
-  const response = await api.get('/admin/evolution-mensuelle');
-  return response.data;
-};
-
-export const getAdminStockCritique = async () => {
-  const response = await api.get('/admin/stock-critique');
-  return response.data;
-};
-
-export const getAdminTopVendeurs = async () => {
-  const response = await api.get('/admin/top-vendeurs');
-  return response.data;
-};
-
-// ─── Abonnements ──────────────────────────────────────────────────────────────
-export const getStatsAbonnements = async () => {
-  const response = await api.get('/abonnements/stats');
-  return response.data;
-};
-
-export const getAllAbonnements = async (params = {}) => {
-  const response = await api.get('/abonnements', { params });
-  return response.data;
-};
-
-export const enregistrerPaiement = async (data) => {
-  const response = await api.post('/abonnements/paiement', data);
-  return response.data;
-};
-
-export const getVendeursSansAbonnement = async () => {
-  const response = await api.get('/abonnements/sans-abonnement');
-  return response.data;
-};
-
-export const bloquerVendeur = async (vendeur_uid) => {
-  const response = await api.put(`/abonnements/bloquer/${vendeur_uid}`);
-  return response.data;
-};
+// Notifications (emails)
+export const listerNotifications = (params) => data(api.get('/admin/notifications', { params }));
+export const renvoyerNotification = (id, corps, config) => data(api.post(`/admin/notifications/${id}/renvoyer`, corps, config));

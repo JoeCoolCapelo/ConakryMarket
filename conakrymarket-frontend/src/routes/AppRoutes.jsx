@@ -1,0 +1,73 @@
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import PlateformeLayout from '../layouts/PlateformeLayout';
+import VitrineLayout from '../layouts/VitrineLayout';
+import NotFound from '../pages/NotFound';
+import { RouteMarchand, RouteAdmin } from './Gardes';
+
+// Dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
+const DashboardLayout = lazy(() => import('../layouts/DashboardLayout'));
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
+
+// Page pas encore écrite : remplacée par les tâches suivantes.
+const AVenir = ({ nom }) => (
+  <div className="max-w-3xl mx-auto px-4 py-16 text-center text-stone-600">À venir : {nom}</div>
+);
+const a = (nom) => <AVenir nom={nom} />;
+
+const Chargement = () => <div className="p-8 text-center text-stone-500">Chargement…</div>;
+
+const AppRoutes = () => (
+  <Suspense fallback={<Chargement />}>
+    <Routes>
+      <Route element={<PlateformeLayout />}>
+        <Route path="/" element={a('accueil')} />
+        <Route path="/inscription" element={a('inscription')} />
+        <Route path="/connexion" element={a('connexion')} />
+        <Route path="/mot-de-passe-oublie" element={a('mot de passe oublié')} />
+        <Route path="/reinitialiser-mot-de-passe/:jeton" element={a('réinitialisation du mot de passe')} />
+      </Route>
+
+      <Route path="/b/:slug" element={<VitrineLayout />}>
+        <Route index element={a('vitrine de la boutique')} />
+        <Route path="produits" element={a('catalogue de la boutique')} />
+        <Route path="produits/:produitSlug" element={a('fiche produit')} />
+        <Route path="panier" element={a('panier')} />
+        <Route path="commande" element={a('commande')} />
+        <Route path="commande/confirmation" element={a('confirmation de commande')} />
+        <Route path="suivi/:jeton" element={a('suivi de commande')} />
+      </Route>
+
+      <Route path="/dashboard" element={<RouteMarchand><DashboardLayout /></RouteMarchand>}>
+        <Route index element={a('tableau de bord')} />
+        <Route path="produits" element={a('produits')} />
+        <Route path="produits/nouveau" element={a('nouveau produit')} />
+        <Route path="produits/:id" element={a('modifier le produit')} />
+        <Route path="categories" element={a('catégories')} />
+        <Route path="commandes" element={a('commandes')} />
+        <Route path="commandes/:id" element={a('détail de la commande')} />
+        <Route path="clients" element={a('clients')} />
+        <Route path="avis" element={a('avis')} />
+        <Route path="reglages" element={a('réglages de la boutique')} />
+        <Route path="abonnement" element={a('abonnement')} />
+        <Route path="profil" element={a('profil')} />
+        <Route path="bloquee" element={a('boutique bloquée')} />
+      </Route>
+
+      <Route path="/admin" element={<RouteAdmin><AdminLayout /></RouteAdmin>}>
+        <Route index element={a('tableau de bord admin')} />
+        <Route path="boutiques" element={a('boutiques')} />
+        <Route path="boutiques/:id" element={a('détail de la boutique')} />
+        <Route path="abonnements" element={a('abonnements')} />
+        <Route path="formules" element={a('formules')} />
+        <Route path="reglages" element={a('réglages de la plateforme')} />
+        <Route path="emails" element={a('emails')} />
+        <Route path="profil" element={a('profil')} />
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  </Suspense>
+);
+
+export default AppRoutes;

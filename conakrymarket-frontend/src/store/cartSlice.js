@@ -1,41 +1,66 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-const initialState = {
-  items: [],
+const PREFIXE = 'panier:';
+
+// Un panier par boutique : clé localStorage `panier:<slug>`, état cart.parSlug[slug].
+const chargerParniers = () => {
+  const parSlug = {};
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const cle = localStorage.key(i);
+    if (!cle || !cle.startsWith(PREFIXE)) continue;
+    try {
+      const lignes = JSON.parse(localStorage.getItem(cle));
+      if (Array.isArray(lignes) && lignes.length) parSlug[cle.slice(PREFIXE.length)] = lignes;
+    } catch {
+      // panier corrompu : ignoré
+    }
+  }
+  return parSlug;
+};
+
+const persister = (slug, lignes) => {
+  if (lignes && lignes.length) localStorage.setItem(PREFIXE + slug, JSON.stringify(lignes));
+  else localStorage.removeItem(PREFIXE + slug);
 };
 
 const cartSlice = createSlice({
   name: 'cart',
-  initialState,
+  initialState: { parSlug: chargerParniers() },
   reducers: {
-    addToCart: (state, action) => {
-      const existingItem = state.items.find(item => item._id === action.payload._id);
-      if (existingItem) {
-        existingItem.quantity += action.payload.quantity || 1;
-      } else {
-        state.items.push({ ...action.payload, quantity: action.payload.quantity || 1 });
-      }
+    ajouter: (state, { payload: { slug, article } }) => {
+      const lignes = state.parSlug[slug] || (state.parSlug[slug] = []);
+      const quantite = article.quantite || 1;
+      const existante = lignes.find((l) => l.produit_id === article.produit_id);
+      if (existante) existante.quantite += quantite;
+      else lignes.push({ ...article, quantite });
+      persister(slug, lignes);
     },
-    removeFromCart: (state, action) => {
-      state.items = state.items.filter(item => item._id !== action.payload);
+    changerQuantite: (state, { payload: { slug, produit_id, quantite } }) => {
+      const lignes = state.parSlug[slug];
+      const ligne = lignes?.find((l) => l.produit_id === produit_id);
+      if (ligne && quantite > 0) ligne.quantite = quantite;
+      persister(slug, lignes);
     },
-    updateQuantity: (state, action) => {
-      const { id, quantity } = action.payload;
-      const item = state.items.find(item => item._id === id);
-      if (item && quantity > 0) {
-        item.quantity = quantity;
-      }
+    retirer: (state, { payload: { slug, produit_id } }) => {
+      const lignes = (state.parSlug[slug] || []).filter((l) => l.produit_id !== produit_id);
+      if (lignes.length) state.parSlug[slug] = lignes;
+      else delete state.parSlug[slug];
+      persister(slug, lignes);
     },
-    clearCart: (state) => {
-      state.items = [];
+    vider: (state, { payload: slug }) => {
+      delete state.parSlug[slug];
+      persister(slug, []);
     },
   },
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
+export const { ajouter, changerQuantite, retirer, vider } = cartSlice.actions;
 
-export const selectCartItems = (state) => state.cart.items;
-export const selectCartTotal = (state) => state.cart.items.reduce((total, item) => total + (item.prix * item.quantity), 0);
-export const selectCartCount = (state) => state.cart.items.reduce((count, item) => count + item.quantity, 0);
+const PANIER_VIDE = [];
+export const selectPanier = (slug) => (state) => state.cart.parSlug[slug] || PANIER_VIDE;
+export const selectTotal = (slug) => (state) =>
+  (state.cart.parSlug[slug] || PANIER_VIDE).reduce((total, l) => total + l.prix * l.quantite, 0);
+export const selectNombreArticles = (slug) => (state) =>
+  (state.cart.parSlug[slug] || PANIER_VIDE).reduce((n, l) => n + l.quantite, 0);
 
 export default cartSlice.reducer;

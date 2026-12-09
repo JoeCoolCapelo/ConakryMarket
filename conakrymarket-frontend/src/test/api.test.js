@@ -1,0 +1,100 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
+
+import toast from 'react-hot-toast';
+import api from '../services/api';
+
+const echoue = (status, data = {}) => {
+  api.defaults.adapter = (config) => Promise.reject({ config, response: { status, data, config } });
+};
+
+const placerLocation = (pathname) => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { pathname, search: '', assign });
+  return assign;
+};
+
+describe('intercepteur api', () => {
+  const adapterInitial = api.defaults.adapter;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.setItem('token', 't');
+    localStorage.setItem('utilisateur', '{"role":"marchand"}');
+  });
+  afterEach(() => {
+    api.defaults.adapter = adapterInitial;
+    vi.unstubAllGlobals();
+  });
+
+  it('401 : vide la session et redirige vers /connexion?retour=', async () => {
+    const assign = placerLocation('/dashboard/produits');
+    echoue(401, { code: 'NON_AUTHENTIFIE', message: 'Jeton invalide' });
+    await expect(api.get('/marchand/boutique')).rejects.toBeDefined();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(localStorage.getItem('utilisateur')).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Session expirée'), expect.anything());
+    expect(assign).toHaveBeenCalledWith('/connexion?retour=/dashboard/produits');
+  });
+
+  it('401 sur /connexion : pas de redirection ni de toast', async () => {
+    const assign = placerLocation('/connexion');
+    echoue(401, { code: 'IDENTIFIANTS_INVALIDES' });
+    await expect(api.post('/auth/connexion', {})).rejects.toBeDefined();
+    expect(assign).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('403 BOUTIQUE_SUSPENDUE : redirige vers /dashboard/abonnement', async () => {
+    const assign = placerLocation('/dashboard/produits');
+    echoue(403, { code: 'BOUTIQUE_SUSPENDUE' });
+    await expect(api.get('/marchand/produits')).rejects.toBeDefined();
+    expect(assign).toHaveBeenCalledWith('/dashboard/abonnement');
+  });
+
+  it('403 BOUTIQUE_BLOQUEE : redirige vers /dashboard/bloquee', async () => {
+    const assign = placerLocation('/dashboard');
+    echoue(403, { code: 'BOUTIQUE_BLOQUEE' });
+    await expect(api.get('/marchand/produits')).rejects.toBeDefined();
+    expect(assign).toHaveBeenCalledWith('/dashboard/bloquee');
+  });
+
+  it('400 VALIDATION : pas de toast global', async () => {
+    placerLocation('/dashboard/produits/nouveau');
+    echoue(400, { code: 'VALIDATION', message: 'Données invalides', erreurs: [{ champ: 'body.nom', message: 'Requis' }] });
+    await expect(api.post('/marchand/produits', {})).rejects.toBeDefined();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('409 : toast avec le message de l\'API', async () => {
+    placerLocation('/dashboard/commandes/1');
+    echoue(409, { code: 'STATUT_CONFLIT', message: 'Le statut a changé' });
+    await expect(api.patch('/marchand/commandes/1/statut', {})).rejects.toBeDefined();
+    expect(toast.error).toHaveBeenCalledWith('Le statut a changé');
+  });
+
+  it('409 avec silencieux : pas de toast', async () => {
+    placerLocation('/dashboard/commandes/1');
+    echoue(409, { code: 'STATUT_CONFLIT', message: 'Le statut a changé' });
+    await expect(api.patch('/marchand/commandes/1/statut', {}, { silencieux: true })).rejects.toBeDefined();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('500 : toast générique', async () => {
+    placerLocation('/');
+    echoue(500, { message: 'boom' });
+    await expect(api.get('/public/chiffres')).rejects.toBeDefined();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Erreur serveur'));
+  });
+
+  it('ajoute le jeton Bearer', async () => {
+    let entete;
+    api.defaults.adapter = (config) => {
+      entete = config.headers.Authorization;
+      return Promise.resolve({ status: 200, data: {}, headers: {}, config });
+    };
+    await api.get('/auth/moi');
+    expect(entete).toBe('Bearer t');
+  });
+});

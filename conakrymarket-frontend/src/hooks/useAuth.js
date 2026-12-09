@@ -1,65 +1,51 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { setCredentials, logout as logoutAction, updateUser } from '../store/authSlice';
-import { login as loginService, register as registerService, updateProfile as updateProfileService } from '../services/auth';
-import toast from 'react-hot-toast';
+import { connecte, deconnecte, jetonRenouvele, utilisateurMisAJour } from '../store/authSlice';
+import * as authService from '../services/auth';
 
 export const useAuth = () => {
-  const { user } = useSelector((state) => state.auth);
-  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+  const { token, utilisateur, boutique } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
 
-  const isVendeur = user?.role === 'vendeur';
-  const isAdmin = user?.role === 'admin';
+  const isAuthenticated = !!token;
+  const isMarchand = utilisateur?.role === 'marchand';
+  const isAdmin = utilisateur?.role === 'admin';
 
-  const login = async (credentials) => {
-    try {
-      const data = await loginService(credentials);
-      dispatch(setCredentials({ user: data.user, token: data.token }));
-      toast.success('Connexion réussie');
-      return data;
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Erreur de connexion');
-      throw error;
-    }
+  // Le backend renvoie { token, user, boutique } ; le slice stocke `utilisateur`.
+  const ouvrirSession = (data) => {
+    dispatch(connecte({ token: data.token, utilisateur: data.user, boutique: data.boutique }));
+    return data;
   };
 
-  const register = async (userData) => {
-    try {
-      const data = await registerService(userData);
-      dispatch(setCredentials({ user: data.user, token: data.token }));
-      toast.success('Inscription réussie');
-      return data;
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Erreur lors de l\'inscription');
-      throw error;
-    }
+  const connexion = async (identifiants) => ouvrirSession(await authService.connexion(identifiants));
+  const inscription = async (donnees) => ouvrirSession(await authService.inscription(donnees));
+
+  const modifierProfil = async (donnees) => {
+    const data = await authService.modifierProfil(donnees);
+    dispatch(utilisateurMisAJour(data.user));
+    return data;
   };
 
-  const updateProfile = async (userData) => {
-    try {
-      const data = await updateProfileService(userData);
-      dispatch(updateUser(data.user));
-      toast.success('Profil mis à jour');
-      return data;
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Erreur lors de la mise à jour du profil');
-      throw error;
-    }
+  const changerMotDePasse = async (donnees) => {
+    const data = await authService.changerMotDePasse(donnees);
+    if (data.token) dispatch(jetonRenouvele(data.token));
+    return data;
   };
 
-  const logout = () => {
-    dispatch(logoutAction());
-    toast.success('Déconnecté');
-  };
+  const deconnexion = () => dispatch(deconnecte());
 
   return {
-    user,
+    utilisateur,
+    user: utilisateur,
+    boutique,
     isAuthenticated,
-    isVendeur,
+    isMarchand,
+    isVendeur: isMarchand,
     isAdmin,
-    login,
-    logout,
-    register,
-    updateProfile,
+    connexion,
+    inscription,
+    modifierProfil,
+    changerMotDePasse,
+    deconnexion,
+    logout: deconnexion,
   };
 };

@@ -1,38 +1,20 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { addToCart, removeFromCart, updateQuantity, clearCart, selectCartItems, selectCartTotal, selectCartCount } from '../store/cartSlice';
-import toast from 'react-hot-toast';
+import { ajouter, changerQuantite, retirer, vider, selectPanier, selectTotal, selectNombreArticles } from '../store/cartSlice';
 
-export const useCart = () => {
+// Panier de la boutique `slug` (sans slug : panier vide, par ex. hors vitrine).
+export const useCart = (slug) => {
   const dispatch = useDispatch();
-  const items = useSelector(selectCartItems);
-  const total = useSelector(selectCartTotal);
-  const count = useSelector(selectCartCount);
-
-  const addItem = (product, quantity = 1) => {
-    dispatch(addToCart({ ...product, quantity }));
-    toast.success('Ajouté au panier');
-  };
-
-  const removeItem = (id) => {
-    dispatch(removeFromCart(id));
-    toast.success('Retiré du panier');
-  };
-
-  const updateQty = (id, quantity) => {
-    dispatch(updateQuantity({ id, quantity }));
-  };
-
-  const clear = () => {
-    dispatch(clearCart());
-  };
+  const items = useSelector(selectPanier(slug));
+  const total = useSelector(selectTotal(slug));
+  const count = useSelector(selectNombreArticles(slug));
 
   return {
     items,
     total,
     count,
-    addItem,
-    removeItem,
-    updateQty,
-    clear,
+    ajouter: (article) => slug && dispatch(ajouter({ slug, article })),
+    changerQuantite: (produit_id, quantite) => slug && dispatch(changerQuantite({ slug, produit_id, quantite })),
+    retirer: (produit_id) => slug && dispatch(retirer({ slug, produit_id })),
+    vider: () => slug && dispatch(vider(slug)),
   };
 };
