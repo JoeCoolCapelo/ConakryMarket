@@ -314,3 +314,29 @@
 - **Plan 8 (déploiement) :**
   - variables `BREVO_API_KEY`, `BREVO_EXPEDITEUR_EMAIL` (adresse vérifiée chez Brevo), `BREVO_EXPEDITEUR_NOM` et `FRONTEND_URL` ;
   - SPF et DKIM du domaine expéditeur à configurer chez Brevo.
+
+## Ajouts après la relecture finale du plan 6
+
+**Écarts au texte du plan :**
+- **Enfilement :** `ON CONFLICT DO NOTHING` **sans cible**. Avec une cible, PostgreSQL exigerait le droit `SELECT` sur la colonne, et `app_user` n'a que `INSERT`. `cle_unicite` est la seule contrainte unique hors clé primaire. *Si une autre contrainte unique est ajoutée un jour sur `notifications`, ses conflits seront aussi ignorés en silence.*
+- **Liens commerçant :** ils pointent vers `/dashboard/commandes` et `/dashboard/abonnement`. Les statuts sont affichés en français (confirmée, payée, livrée, annulée).
+- **Réservation des emails :** elle se fait en une seule requête atomique (`UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED)`). La livraison est **au moins une fois** : un envoi qui dépasse le bail de 5 min peut partir deux fois, ce qui est rare.
+- **Journal sans Brevo :**
+  - en développement, il écrit le contenu des emails ;
+  - ailleurs, il n'écrit que le type, le destinataire et le sujet ;
+  - hors développement et test, un avertissement unique signale que les emails ne partent pas.
+- **`FRONTEND_URL` :** elle est **obligatoire en production** et doit commencer par `http://` ou `https://`. Sans elle, le serveur refuse de démarrer.
+- **Erreurs Brevo :** 401 et 403 sont réessayées, pour pouvoir corriger une clé sans perdre les emails. Les autres 4xx (hors 429) restent définitives.
+- **Déblocage :** un seul email par épisode de blocage. La clé utilise l'ancien `bloquee_le`, et un déblocage sans effet n'envoie rien.
+- **Changement de mot de passe connecté :** il annule aussi un lien de réinitialisation en cours.
+
+**À reprendre plus tard :**
+- **Plan 7 :**
+  - routes `/b/:slug/suivi/:jeton` et `/reinitialiser-mot-de-passe/:jeton` ;
+  - liens dashboard `/dashboard/commandes` et `/dashboard/abonnement`, admin `/admin/abonnements` ;
+  - enregistrer le nouveau `token` après un changement de mot de passe ;
+  - écran admin « Emails en échec ».
+- **Plan 8 :**
+  - variables `FRONTEND_URL`, `BREVO_API_KEY`, `BREVO_EXPEDITEUR_EMAIL` et `BREVO_EXPEDITEUR_NOM` ;
+  - SPF et DKIM chez Brevo ;
+  - envisager une limite horaire de demandes de mot de passe oublié par compte (seul un délai de 2 min existe).
