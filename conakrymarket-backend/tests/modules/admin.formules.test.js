@@ -66,6 +66,13 @@ describe('POST /api/admin/formules', () => {
     expect((await creer(business({ nom: '  PRO ' }))).body.code).toBe('FORMULE_EXISTANTE');
   });
 
+  test('créations simultanées « Business » / « business » : une seule réussit', async () => {
+    const [a, b] = await Promise.all([creer(business({ nom: 'Business' })), creer(business({ nom: 'business' }))]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find((r) => r.status === 409).body.code).toBe('FORMULE_EXISTANTE');
+    expect(await prismaAdmin.formule.count()).toBe(3);
+  });
+
   test.each([
     ['prix négatif', { prix_mensuel: -1 }],
     ['prix décimal', { prix_annuel: 1.5 }],
