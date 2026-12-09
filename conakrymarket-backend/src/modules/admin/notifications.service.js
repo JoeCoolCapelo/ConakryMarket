@@ -36,7 +36,7 @@ async function lister({ statut, type, page, par_page }) {
 async function renvoyer(id) {
   const { count } = await prismaAdmin.notification.updateMany({
     where: { id, statut: 'echec', sensible: false },
-    data: { statut: 'en_attente', tentatives: 0, prochain_essai_le: new Date(), verrouille_jusqu_a: null },
+    data: { statut: 'en_attente', tentatives: 0, erreur: null, prochain_essai_le: new Date(), verrouille_jusqu_a: null },
   });
   const ligne = await prismaAdmin.notification.findUnique({ where: { id }, select: SELECTION });
   if (!ligne) throw new AppError('Notification introuvable.', 404, 'NOTIFICATION_INTROUVABLE');

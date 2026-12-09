@@ -52,7 +52,7 @@ describe('envoi', () => {
     const res = await envoyerNotifications();
     expect(res).toEqual({ envoyees: 2, reessais: 0, echecs: 0 });
     expect(adaptateur.appels.map((m) => m.a).sort()).toEqual(['a@test.local', 'b@test.local']);
-    expect(adaptateur.appels[0]).toEqual({ a: expect.any(String), sujet: 'Sujet', texte: 'Texte', html: '<p>Texte</p>' });
+    expect(adaptateur.appels[0]).toEqual({ a: expect.any(String), sujet: 'Sujet', texte: 'Texte', html: '<p>Texte</p>', type: 'test' });
     for (const id of [a.id, b.id]) {
       const l = await relire(id);
       expect(l.statut).toBe('envoye');
@@ -93,6 +93,15 @@ describe('envoi', () => {
     expect(adaptateur.appels.map((x) => x.a)).toEqual(['nouvelle@test.local']);
     expect((await relire(l.id)).statut).toBe('envoye');
   });
+});
+
+test('les lignes réservées partent des plus anciennes aux plus récentes', async () => {
+  const base = Date.now() - 10 * MIN_MS;
+  for (const i of [3, 1, 4, 0, 2]) {
+    await creerLigne({ destinataire_email: `c${i}@test.local`, prochain_essai_le: new Date(base + i * 1000) });
+  }
+  await envoyerNotifications();
+  expect(adaptateur.appels.map((m) => m.a)).toEqual([0, 1, 2, 3, 4].map((i) => `c${i}@test.local`));
 });
 
 describe('panne', () => {
@@ -249,6 +258,45 @@ describe('adaptateurs', () => {
     expect(info).not.toHaveBeenCalled();
   });
 
+  describe('journal hors test', () => {
+    // Recharge config et adaptateurs avec un NODE_ENV donné (même méthode que tests/core/config.test.js).
+    function journalEn(env) {
+      const anciens = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET, BREVO_API_KEY: process.env.BREVO_API_KEY };
+      let journal;
+      try {
+        process.env.NODE_ENV = env;
+        process.env.JWT_SECRET = 'x'.repeat(40);
+        delete process.env.BREVO_API_KEY;
+        jest.isolateModules(() => { journal = require('../../src/jobs/notifications/adaptateurs').adaptateurParDefaut(); });
+      } finally {
+        Object.entries(anciens).forEach(([n, v]) => { if (v === undefined) delete process.env[n]; else process.env[n] = v; });
+      }
+      return journal;
+    }
+    const message = {
+      a: 'x@test.local', sujet: 'Réinitialisation', texte: 'Lien : /reinitialiser-mot-de-passe/JETON', html: '<p>JETON</p>', type: 'auth.mot_de_passe_oublie',
+    };
+
+    test('en développement : le contenu est journalisé', async () => {
+      const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+      await journalEn('development').envoyer(message);
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(info.mock.calls[0][0]).toContain('x@test.local');
+      expect(info.mock.calls[0][0]).toContain('JETON');
+    });
+
+    test('en production : type, destinataire et sujet seulement, jamais le contenu', async () => {
+      const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+      await journalEn('production').envoyer(message);
+      expect(info).toHaveBeenCalledTimes(1);
+      const ligne = info.mock.calls.flat().join(' ');
+      expect(ligne).toContain('auth.mot_de_passe_oublie');
+      expect(ligne).toContain('x@test.local');
+      expect(ligne).toContain('Réinitialisation');
+      expect(ligne).not.toContain('JETON');
+    });
+  });
+
   describe('Brevo', () => {
     const brevo = () => creerAdaptateurBrevo({ apiKey: 'cle-brevo', expediteurEmail: 'no-reply@cm.gn', expediteurNom: 'ConakryMarket' });
     const message = { a: 'client@test.local', sujet: 'Sujet', texte: 'Texte', html: '<p>Texte</p>' };
@@ -277,6 +325,17 @@ describe('adaptateurs', () => {
       expect(err).toBeInstanceOf(ErreurEnvoi);
       expect(err.permanente).toBe(permanente);
       expect(err.message).toContain(String(status));
+    });
+
+    test('délai dépassé → erreur temporaire (AbortController)', async () => {
+      jest.spyOn(global, 'fetch').mockImplementation((url, { signal }) => new Promise((_, rejeter) => {
+        signal.addEventListener('abort', () => rejeter(signal.reason));
+      }));
+      const lent = creerAdaptateurBrevo({ apiKey: 'k', expediteurEmail: 'e@cm.gn', expediteurNom: 'CM', delaiMs: 5 });
+      const err = await lent.envoyer(message).catch((e) => e);
+      expect(err).toBeInstanceOf(ErreurEnvoi);
+      expect(err.permanente).toBe(false);
+      expect(err.message).toMatch(/délai/);
     });
 
     test('erreur réseau → temporaire', async () => {

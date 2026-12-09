@@ -1,4 +1,4 @@
-// Adaptateurs d'envoi d'email. Interface : envoyer({ a, sujet, texte, html }) → Promise<void>,
+// Adaptateurs d'envoi d'email. Interface : envoyer({ a, sujet, texte, html, type? }) → Promise<void>,
 // qui lève ErreurEnvoi { permanente } en cas d'échec (permanente : inutile de réessayer).
 const config = require('../../core/config');
 
@@ -27,6 +27,7 @@ function creerAdaptateurBrevo({ apiKey, expediteurEmail, expediteurNom, delaiMs 
       const controleur = new AbortController();
       const minuterie = setTimeout(() => controleur.abort(), delaiMs);
       let reponse;
+      let detail;
       try {
         reponse = await fetch(URL_BREVO, {
           method: 'POST',
@@ -34,6 +35,8 @@ function creerAdaptateurBrevo({ apiKey, expediteurEmail, expediteurNom, delaiMs 
           body: JSON.stringify(corps),
           signal: controleur.signal,
         });
+        // Corps lu sous le même délai ; le lire aussi en cas de succès libère la connexion.
+        detail = await reponse.text().catch(() => '');
       } catch (err) {
         const cause = err.name === 'AbortError' ? `délai de ${delaiMs} ms dépassé` : err.message;
         throw new ErreurEnvoi(`Brevo injoignable : ${cause}`, { permanente: false });
@@ -41,7 +44,6 @@ function creerAdaptateurBrevo({ apiKey, expediteurEmail, expediteurNom, delaiMs 
         clearTimeout(minuterie);
       }
       if (reponse.ok) return;
-      const detail = await reponse.text().catch(() => '');
       // 4xx (hors 429) : la requête ne passera jamais (adresse invalide, clé refusée…). 429 et 5xx : réessayer.
       const permanente = reponse.status >= 400 && reponse.status < 500 && reponse.status !== 429;
       throw new ErreurEnvoi(`Brevo a répondu ${reponse.status} : ${detail}`.trim(), { permanente });
@@ -49,11 +51,13 @@ function creerAdaptateurBrevo({ apiKey, expediteurEmail, expediteurNom, delaiMs 
   };
 }
 
-// Sans Brevo : l'email est écrit dans les logs (rien en test).
+// Sans Brevo : l'email est écrit dans les logs (rien en test). Le contenu (liens de réinitialisation, jetons de
+// suivi) n'est journalisé qu'en développement ; ailleurs, seulement le type, le destinataire et le sujet.
 const adaptateurJournal = {
-  async envoyer({ a, sujet, texte }) {
+  async envoyer({ a, sujet, texte, type }) {
     if (config.env === 'test') return;
-    console.info(`[email] à ${a} : ${sujet}\n${texte}`);
+    const entete = `[email]${type ? ` ${type}` : ''} à ${a} : ${sujet}`;
+    console.info(config.env === 'development' ? `${entete}\n${texte}` : `${entete} (contenu non journalisé)`);
   },
 };
 

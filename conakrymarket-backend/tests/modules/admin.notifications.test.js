@@ -63,13 +63,13 @@ describe('liste', () => {
 
 describe('renvoyer', () => {
   test('une ligne en echec repasse en_attente, tentatives 0, essai immédiat', async () => {
-    const l = await creerLigne({ statut: 'echec', tentatives: 4, prochain_essai_le: new Date(Date.now() - 3_600_000) });
+    const l = await creerLigne({ statut: 'echec', tentatives: 4, erreur: 'Brevo a répondu 503', prochain_essai_le: new Date(Date.now() - 3_600_000) });
     const avant = Date.now();
     const res = await renvoyer(l.id);
     expect(res.status).toBe(200);
     expect(res.body.notification).toMatchObject({ id: l.id, statut: 'en_attente', tentatives: 0 });
     const r = await relire(l.id);
-    expect(r).toMatchObject({ statut: 'en_attente', tentatives: 0 });
+    expect(r).toMatchObject({ statut: 'en_attente', tentatives: 0, erreur: null });
     expect(r.prochain_essai_le.getTime()).toBeGreaterThanOrEqual(avant - 1000);
   });
 

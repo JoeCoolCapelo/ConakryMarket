@@ -27,8 +27,8 @@ async function reserver(taille, maintenant, bail) {
       FOR UPDATE SKIP LOCKED)
     UPDATE notifications n SET verrouille_jusqu_a = ${bail}::timestamptz, modifie_le = now()
     FROM reservees r WHERE n.id = r.id
-    RETURNING n.id, n.destinataire_email, n.destinataire_utilisateur_id, n.destinataire_role,
-              n.sujet, n.contenu, n.contenu_html, n.sensible, n.tentatives`;
+    RETURNING n.id, n.type, n.destinataire_email, n.destinataire_utilisateur_id, n.destinataire_role,
+              n.sujet, n.contenu, n.contenu_html, n.sensible, n.tentatives, n.prochain_essai_le`;
 }
 
 // Adresses lues à l'envoi : un utilisateur qui a changé d'email reçoit à sa nouvelle adresse.
@@ -51,12 +51,13 @@ async function resoudreDestinataires(lignes) {
 
 // Renvoie null si tous les envois ont réussi, sinon l'erreur qui décide du sort de la ligne :
 // une erreur temporaire l'emporte (la ligne est retentée en entier), sinon l'erreur permanente.
+// Rôle admin : une seule adresse refusée met la ligne en echec, même si les autres admins l'ont reçue.
 async function envoyerLigne(ligne, adresses, adaptateur) {
   if (adresses.length === 0) return { permanente: true, message: 'Destinataire introuvable ou sans adresse' };
   const erreurs = [];
   for (const a of adresses) {
     try {
-      await adaptateur.envoyer({ a, sujet: ligne.sujet, texte: ligne.contenu, html: ligne.contenu_html });
+      await adaptateur.envoyer({ a, sujet: ligne.sujet, texte: ligne.contenu, html: ligne.contenu_html, type: ligne.type });
     } catch (err) {
       // Toute erreur qui n'est pas déclarée permanente (bug, réseau…) est réessayée.
       erreurs.push({ permanente: err && err.permanente === true, message: String((err && err.message) || err) });
@@ -81,10 +82,10 @@ function issue(ligne, erreur, maintenant) {
 }
 
 async function envoyerNotifications({ taille = 50, maintenant = new Date() } = {}) {
-  const debut = Date.now();
   const bail = new Date(maintenant.getTime() + BAIL_MS);
   const bilan = { envoyees: 0, reessais: 0, echecs: 0 };
-  const lignes = await reserver(taille, maintenant, bail);
+  // UPDATE … RETURNING ne garantit pas l'ordre : les plus anciennes d'abord.
+  const lignes = (await reserver(taille, maintenant, bail)).sort((x, y) => x.prochain_essai_le - y.prochain_essai_le);
   if (lignes.length === 0) return bilan;
 
   // Seules les lignes dont on détient encore le bail sont mises à jour.
@@ -93,7 +94,7 @@ async function envoyerNotifications({ taille = 50, maintenant = new Date() } = {
   const adaptateur = adaptateurCourant();
 
   for (let i = 0; i < lignes.length; i += 1) {
-    if (Date.now() - debut > BAIL_MS - MARGE_BAIL_MS) {
+    if (bail.getTime() - Date.now() < MARGE_BAIL_MS) {
       // Lot trop long : on rend les lignes non traitées, sans compter de tentative.
       await prismaAdmin.notification.updateMany({
         where: notreBail(lignes.slice(i).map((l) => l.id)), data: { verrouille_jusqu_a: null },
@@ -103,8 +104,11 @@ async function envoyerNotifications({ taille = 50, maintenant = new Date() } = {
     const ligne = lignes[i];
     const erreur = await envoyerLigne(ligne, adresses(ligne), adaptateur);
     const { bilan: cle, data } = issue(ligne, erreur, maintenant);
-    await prismaAdmin.notification.updateMany({ where: notreBail([ligne.id]), data: { ...data, verrouille_jusqu_a: null } });
-    bilan[cle] += 1;
+    const { count } = await prismaAdmin.notification.updateMany({
+      where: notreBail([ligne.id]), data: { ...data, verrouille_jusqu_a: null },
+    });
+    // count = 0 : bail perdu, la ligne appartient désormais à un autre worker ; elle n'est pas comptée ici.
+    if (count > 0) bilan[cle] += 1;
   }
   return bilan;
 }
