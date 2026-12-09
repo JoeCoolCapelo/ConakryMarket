@@ -1,41 +1,81 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { FiUser, FiMail, FiPhone, FiLock, FiMapPin, FiCalendar, FiArrowRight, FiShoppingCart, FiBriefcase, FiCheckCircle, FiUserPlus, FiEye, FiEyeOff } from 'react-icons/fi';
+import { erreursParChamp } from '../utils/erreursChamps';
+import { slugifier } from '../utils/slug';
+import { FiUser, FiMail, FiPhone, FiLock, FiMapPin, FiArrowRight, FiShoppingBag, FiLink, FiCheckCircle, FiUserPlus, FiEye, FiEyeOff } from 'react-icons/fi';
 
 const VILLES = ['Conakry', 'Kindia', 'Labé', 'Kankan', 'Mamou', 'Nzérékoré', 'Boké', 'Faranah'];
+
+// Codes 409 du backend → champ du formulaire.
+const CHAMP_PAR_CODE = { EMAIL_UTILISE: 'email', SLUG_PRIS: 'slug', SLUG_INDISPONIBLE: 'slug' };
+// 400 métier (hors VALIDATION) sur le slug.
+const CODES_SLUG = ['SLUG_INVALIDE', 'SLUG_RESERVE'];
 
 const Register = () => {
   const [formData, setFormData] = useState({
     nom: '',
-    email: '',
     telephone: '',
+    email: '',
     mot_de_passe: '',
+    boutique_nom: '',
+    slug: '',
     ville: 'Conakry',
-    age: '',
-    role: 'client'
   });
+  const [slugModifie, setSlugModifie] = useState(false);
+  const [erreurs, setErreurs] = useState({});
+  const [erreurGenerale, setErreurGenerale] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { inscription } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((f) => ({ ...f, [name]: value }));
+    setErreurs((er) => ({ ...er, [name]: undefined }));
   };
 
-  const handleRoleChange = (role) => {
-    setFormData({ ...formData, role });
+  // Tant que l'utilisateur n'a pas touché au slug, il suit le nom de la boutique.
+  const handleNomBoutique = (e) => {
+    const valeur = e.target.value;
+    setFormData((f) => ({ ...f, boutique_nom: valeur, slug: slugModifie ? f.slug : slugifier(valeur) }));
+    setErreurs((er) => ({ ...er, boutique_nom: undefined, ...(slugModifie ? {} : { slug: undefined }) }));
+  };
+
+  const handleSlug = (e) => {
+    setSlugModifie(true);
+    setFormData((f) => ({ ...f, slug: e.target.value }));
+    setErreurs((er) => ({ ...er, slug: undefined }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErreurs({});
+    setErreurGenerale('');
     try {
-      await register({ ...formData, age: parseInt(formData.age, 10) });
-      navigate('/');
+      await inscription({
+        nom: formData.nom,
+        email: formData.email,
+        telephone: formData.telephone,
+        mot_de_passe: formData.mot_de_passe,
+        boutique: { nom: formData.boutique_nom, slug: formData.slug || undefined, ville: formData.ville },
+      }, { silencieux: true });
+      navigate('/dashboard');
     } catch (error) {
-      // Error handled by hook
+      const data = error?.response?.data;
+      const champ = CHAMP_PAR_CODE[data?.code] || (CODES_SLUG.includes(data?.code) ? 'slug' : null);
+      if (champ) {
+        setErreurs({ [champ]: data.message });
+      } else {
+        const parChamp = erreursParChamp(error);
+        // `boutique.nom` / `boutique.slug` / `boutique.ville` → champs à plat du formulaire.
+        const aplati = {};
+        for (const [cle, message] of Object.entries(parChamp)) aplati[cle.startsWith('boutique.') ? (cle === 'boutique.nom' ? 'boutique_nom' : cle.slice(9)) : cle] = message;
+        setErreurs(aplati);
+        if (Object.keys(aplati).length === 0) setErreurGenerale(data?.message || 'Impossible de créer la boutique pour le moment. Veuillez réessayer.');
+      }
     } finally {
       setLoading(false);
     }
@@ -80,10 +120,10 @@ const Register = () => {
             Conakry<span className="text-yellow-300">Market</span>
           </h1>
           <p className="text-white/80 text-xs font-medium max-w-xs">
-            Rejoignez des milliers de vendeurs et clients sur la plateforme n°1 de Guinée.
+            Lancez votre boutique en ligne et recevez vos commandes sur WhatsApp.
           </p>
           <div className="flex gap-3 mt-3">
-            {['Gratuit', 'Sécurisé', 'Livraison'].map(txt => (
+            {['14 jours d\'essai', 'Lien à partager', 'Orange Money'].map(txt => (
               <div key={txt} className="flex items-center gap-1 text-[10px] font-bold text-white/90 bg-white/15 backdrop-blur-sm px-2.5 py-1 rounded-full">
                 <FiCheckCircle size={10} />
                 {txt}
@@ -144,9 +184,9 @@ const Register = () => {
                 <img src="/logo.jpg" alt="Logo" className="w-full h-full object-cover" />
               </div>
               <h3 className="text-xl font-black text-gray-900 mb-2">Conakry<span className="text-primary">Market</span></h3>
-              <p className="text-xs font-medium text-gray-500 leading-relaxed">Rejoignez des milliers de vendeurs et clients actifs sur la plateforme n°1 de Guinée.</p>
+              <p className="text-xs font-medium text-gray-500 leading-relaxed">Votre boutique en ligne prête en 5 minutes, avec un lien à partager à vos clients.</p>
               <div className="mt-4 space-y-2 text-left">
-                {['Inscription gratuite', 'Paiement sécurisé', 'Livraison partout en Guinée'].map(txt => (
+                {['14 jours d\'essai', 'Commandes par WhatsApp', 'Paiement Orange Money'].map(txt => (
                   <div key={txt} className="flex items-center gap-2 text-xs font-bold text-gray-700">
                     <FiCheckCircle className="text-secondary shrink-0" size={14} />
                     {txt}
@@ -171,131 +211,112 @@ const Register = () => {
                 <FiUserPlus className="text-primary" size={24} />
               </div>
               <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-gray-900">Créez votre compte</h2>
-                <p className="text-gray-500 font-medium text-xs sm:text-sm mt-0.5">Rejoignez ConakryMarket, la marketplace n°1 de Guinée.</p>
+                <h2 className="text-2xl sm:text-3xl font-black text-gray-900">Créez votre boutique</h2>
+                <p className="text-gray-500 font-medium text-xs sm:text-sm mt-0.5">Un seul formulaire : votre compte et votre boutique, prêts en 5 minutes.</p>
               </div>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6" noValidate>
+            {erreurGenerale && (
+              <p role="alert" className="text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{erreurGenerale}</p>
+            )}
 
-            {/* Sélection du rôle */}
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-3">Je m'inscris en tant que :</label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange('client')}
-                  className={`p-3 sm:p-4 rounded-2xl border-2 flex items-center gap-2 sm:gap-3 transition-all font-bold text-sm ${
-                    formData.role === 'client'
-                      ? 'border-primary bg-primary/5 text-primary shadow-sm'
-                      : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${formData.role === 'client' ? 'bg-primary text-white' : 'bg-gray-100'}`}>
-                    <FiShoppingCart size={16} />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-black text-xs sm:text-sm">Client</p>
-                    <p className="text-[10px] opacity-70 font-medium hidden sm:block">Acheter des produits</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange('vendeur')}
-                  className={`p-3 sm:p-4 rounded-2xl border-2 flex items-center gap-2 sm:gap-3 transition-all font-bold text-sm ${
-                    formData.role === 'vendeur'
-                      ? 'border-secondary bg-secondary/5 text-secondary shadow-sm'
-                      : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${formData.role === 'vendeur' ? 'bg-secondary text-white' : 'bg-gray-100'}`}>
-                    <FiBriefcase size={16} />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-black text-xs sm:text-sm">Vendeur</p>
-                    <p className="text-[10px] opacity-70 font-medium hidden sm:block">Vendre mes produits</p>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Champs en grille */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="Nom complet" icon={<FiUser size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+              <FormField id="nom" label="Nom complet" erreur={erreurs.nom} icon={<FiUser size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
                 <input
-                  type="text" name="nom" required
+                  id="nom" type="text" name="nom" required
                   value={formData.nom} onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400"
+                  aria-invalid={!!erreurs.nom}
+                  className={classeChamp(erreurs.nom, 'pr-4')}
                   placeholder="Mamadou Diallo"
                 />
               </FormField>
 
-              <FormField label="Email" icon={<FiMail size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+              <FormField id="telephone" label="Téléphone" erreur={erreurs.telephone} icon={<FiPhone size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
                 <input
-                  type="email" name="email" required
-                  value={formData.email} onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400"
-                  placeholder="mamadou@email.com"
-                />
-              </FormField>
-
-              <FormField label="Téléphone" icon={<FiPhone size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
-                <input
-                  type="tel" name="telephone" required
+                  id="telephone" type="tel" name="telephone" required
                   value={formData.telephone} onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400"
+                  aria-invalid={!!erreurs.telephone}
+                  className={classeChamp(erreurs.telephone, 'pr-4')}
                   placeholder="+224 620 00 00 00"
                 />
               </FormField>
 
-              <FormField label="Mot de passe" icon={<FiLock size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+              <FormField id="email" label="Email" erreur={erreurs.email} icon={<FiMail size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
                 <input
-                  type={showPassword ? 'text' : 'password'} name="mot_de_passe" required minLength={6}
-                  value={formData.mot_de_passe} onChange={handleChange}
-                  className="w-full pl-10 pr-12 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400"
-                  placeholder="Min. 6 caractères"
+                  id="email" type="email" name="email" required
+                  value={formData.email} onChange={handleChange}
+                  aria-invalid={!!erreurs.email}
+                  className={classeChamp(erreurs.email, 'pr-4')}
+                  placeholder="mamadou@email.com"
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
+              </FormField>
+
+              <FormField id="mot_de_passe" label="Mot de passe" erreur={erreurs.mot_de_passe} icon={<FiLock size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+                <input
+                  id="mot_de_passe" type={showPassword ? 'text' : 'password'} name="mot_de_passe" required minLength={8}
+                  value={formData.mot_de_passe} onChange={handleChange}
+                  aria-invalid={!!erreurs.mot_de_passe}
+                  className={classeChamp(erreurs.mot_de_passe, 'pr-12')}
+                  placeholder="Min. 8 caractères"
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-primary transition-colors">
                   {showPassword ? <FiEyeOff size={16}/> : <FiEye size={16}/>}
                 </button>
               </FormField>
+            </div>
 
-              <FormField label="Ville" icon={<FiMapPin size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+            <div className="pt-2 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField id="boutique_nom" label="Nom de la boutique" erreur={erreurs.boutique_nom} icon={<FiShoppingBag size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+                <input
+                  id="boutique_nom" type="text" name="boutique_nom" required
+                  value={formData.boutique_nom} onChange={handleNomBoutique}
+                  aria-invalid={!!erreurs.boutique_nom}
+                  className={classeChamp(erreurs.boutique_nom, 'pr-4')}
+                  placeholder="Chez Fanta"
+                />
+              </FormField>
+
+              <FormField id="ville" label="Ville" erreur={erreurs.ville} icon={<FiMapPin size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
                 <select
-                  name="ville" required
+                  id="ville" name="ville" required
                   value={formData.ville} onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all appearance-none text-sm font-semibold cursor-pointer"
+                  className={`${classeChamp(erreurs.ville, 'pr-4')} appearance-none cursor-pointer`}
                 >
                   {VILLES.map(v => <option key={v} value={v}>{v}</option>)}
                 </select>
               </FormField>
 
-              <FormField label="Âge" icon={<FiCalendar size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
-                <input
-                  type="number" name="age" required min={18} max={99}
-                  value={formData.age} onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400"
-                  placeholder="25"
-                />
-              </FormField>
+              <div className="sm:col-span-2">
+                <FormField id="slug" label="Adresse de la boutique" erreur={erreurs.slug} icon={<FiLink size={16} className="text-gray-400 group-focus-within:text-primary transition-colors" />}>
+                  <input
+                    id="slug" type="text" name="slug" required
+                    value={formData.slug} onChange={handleSlug}
+                    aria-invalid={!!erreurs.slug}
+                    className={classeChamp(erreurs.slug, 'pr-4')}
+                    placeholder="chez-fanta"
+                    autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  />
+                </FormField>
+                <p className="mt-2 text-xs font-medium text-gray-500">
+                  Votre lien à partager :{' '}
+                  <span className="font-bold text-primary break-all">{`${window.location.origin}/b/${formData.slug || 'votre-boutique'}`}</span>
+                </p>
+              </div>
             </div>
 
             {/* Bouton de soumission */}
             <button
               type="submit"
               disabled={loading}
-              className={`w-full flex justify-center items-center gap-2 py-4 px-4 rounded-xl shadow-lg text-base font-black text-white transition-all disabled:opacity-70 disabled:cursor-not-allowed transform hover:-translate-y-0.5 ${
-                formData.role === 'vendeur'
-                  ? 'bg-secondary hover:bg-green-700 shadow-secondary/30'
-                  : 'bg-primary hover:bg-primary-dark shadow-primary/30'
-              }`}
+              className="w-full flex justify-center items-center gap-2 py-4 px-4 rounded-xl shadow-lg text-base font-black text-white transition-all disabled:opacity-70 disabled:cursor-not-allowed transform hover:-translate-y-0.5 bg-primary hover:bg-primary-dark shadow-primary/30"
             >
               {loading ? (
                 <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
-                <>Créer mon compte <FiArrowRight size={20} /></>
+                <>Créer ma boutique <FiArrowRight size={20} /></>
               )}
             </button>
           </form>
@@ -314,16 +335,20 @@ const Register = () => {
   );
 };
 
-/* Composant utilitaire pour les champs */
-const FormField = ({ label, icon, children }) => (
+const classeChamp = (erreur, droite) =>
+  `w-full pl-10 ${droite} py-3 bg-gray-50 border-2 ${erreur ? 'border-red-400' : 'border-gray-200'} rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-sm font-semibold placeholder:font-normal placeholder:text-gray-400`;
+
+/* Composant utilitaire pour les champs : libellé, icône et message d'erreur sous le champ */
+const FormField = ({ id, label, icon, erreur, children }) => (
   <div>
-    <label className="block text-xs font-black text-gray-700 mb-2 uppercase tracking-widest">{label}</label>
+    <label htmlFor={id} className="block text-xs font-black text-gray-700 mb-2 uppercase tracking-widest">{label}</label>
     <div className="relative group">
       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
         {icon}
       </div>
       {children}
     </div>
+    {erreur && <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600">{erreur}</p>}
   </div>
 );
 

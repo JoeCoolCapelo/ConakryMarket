@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FiShoppingBag, FiFacebook, FiTwitter, FiInstagram, FiMail, FiPhone, FiMapPin } from 'react-icons/fi';
+import { FiFacebook, FiTwitter, FiInstagram, FiMail, FiPhone, FiMapPin } from 'react-icons/fi';
 
 const Footer = () => {
   return (
@@ -18,7 +18,7 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-gray-500 text-sm leading-relaxed">
-              La première marketplace de Guinée. Achetez et vendez des produits locaux et internationaux en toute sécurité.
+              La plateforme qui permet aux commerçants de Guinée de créer leur boutique en ligne et de recevoir leurs commandes sur WhatsApp.
             </p>
             <div className="flex gap-4 pt-2">
               <a href="#" className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-primary hover:text-white transition-all"><FiFacebook size={20} /></a>
@@ -32,20 +32,19 @@ const Footer = () => {
             <h3 className="font-bold text-lg text-accent-dark mb-4">Liens rapides</h3>
             <ul className="space-y-3">
               <li><Link to="/" className="text-gray-500 hover:text-primary transition-colors">Accueil</Link></li>
-              <li><Link to="/catalogue" className="text-gray-500 hover:text-primary transition-colors">Catalogue</Link></li>
               <li><Link to="/connexion" className="text-gray-500 hover:text-primary transition-colors">Connexion</Link></li>
-              <li><Link to="/inscription" className="text-gray-500 hover:text-primary transition-colors">Devenir vendeur</Link></li>
+              <li><Link to="/inscription" className="text-gray-500 hover:text-primary transition-colors">Créer ma boutique</Link></li>
+              <li><Link to="/mot-de-passe-oublie" className="text-gray-500 hover:text-primary transition-colors">Mot de passe oublié</Link></li>
             </ul>
           </div>
 
-          {/* Catégories */}
+          {/* Découvrir */}
           <div>
-            <h3 className="font-bold text-lg text-accent-dark mb-4">Catégories</h3>
+            <h3 className="font-bold text-lg text-accent-dark mb-4">Découvrir</h3>
             <ul className="space-y-3">
-              <li><Link to="/catalogue?categorie=Électronique" className="text-gray-500 hover:text-primary transition-colors">Électronique</Link></li>
-              <li><Link to="/catalogue?categorie=Vêtements" className="text-gray-500 hover:text-primary transition-colors">Mode & Vêtements</Link></li>
-              <li><Link to="/catalogue?categorie=Alimentation" className="text-gray-500 hover:text-primary transition-colors">Alimentation</Link></li>
-              <li><Link to="/catalogue?categorie=Équipement agricole" className="text-gray-500 hover:text-primary transition-colors">Agriculture</Link></li>
+              <li><a href="/#comment-ca-marche" className="text-gray-500 hover:text-primary transition-colors">Comment ça marche</a></li>
+              <li><a href="/#tarifs" className="text-gray-500 hover:text-primary transition-colors">Tarifs</a></li>
+              <li><a href="/#faq" className="text-gray-500 hover:text-primary transition-colors">Questions fréquentes</a></li>
             </ul>
           </div>
 

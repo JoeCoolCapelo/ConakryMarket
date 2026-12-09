@@ -3,6 +3,11 @@ import { Routes, Route } from 'react-router-dom';
 import PlateformeLayout from '../layouts/PlateformeLayout';
 import VitrineLayout from '../layouts/VitrineLayout';
 import NotFound from '../pages/NotFound';
+import Home from '../pages/Home';
+import Register from '../pages/Register';
+import Login from '../pages/Login';
+import MotDePasseOublie from '../pages/MotDePasseOublie';
+import ReinitialiserMotDePasse from '../pages/ReinitialiserMotDePasse';
 import { RouteMarchand, RouteAdmin } from './Gardes';
 
 // Dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
@@ -21,11 +26,11 @@ const AppRoutes = () => (
   <Suspense fallback={<Chargement />}>
     <Routes>
       <Route element={<PlateformeLayout />}>
-        <Route path="/" element={a('accueil')} />
-        <Route path="/inscription" element={a('inscription')} />
-        <Route path="/connexion" element={a('connexion')} />
-        <Route path="/mot-de-passe-oublie" element={a('mot de passe oublié')} />
-        <Route path="/reinitialiser-mot-de-passe/:jeton" element={a('réinitialisation du mot de passe')} />
+        <Route path="/" element={<Home />} />
+        <Route path="/inscription" element={<Register />} />
+        <Route path="/connexion" element={<Login />} />
+        <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+        <Route path="/reinitialiser-mot-de-passe/:jeton" element={<ReinitialiserMotDePasse />} />
       </Route>
 
       <Route path="/b/:slug" element={<VitrineLayout />}>

@@ -1,24 +1,29 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FiMail, FiLock, FiArrowRight, FiLogIn, FiEye, FiEyeOff } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
+import { cibleApresConnexion } from '../routes/Gardes';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [erreur, setErreur] = useState('');
+  const { connexion } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErreur('');
     try {
-      await login({ email, mot_de_passe: password });
-      navigate('/');
+      const { user } = await connexion({ email, mot_de_passe: password }, { silencieux: true });
+      // URLSearchParams décode `retour`, qu'il arrive encodé (gardes) ou non (intercepteur axios).
+      navigate(cibleApresConnexion(searchParams.get('retour'), user.role), { replace: true });
     } catch (error) {
-      // Error handled by hook
+      setErreur(error?.response?.data?.message || 'Connexion impossible pour le moment. Veuillez réessayer.');
     } finally {
       setLoading(false);
     }
@@ -63,7 +68,7 @@ const Login = () => {
             Conakry<span className="text-yellow-300">Market</span>
           </h1>
           <p className="text-white/80 text-sm font-medium max-w-xs">
-            Connectez-vous pour découvrir les meilleures offres de Guinée.
+            Connectez-vous pour gérer votre boutique en ligne.
           </p>
         </div>
 
@@ -114,7 +119,7 @@ const Login = () => {
                 <img src="/logo.jpg" alt="Logo" className="w-full h-full object-cover" />
               </div>
               <h3 className="text-2xl font-black text-gray-900 mb-2">Conakry<span className="text-primary">Market</span></h3>
-              <p className="text-sm font-medium text-gray-600">Connectez-vous pour découvrir les meilleures offres de Guinée.</p>
+              <p className="text-sm font-medium text-gray-600">Connectez-vous pour gérer votre boutique en ligne.</p>
             </div>
           </div>
         </div>
@@ -134,20 +139,20 @@ const Login = () => {
             </div>
             <div>
               <h2 className="text-2xl sm:text-3xl font-black text-gray-900">Bon retour !</h2>
-              <p className="text-gray-500 font-medium text-xs sm:text-sm mt-0.5">Connectez-vous à votre espace personnel.</p>
+              <p className="text-gray-500 font-medium text-xs sm:text-sm mt-0.5">Connectez-vous à votre espace.</p>
             </div>
           </div>
 
           <form className="space-y-5" onSubmit={handleSubmit}>
             {/* Email */}
             <div>
-              <label className="block text-xs font-black text-gray-700 mb-2 uppercase tracking-widest">Adresse Email</label>
+              <label htmlFor="email" className="block text-xs font-black text-gray-700 mb-2 uppercase tracking-widest">Adresse email</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <FiMail className="text-gray-400 group-focus-within:text-primary transition-colors" size={17} />
                 </div>
                 <input
-                  type="email" required
+                  id="email" type="email" required
                   className="w-full pl-11 pr-4 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-gray-900 font-semibold text-sm placeholder:font-normal placeholder:text-gray-400"
                   placeholder="votre@email.com"
                   value={email}
@@ -159,26 +164,30 @@ const Login = () => {
             {/* Mot de passe */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-black text-gray-700 uppercase tracking-widest">Mot de passe</label>
-                <a href="#" className="text-xs font-bold text-primary hover:underline transition-colors">Oublié ?</a>
+                <label htmlFor="mot_de_passe" className="block text-xs font-black text-gray-700 uppercase tracking-widest">Mot de passe</label>
+                <Link to="/mot-de-passe-oublie" className="text-xs font-bold text-primary hover:underline transition-colors">Mot de passe oublié ?</Link>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <FiLock className="text-gray-400 group-focus-within:text-primary transition-colors" size={17} />
                 </div>
                 <input
-                  type={showPassword ? 'text' : 'password'} required
+                  id="mot_de_passe" type={showPassword ? 'text' : 'password'} required
                   className="w-full pl-11 pr-12 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-gray-900 font-semibold text-sm placeholder:font-normal placeholder:text-gray-400"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                   className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-primary transition-colors">
                   {showPassword ? <FiEyeOff size={17}/> : <FiEye size={17}/>}
                 </button>
               </div>
             </div>
+
+            {erreur && (
+              <p role="alert" className="text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{erreur}</p>
+            )}
 
             {/* Bouton */}
             <div className="pt-2">
@@ -197,18 +206,13 @@ const Login = () => {
           
           <div className="text-center mt-8 lg:mt-10">
             <p className="text-sm font-medium text-gray-600">
-              Pas encore de compte ?{' '}
+              Pas encore de boutique ?{' '}
               <Link to="/inscription" className="font-black text-primary hover:text-primary-dark transition-colors">
-                Créer un compte
+                Créer ma boutique
               </Link>
             </p>
           </div>
 
-          <div className="text-center mt-6 pt-6 border-t border-gray-100">
-            <Link to="/admin/login" className="text-xs font-bold text-gray-400 hover:text-purple-600 transition-colors flex items-center justify-center gap-1">
-              <FiLock size={12} /> Accès Back-Office Sécurisé
-            </Link>
-          </div>
         </div>
       </div>
     </div>

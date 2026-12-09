@@ -16,8 +16,8 @@ export const useAuth = () => {
     return data;
   };
 
-  const connexion = async (identifiants) => ouvrirSession(await authService.connexion(identifiants));
-  const inscription = async (donnees) => ouvrirSession(await authService.inscription(donnees));
+  const connexion = async (identifiants, config) => ouvrirSession(await authService.connexion(identifiants, config));
+  const inscription = async (donnees, config) => ouvrirSession(await authService.inscription(donnees, config));
 
   const modifierProfil = async (donnees) => {
     const data = await authService.modifierProfil(donnees);
