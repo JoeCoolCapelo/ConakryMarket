@@ -1,7 +1,11 @@
-// Seed minimal : formules, réglages plateforme et, si défini, un admin (ADMIN_EMAIL / ADMIN_PASSWORD).
+// Seed : formules, réglages plateforme, admin si défini (ADMIN_EMAIL / ADMIN_PASSWORD) et boutiques de démo
+// (DEMO_PASSWORD ; en production uniquement avec SEED_DEMO=true).
 // Le seed ne réinitialise jamais le mot de passe d'un utilisateur existant.
 const { appliquerDefauts } = require('../src/modules/reglages/defaults');
 const { creerOuPromouvoirAdmin } = require('../scripts/lib/creerAdmin');
+const { creerDemo } = require('./demo/creerDemo');
+
+const MIN_MDP_DEMO = 8;
 
 async function executerSeed(prisma, env = process.env) {
   await appliquerDefauts(prisma);
@@ -13,6 +17,15 @@ async function executerSeed(prisma, env = process.env) {
       motDePasse: env.ADMIN_PASSWORD,
     });
     console.log(`Administrateur (${u.action}) : ${u.email}`);
+  }
+  // La démo n'est jamais créée en production sans SEED_DEMO=true explicite.
+  if (env.SEED_DEMO === 'true' || env.NODE_ENV !== 'production') {
+    if (env.DEMO_PASSWORD && env.DEMO_PASSWORD.length >= MIN_MDP_DEMO) {
+      const r = await creerDemo(prisma, { motDePasse: env.DEMO_PASSWORD });
+      console.log(`Démo : ${r.boutiques} boutiques, ${r.produits} produits, ${r.commandes} commandes, ${r.avis} avis.`);
+    } else {
+      console.log('Démo ignorée : DEMO_PASSWORD absent');
+    }
   }
 }
 
