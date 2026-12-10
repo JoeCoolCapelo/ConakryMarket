@@ -48,22 +48,26 @@ const ProductCard = ({ product }) => {
             Rupture de stock
           </span>
         )}
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={!enStock}
-          aria-label={enStock ? `Ajouter ${product.nom} au panier` : 'Rupture de stock'}
-          title={enStock ? 'Ajouter au panier' : 'Rupture de stock'}
-          className={`absolute bottom-3 right-3 w-10 h-10 rounded-full flex items-center justify-center shadow-md transition duration-200 ${
-            enStock ? 'bg-boutique text-sur-boutique hover:scale-110 active:scale-95' : 'hidden'
-          }`}
-        >
-          <FiPlus size={18} />
-        </button>
+        {enStock && (
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            aria-label={`Ajouter ${product.nom} au panier`}
+            title="Ajouter au panier"
+            className="absolute bottom-3 right-3 w-10 h-10 rounded-full flex items-center justify-center shadow-md transition duration-200 bg-boutique text-sur-boutique hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-stone-900"
+          >
+            <FiPlus size={18} />
+          </button>
+        )}
       </div>
       <div className="pt-3">
         <h3 className="font-titre-vitrine text-base md:text-lg text-stone-900 line-clamp-2 leading-snug">{product.nom}</h3>
         <p className="mt-1 text-sm text-stone-500">{formatPrice(product.prix)}</p>
+        {product.note_moyenne > 0 && (
+          <p className="mt-0.5 text-xs text-stone-500">
+            ★ {product.note_moyenne.toFixed(1)}{(product.nb_avis ?? product.nombre_avis) > 0 && ` (${product.nb_avis ?? product.nombre_avis})`}
+          </p>
+        )}
       </div>
     </Link>
   );

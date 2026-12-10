@@ -35,10 +35,12 @@ const AccueilBoutique = () => {
     return () => { annule = true; };
   }, [slug]);
 
+  const categoriesVisibles = cats.filter((c) => c.nb_produits > 0);
+
   return (
     <div>
       <section
-        className={`relative flex items-end min-h-[70vh] md:min-h-[520px] ${boutique.banniere_url ? 'text-white' : 'text-sur-boutique'}`}
+        className={`relative flex items-end min-h-[70vh] md:min-h-[520px] ${boutique.banniere_url ? 'text-white' : 'bg-boutique text-sur-boutique'}`}
         style={boutique.banniere_url
           ? { backgroundImage: `url(${imageOptimisee(boutique.banniere_url, 1600)})`, backgroundSize: 'cover', backgroundPosition: 'center' }
           : { backgroundImage: 'linear-gradient(135deg, var(--couleur-boutique), color-mix(in srgb, var(--couleur-boutique) 80%, #000))' }}
@@ -52,10 +54,10 @@ const AccueilBoutique = () => {
         </div>
       </section>
 
-      {cats.some((c) => c.nb_produits > 0) && (
+      {categoriesVisibles.length > 0 && (
         <nav aria-label="Catégories" className="max-w-7xl mx-auto px-4 mt-10">
           <div className="flex gap-2 overflow-x-auto md:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {cats.filter((c) => c.nb_produits > 0).map((c) => (
+            {categoriesVisibles.map((c) => (
               <Link
                 key={c.id}
                 to={`/b/${slug}/produits?categorie=${encodeURIComponent(c.slug)}`}

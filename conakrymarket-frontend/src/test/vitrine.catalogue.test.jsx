@@ -106,6 +106,7 @@ describe('catalogue et fiche produit', () => {
       const banniere = titre.closest('section');
       expect(banniere.style.backgroundImage).not.toContain('url(');
       expect(banniere.style.backgroundImage).toContain('linear-gradient');
+      expect(banniere).toHaveClass('bg-boutique');
     });
 
     it('sections « La sélection » et « Nouveautés »', async () => {

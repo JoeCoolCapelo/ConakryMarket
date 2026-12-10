@@ -10,12 +10,12 @@ import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
 
 const PRODUIT = { id: 'p1', slug: 'robe', nom: 'Robe wax', prix: 150000, en_stock: true, image: 'https://images.unsplash.com/robe.jpg' };
 
-function afficher() {
+function afficher(produit = PRODUIT) {
   const store = configureStore({ reducer: { cart: cartReducer } });
   render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/b/mode-fanta']}>
-        <Routes><Route path="/b/:slug" element={<ProductCard product={PRODUIT} />} /></Routes>
+        <Routes><Route path="/b/:slug" element={<ProductCard product={produit} />} /></Routes>
       </MemoryRouter>
     </Provider>,
   );
@@ -45,5 +45,21 @@ describe('ProductCard : style éditorial', () => {
   it('le nom du produit est en font-titre-vitrine', () => {
     afficher();
     expect(screen.getByText('Robe wax').className).toContain('font-titre-vitrine');
+  });
+
+  it('note moyenne discrète seulement si elle est positive', () => {
+    afficher({ ...PRODUIT, note_moyenne: 4.5, nb_avis: 3 });
+    expect(screen.getByText('★ 4.5 (3)')).toBeInTheDocument();
+  });
+
+  it('aucune note quand elle vaut 0', () => {
+    afficher({ ...PRODUIT, note_moyenne: 0, nb_avis: 0 });
+    expect(screen.queryByText(/★/)).not.toBeInTheDocument();
+  });
+
+  it("en rupture : pastille et pas de bouton d'ajout", () => {
+    afficher({ ...PRODUIT, en_stock: false });
+    expect(screen.getByText('Rupture de stock')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
