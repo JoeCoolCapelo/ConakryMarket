@@ -124,15 +124,26 @@ describe('VitrineLayout', () => {
     expect(titre.className).toContain('font-titre-vitrine');
   });
 
-  it("l'onglet actif a un liseré de la couleur de la boutique et un texte sombre", async () => {
+  it("l'onglet actif sort de la barre dans une bulle de la couleur de la boutique, logée dans une encoche", async () => {
     repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/produits': { produits: [], total: 0 } });
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
     const accueil = within(nav).getByRole('link', { name: /Accueil/ });
-    expect(within(accueil).getByTestId('onglet-actif-liseret').className).toContain('bg-boutique');
-    expect(accueil.className).not.toContain('text-boutique');
+    const bulle = within(accueil).getByTestId('onglet-actif-bulle');
+    expect(bulle.className).toContain('bg-boutique');
+    expect(bulle.className).toContain('text-sur-boutique');
     expect(accueil.className).toContain('text-accent-dark');
-    expect(within(nav).getByRole('link', { name: /Produits/ }).querySelector('[data-testid="onglet-actif-liseret"]')).toBeNull();
+    expect(within(nav).getByRole('link', { name: /Produits/ }).querySelector('[data-testid="onglet-actif-bulle"]')).toBeNull();
+    // Encoche centrée sur le 1er des 4 onglets.
+    expect(within(nav).getByTestId('fond-onglets').style.getPropertyValue('--encoche-x')).toBe('12.5%');
+  });
+
+  it('pas d\'encoche quand aucun onglet ne correspond à la page', async () => {
+    repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/categories': { categories: [] }, '/vitrine/x/produits': { produits: [], total: 0 } });
+    monter('/b/x/accueil');
+    const nav = await screen.findByRole('navigation', { name: 'Navigation de la boutique' });
+    expect(nav.querySelector('[data-testid="onglet-actif-bulle"]')).toBeNull();
+    expect(within(nav).getByTestId('fond-onglets').style.getPropertyValue('--encoche-x')).toBe('');
   });
 });
