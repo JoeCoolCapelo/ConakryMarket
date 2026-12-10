@@ -6,8 +6,9 @@ const IMAGES_MODE = [
   'photo-1521572163474-6864f9cf17ab', 'photo-1591047139829-d91aecb6caea',
   'photo-1618354691373-d851c5c3a990', 'photo-1550639525-c97d455acf70',
 ].map(unsplash);
+// Ordre : l'image d'index i va au produit d'index i (Smartphone, Casque, Chargeur, Enceinte...) et à la catégorie d'ordre i.
 const IMAGES_TECH = [
-  'photo-1498049794561-7780e7231661', 'photo-1511707171634-5f897ff02aa9',
+  'photo-1511707171634-5f897ff02aa9', 'photo-1498049794561-7780e7231661',
   'photo-1505740420928-5e560c06d30e', 'photo-1546868871-7041f2a55e12',
 ].map(unsplash);
 const IMAGES_ALIMENTATION = [
