@@ -1,6 +1,8 @@
 // Vérifie le découpage du bundle construit (dist/) : à lancer après `npm run build`.
 //  - le chunk d'entrée reste sous 250 kB (non compressé) ;
-//  - ni l'entrée ni VitrineLayout n'importent (statiquement) le chunk framer-motion.
+//  - ni l'entrée ni VitrineLayout n'importent (statiquement) le chunk framer-motion ;
+//  - ni l'entrée ni VitrineLayout n'importent (statiquement) un chunk contenant Three.js (repéré par
+//    la chaîne « WebGLRenderer », présente dans les messages de Three même minifié).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +51,20 @@ if (vitrine.length === 0) {
   // VitrineLayout est dans l'entrée tant qu'il est importé statiquement : alors l'entrée fait foi.
   console.log('VitrineLayout est inclus dans le chunk d\'entrée.');
 }
+const chunksThree = fichiersJs.filter((f) => lire(f).includes('WebGLRenderer'));
+if (chunksThree.length === 0) {
+  console.log('Three.js absent du build (pas encore importé) : vérification Three sans objet.');
+} else {
+  const tailles = chunksThree.map((f) => `${f} (${(statSync(join(assets, f)).size / 1000).toFixed(1)} kB)`);
+  console.log(`Chunk(s) Three.js : ${tailles.join(', ')}`);
+}
+
 for (const fichier of aVerifier) {
   for (const dep of fermeture(fichier)) {
     if (framer.includes(dep)) echecs.push(`${fichier} importe framer-motion (${dep})`);
+    if (chunksThree.includes(dep)) {
+      echecs.push(dep === fichier ? `${fichier} contient Three.js` : `${fichier} importe Three.js (${dep})`);
+    }
   }
 }
 
