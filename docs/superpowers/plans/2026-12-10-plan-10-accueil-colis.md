@@ -123,3 +123,65 @@ it('ouvre sur le colis animé avec ses trois légendes', async () => {
 - [ ] **Step 4: Run** — `npx vitest run` (toute la suite, 29+ fichiers verts), `npm run build`, `npm run verifier:bundle` → OK.
 
 - [ ] **Step 5: Commit** — `feat(accueil): la page d'accueil s'ouvre sur le colis animé`.
+
+---
+
+## Révision 3D (Tasks 3-4)
+
+Voir « Révision — passage en vraie 3D » dans la spec. Contraintes ajoutées / modifiées :
+- La contrainte « aucune nouvelle dépendance » est remplacée par : **seule `three` est ajoutée** (dépendance de production). `npm run verifier:bundle` doit rester OK **et** vérifier que ni l'entrée ni VitrineLayout n'importent statiquement le chunk qui contient Three.js.
+- Aucun état React par image : la scène se met à jour depuis la progression du défilement (MotionValue `scrollYProgress`) via `on('change')`, et ne rend une image que si la progression ou la taille change.
+- Densité de pixels plafonnée à `Math.min(devicePixelRatio, 2)` ; rendu suspendu quand la section n'est pas à l'écran ; ressources (géométries, matériaux, textures, renderer) libérées au démontage.
+- Textures dessinées en `<canvas>` (kraft, wax, écran du téléphone, étiquette du riz, étiquette ConakryMarket, tampon) — aucune image externe à télécharger.
+
+### Task 3: Scène 3D du colis (état pur + construction Three.js)
+
+**Files:**
+- Modify: `conakrymarket-frontend/package.json` (ajout `three`)
+- Create: `conakrymarket-frontend/src/three/etatColis.js`
+- Create: `conakrymarket-frontend/src/three/sceneColis.js`
+- Modify: `conakrymarket-frontend/scripts/verifierBundle.js`
+- Test: `conakrymarket-frontend/src/test/etatColis.test.js`
+
+**Interfaces:**
+- Produces: `etatColis(p: number) => { produits: [{ cle: 'pagnes'|'telephone'|'riz', x, y, z, rotY, rotZ, echelle, dansCarton: boolean }], rabats: [a0, a1, a2, a3] /* radians, 0 = ouvert à plat vers l'extérieur, Math.PI/2*… fermé selon l'axe propre à chaque rabat, normalisés en 0..1 : 0 ouvert, 1 fermé */, adhesif: 0..1, etiquette: 0..1, tampon: 0..1, camera: { angle, hauteur, distance } }`. Pure, sans Three.js ; `p` borné à [0, 1]. Ordre des produits : pagnes, téléphone, riz (mêmes légendes que `LEGENDES_COLIS`, la légende de la robe devient celle des pagnes).
+- Produces: `creerSceneColis(canvas: HTMLCanvasElement) => { maj(p: number): void, redimensionner(largeur: number, hauteur: number): void, positionsEcran(): Array<{ x: number, y: number }> /* centre projeté de chaque produit, en px CSS dans le canvas */, detruire(): void }`.
+
+- [ ] **Step 1: Tests de `etatColis`** (`src/test/etatColis.test.js`) :
+  - `p=0` : les trois produits au-dessus du carton (y > hauteur du carton), groupés (|x| < 1,5), aucun `dansCarton`, rabats tous à 0, adhésif/étiquette/tampon à 0.
+  - `p=0,3` : produits écartés (x croissants, écart entre extrêmes ≥ 3), toujours hors carton.
+  - `p=0,75` : les trois `dansCarton`, rabats encore 0.
+  - `p=0,9` : rabats tous à 1 ; adhésif à 1.
+  - `p=1` : étiquette et tampon à 1.
+  - Monotonie : rabats et adhésif ne décroissent jamais quand p augmente (pas de 0,01).
+  - Bornage : `etatColis(-1)` égale `etatColis(0)` et `etatColis(2)` égale `etatColis(1)`.
+  - Chute échelonnée : à `p=0,6`, au moins un produit `dansCarton` et au moins un hors carton.
+- [ ] **Step 2: RED** — `npx vitest run src/test/etatColis.test.js`.
+- [ ] **Step 3: Implémenter `etatColis`**, puis **`sceneColis.js`** : `WebGLRenderer({ canvas, antialias: true, alpha: true })`, ombres `PCFSoftShadowMap`, lumière hémisphérique + directionnelle chaude qui projette les ombres, sol `ShadowMaterial` invisible qui reçoit l'ombre. Carton : fond + 4 parois en boîtes fines, texture kraft (canvas : bruit + fibres), 4 rabats sur pivots (`Group` placé sur l'arête). Adhésif : boîte fine beige translucide mise à l'échelle sur x selon `adhesif`. Étiquette (canvas : « ConakryMarket », code-barres) et tampon vert « Livré à Conakry » posés sur le dessus, opacité selon `etiquette`/`tampon`. Produits : téléphone (boîte arrondie sombre + écran canvas avec bulles de discussion vertes), sac de riz (géométrie `LatheGeometry` légèrement écrasée, toile beige, étiquette canvas « Riz »), pagnes (3 boîtes plates empilées, textures wax canvas orange #EA580C / vert #047857). Caméra perspective dont l'angle/hauteur/distance viennent de `etatColis(p).camera`, cadrée pour que le carton occupe environ la moitié de la hauteur, centré, sur 375×812 comme sur 1280×800 (distance adaptée au rapport largeur/hauteur dans `redimensionner`). `maj` ne fait qu'appliquer l'état puis `renderer.render`.
+- [ ] **Step 4: `verifierBundle.js`** : ajouter l'échec si l'entrée ou VitrineLayout importent statiquement un chunk contenant Three.js (repérer le chunk par une chaîne propre à Three, p. ex. `WebGLRenderer`).
+- [ ] **Step 5: GREEN** — `npx vitest run src/test/etatColis.test.js` puis `npx vitest run`, `npm run build`, `npm run verifier:bundle`.
+- [ ] **Step 6: Commit** — `feat(accueil): scène 3D du colis (état pur et construction Three.js)`.
+
+### Task 4: Brancher la 3D dans `ColisAnime`, version dessinée en secours
+
+**Files:**
+- Create: `conakrymarket-frontend/src/components/accueil/Scene3DColis.jsx`
+- Create: `conakrymarket-frontend/src/utils/webgl.js`
+- Modify: `conakrymarket-frontend/src/components/accueil/ColisAnime.jsx`
+- Modify: `conakrymarket-frontend/src/pages/Home.jsx` (raccord avec « Avantages » seulement)
+- Test: `conakrymarket-frontend/src/test/colisAnime.test.jsx`
+
+**Interfaces:**
+- Consumes: `creerSceneColis`, `etatColis` (Task 3), `useMouvementReduit`, `LEGENDES_COLIS`.
+- Produces: `webglDisponible(): boolean` (crée un canvas, essaie `webgl2` puis `webgl`, renvoie false sur exception ou absence).
+- Produces: `Scene3DColis({ progression, legendesRefs })` (export default) — monte un `<canvas aria-hidden="true" data-testid="canvas-colis">` plein écran dans la scène collée, appelle `creerSceneColis`, s'abonne à `progression.on('change')`, au redimensionnement (ResizeObserver) et place les légendes (éléments DOM reçus par `legendesRefs`) via `style.transform` à partir de `positionsEcran()`, sans état React.
+
+- [ ] **Step 1: Tests** (dans `colisAnime.test.jsx`) :
+  - sans WebGL (`webglDisponible` simulé à false) : la version dessinée est rendue (au moins un `svg`), pas de `canvas-colis`.
+  - avec WebGL simulé à true et `Scene3DColis` simulé par un composant factice : après chargement, `canvas-colis` (factice) est présent et les SVG de la version dessinée ne le sont plus ; les trois légendes restent en une seule copie.
+  - mouvement réduit : ni canvas ni scène collée (inchangé).
+  - le bouton final « Créer ma boutique » a une opacité qui atteint 1 en fin de course : tester via la fonction de correspondance exportée (p. ex. `export const opaciteBoutonFinal = (p) => …`) : `opaciteBoutonFinal(1) === 1`, `opaciteBoutonFinal(0.85) === 0`.
+- [ ] **Step 2: RED**.
+- [ ] **Step 3: Implémenter** : `React.lazy(() => import('./Scene3DColis'))` dans `ColisAnime`, `Suspense` avec la version dessinée en `fallback` ; 3D seulement si `!mouvementReduit && webglDisponible()`. Légendes : en 3D, placées près de leur produit pendant l'éclaté ; à 375 px, aucune ne déborde de l'écran ni n'en chevauche une autre (largeur max ~42 vw, centrées sous le produit, retour à la ligne). Corriger le bouton final (V4 : son opacité doit atteindre 1 en fin de course — la course de `scrollYProgress` avec `offset ['start start','end end']` atteint 1 exactement en fin de section). Titre : il disparaît avant que les produits ne s'écartent (V6). Raccord : la section « Avantages » ne recouvre plus la scène collée (retirer son `-mt-10` ou réserver l'espace en bas de la section du colis).
+- [ ] **Step 4: GREEN** — tests ciblés puis suite complète, `npm run build`, `npm run verifier:bundle`.
+- [ ] **Step 5: Commit** — `feat(accueil): colis en 3D, version dessinée en secours`.

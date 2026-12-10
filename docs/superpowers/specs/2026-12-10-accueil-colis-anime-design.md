@@ -47,3 +47,19 @@ Le haut de la page d'accueil publique (`/`) raconte en défilant ce que fait Con
 
 ## Laissé au constructeur
 Dessin exact des SVG, courbes d'accélération, tailles précises, ordre de chute des produits.
+
+## Révision — passage en vraie 3D (validée par Joseph le 2026-12-10)
+Après avoir vu la version dessinée, Joseph veut de la 3D « comme sur la vidéo ».
+
+**Ce qui change :**
+- La scène est rendue en **3D temps réel avec Three.js** : carton kraft en volume (texture kraft, ombres), quatre rabats qui pivotent réellement, bande d'adhésif, étiquette ConakryMarket et tampon « Livré à Conakry » posés sur le dessus.
+- Produits en volume, qui flottent et tournent légèrement : **téléphone**, **sac de riz** et **pile de pagnes en wax pliés** (remplace la robe, trop difficile à modéliser proprement).
+- La caméra tourne doucement autour de la scène au fil du défilement.
+- **Une dépendance ajoutée : `three`.** Elle n'est chargée que sur la page d'accueil, à la demande, après l'affichage du titre ; l'entrée et les vitrines ne l'importent pas.
+- La version dessinée (SVG) reste la **version de secours** : sans WebGL, en mouvement réduit, et pendant le chargement de la 3D.
+
+**Ce qui ne change pas :** déroulé et bornes de phases, titre/boutons/légendes en vrai texte visibles à l'arrivée, légendes exactes, mouvement réduit sans animation.
+
+**Corrigé au passage (vu dans le navigateur sur la version dessinée) :** le colis doit être grand et centré (pas collé en bas avec un vide au-dessus) ; légendes lisibles sans chevauchement à 375 px ; bouton final « Créer ma boutique » réellement visible en fin de course ; tampon lisible et dans le carton ; la section suivante ne recouvre pas le bas de la scène.
+
+**Limite assumée :** rendu 3D net et éclairé, pas photoréaliste (les images de la vidéo sont des rendus précalculés).
