@@ -68,4 +68,4 @@ Voir le guide [docs/deploiement.md](docs/deploiement.md) (Supabase + Render, blu
 
 ### Intégration continue
 
-La CI (`.github/workflows/ci.yml`) lance `npm test` du backend, puis `npm test` et `npm run build` du frontend.
+La CI (`.github/workflows/ci.yml`) lance `npm test` du backend, puis `npm test`, `npm run build` et `npm run verifier:bundle` (contrôle de la taille et du découpage du bundle) du frontend.

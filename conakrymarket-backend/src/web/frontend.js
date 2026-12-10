@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 const config = require('../core/config');
 const { injecterOpenGraph } = require('./openGraph');
+const { creerLimiteurLectureVitrine } = require('../middlewares/rateLimit');
 const { apercuBoutique } = require('../modules/public/apercuBoutique.service');
 
 const UN_AN_S = 365 * 24 * 60 * 60;
@@ -32,6 +33,10 @@ function monterFrontend(app, { dossier }) {
     },
   }));
 
+  // Chaque page de boutique coûte deux lectures en base : même limite par IP que les lectures de la vitrine
+  // (compteur propre à cette app). Les fichiers statiques et les autres routes ne sont pas comptés.
+  app.get(/^\/b\/[^/]+/, creerLimiteurLectureVitrine());
+
   app.get(/^\/(?!api(\/|$))/, async (req, res, next) => {
     // Un point dans le chemin : fichier attendu (asset, favicon), pas une route de l'application.
     if (req.path.includes('.')) return res.status(404).type('text').send('Introuvable');
@@ -46,7 +51,8 @@ function monterFrontend(app, { dossier }) {
           html = injecterOpenGraph(indexHtml, {
             titre: apercu.nom,
             description: apercu.description,
-            image: apercu.image,
+            // Sans logo ni bannière : image de la plateforme.
+            image: absolue(apercu.image || '/logo.jpg'),
             url: `${config.frontendUrl}${req.path}`,
           });
         }

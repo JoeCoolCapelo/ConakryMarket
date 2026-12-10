@@ -50,6 +50,14 @@ test('Open Graph d’une boutique, échappé, sur /b/:slug et sous-chemins', asy
   }
 });
 
+test('boutique sans logo ni bannière → image de la plateforme, absolue', async () => {
+  const b = await creerBoutique({ nom: 'Sans Image', logo_url: null, banniere_url: null });
+  const r = await request(app).get(`/b/${b.slug}`);
+  expect(r.status).toBe(200);
+  expect(r.text).toContain('og:title" content="Sans Image"');
+  expect(r.text).toContain('og:image" content="https://conakrymarket.test/logo.jpg"');
+});
+
 test('boutique bloquée ou slug inconnu → Open Graph neutre', async () => {
   const b = await creerBoutique({ nom: 'Boutique Bloquée', bloquee_par_admin: true });
   for (const p of [`/b/${b.slug}`, '/b/slug-inconnu-xyz']) {

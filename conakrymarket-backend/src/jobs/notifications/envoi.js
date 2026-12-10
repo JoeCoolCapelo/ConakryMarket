@@ -13,6 +13,8 @@ const MAX_TENTATIVES = DELAIS_MS.length + 1;
 // On arrête d'entamer de nouveaux envois du lot quand le bail va expirer (un autre worker pourrait les reprendre).
 const MARGE_BAIL_MS = MIN_MS;
 const CONTENU_SUPPRIME = '[contenu supprimé]';
+// Adresses fictives des boutiques de démonstration : on n'écrit jamais à ce domaine (rebonds Brevo).
+const SUFFIXE_DEMO = '@demo.conakrymarket.test';
 const RETENTION_ENVOYEES_MS = 90 * 24 * 60 * MIN_MS;
 
 async function reserver(taille, maintenant, bail) {
@@ -54,8 +56,13 @@ async function resoudreDestinataires(lignes) {
 // Rôle admin : une seule adresse refusée met la ligne en echec, même si les autres admins l'ont reçue.
 async function envoyerLigne(ligne, adresses, adaptateur) {
   if (adresses.length === 0) return { permanente: true, message: 'Destinataire introuvable ou sans adresse' };
+  const reelles = adresses.filter((a) => !a.toLowerCase().endsWith(SUFFIXE_DEMO));
+  if (reelles.length < adresses.length) {
+    // Ignorés (la ligne est traitée sans appel à l'adaptateur) ; l'adresse n'est pas journalisée.
+    console.info(`[email] ${adresses.length - reelles.length} destinataire(s) de démonstration ignoré(s) (type ${ligne.type})`);
+  }
   const erreurs = [];
-  for (const a of adresses) {
+  for (const a of reelles) {
     try {
       await adaptateur.envoyer({ a, sujet: ligne.sujet, texte: ligne.contenu, html: ligne.contenu_html, type: ligne.type });
     } catch (err) {

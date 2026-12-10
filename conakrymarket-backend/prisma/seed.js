@@ -18,8 +18,10 @@ async function executerSeed(prisma, env = process.env) {
     });
     console.log(`Administrateur (${u.action}) : ${u.email}`);
   }
-  // La démo n'est jamais créée en production sans SEED_DEMO=true explicite.
-  if (env.SEED_DEMO === 'true' || env.NODE_ENV !== 'production') {
+  // Seul un NODE_ENV explicite « development » ou « test » est hors production (comme config.js, où l'absence
+  // de NODE_ENV vaut production) : sinon la démo exige SEED_DEMO=true.
+  const horsProduction = env.NODE_ENV === 'development' || env.NODE_ENV === 'test';
+  if (env.SEED_DEMO === 'true' || horsProduction) {
     if (env.DEMO_PASSWORD && env.DEMO_PASSWORD.length >= MIN_MDP_DEMO) {
       const r = await creerDemo(prisma, { motDePasse: env.DEMO_PASSWORD });
       console.log(`Démo : ${r.boutiques} boutiques, ${r.produits} produits, ${r.commandes} commandes, ${r.avis} avis.`);

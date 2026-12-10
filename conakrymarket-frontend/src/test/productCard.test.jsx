@@ -1,0 +1,42 @@
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import cartReducer from '../store/cartSlice';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import ProductCard from '../components/ProductCard';
+import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
+
+const PRODUIT = { id: 'p1', slug: 'robe', nom: 'Robe wax', prix: 150000, en_stock: true, image: 'https://images.unsplash.com/robe.jpg' };
+
+function afficher() {
+  const store = configureStore({ reducer: { cart: cartReducer } });
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/b/mode-fanta']}>
+        <Routes><Route path="/b/:slug" element={<ProductCard product={PRODUIT} />} /></Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+  return screen.getByAltText('Robe wax');
+}
+
+describe('ProductCard : image indisponible', () => {
+  it('remplace une image cassée par le placeholder local, une seule fois', () => {
+    const img = afficher();
+    const ecritures = [];
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(img, 'src', {
+      get() { return src.get.call(img); },
+      set(v) { ecritures.push(v); src.set.call(img, v); },
+      configurable: true,
+    });
+    fireEvent.error(img);
+    expect(img.src.endsWith(IMAGE_INDISPONIBLE)).toBe(true);
+    // Si le placeholder échoue aussi, aucune nouvelle affectation (pas de boucle d'erreurs).
+    fireEvent.error(img);
+    fireEvent.error(img);
+    expect(ecritures).toEqual([IMAGE_INDISPONIBLE]);
+  });
+});

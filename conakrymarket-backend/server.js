@@ -18,18 +18,18 @@ function arreter(signal) {
   console.log(`${signal} reçu, arrêt du serveur`);
   const forcer = setTimeout(() => process.exit(1), 10_000);
   forcer.unref();
-  const tachesArretees = arreterTaches();
-  serveur.close(async (errClose) => {
-    if (errClose) console.error('Erreur à la fermeture du serveur :', errClose);
-    try {
-      await tachesArretees;
+  // Fermeture du serveur et fin des tâches en cours en parallèle ; la base n'est fermée qu'après les deux.
+  const fermeture = new Promise((resolve) => serveur.close((err) => resolve(err)));
+  Promise.all([fermeture, arreterTaches()])
+    .then(async ([errClose]) => {
+      if (errClose) console.error('Erreur à la fermeture du serveur :', errClose);
       await prismaAdmin.$disconnect();
       process.exit(errClose ? 1 : 0);
-    } catch (err) {
+    })
+    .catch((err) => {
       console.error("Échec de l'arrêt propre :", err);
       process.exit(1);
-    }
-  });
+    });
 }
 process.on('SIGTERM', () => arreter('SIGTERM'));
 process.on('SIGINT', () => arreter('SIGINT'));

@@ -131,6 +131,39 @@ describe('seed de démonstration', () => {
     expect(await boutiquesDemo()).toHaveLength(4);
   });
 
+  test.each([[{}], [{ NODE_ENV: '' }], [{ NODE_ENV: 'staging' }], [{ NODE_ENV: 'prod' }]])(
+    'NODE_ENV absent ou autre que development/test (%j) : règles de production, démo refusée sans SEED_DEMO',
+    async (env) => {
+      await executerSeed(prismaAdmin, { ...env, DEMO_PASSWORD: MOT_DE_PASSE });
+      expect(await boutiquesDemo()).toHaveLength(0);
+    },
+  );
+
+  test('NODE_ENV=development crée la démo', async () => {
+    await executerSeed(prismaAdmin, { NODE_ENV: 'development', DEMO_PASSWORD: MOT_DE_PASSE });
+    expect(await boutiquesDemo()).toHaveLength(4);
+  });
+
+  test('échec en cours de route : aucune boutique partielle visible, la relance reconstruit tout', async () => {
+    const espion = jest.spyOn(prismaAdmin.avis, 'update').mockRejectedValueOnce(new Error('réseau coupé'));
+    await expect(executerSeed(prismaAdmin, ENV)).rejects.toThrow('réseau coupé');
+    espion.mockRestore();
+    // La première boutique (partielle) a été supprimée avec ses données ; aucune boutique démo active.
+    expect(await prismaAdmin.boutique.count({ where: { slug: { in: SLUGS }, statut: 'active' } })).toBe(0);
+    expect(await prismaAdmin.boutique.count({ where: { slug: BOUTIQUES[0].slug } })).toBe(0);
+    expect(await prismaAdmin.produit.count()).toBe(0);
+    expect(await prismaAdmin.commande.count()).toBe(0);
+    const vitrines = await prismaAdmin.reglagePlateforme.findUnique({ where: { cle: 'boutiques_vitrines' } });
+    expect(vitrines?.valeur ?? []).toHaveLength(0);
+
+    await executerSeed(prismaAdmin, ENV);
+    const boutiques = await boutiquesDemo();
+    expect(boutiques).toHaveLength(4);
+    expect(boutiques.filter((b) => b.statut === 'active')).toHaveLength(3);
+    expect((await comptes()).commandes).toBe(18);
+    expect((await comptes()).avis).toBe(9);
+  });
+
   test('sans DEMO_PASSWORD (ou trop court) : aucune boutique démo, aucune erreur', async () => {
     await executerSeed(prismaAdmin, { NODE_ENV: 'test' });
     await executerSeed(prismaAdmin, { NODE_ENV: 'test', DEMO_PASSWORD: 'court' });

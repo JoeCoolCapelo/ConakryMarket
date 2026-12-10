@@ -73,16 +73,24 @@ En option, les boutiques de démonstration (refusées en production sans `SEED_D
 ```bash
 SEED_DEMO=true DEMO_PASSWORD='<mot-de-passe-commun-des-marchands-de-demo>' npm run db:seed
 ```
-**Offre gratuite : pas de Shell Render.** Lancer les mêmes commandes depuis votre machine, dans `conakrymarket-backend` (après `npm ci`), en définissant dans la session du terminal `DATABASE_URL` **et** `DIRECT_URL` avec les URL Supabase (connexion directe, port 5432, pour les scripts), puis `ADMIN_PASSWORD` / `DEMO_PASSWORD` uniquement dans cette session. Ne jamais les écrire dans un fichier versionné (`.env` est ignoré par git ; ne rien commiter). Exemple (bash) :
+**Offre gratuite : pas de Shell Render.** Lancer les mêmes commandes depuis votre machine, dans `conakrymarket-backend` (après `npm ci`), **sans lire votre `.env` local** : Prisma et `dotenv` le chargent automatiquement et complètent toute variable absente. Il contient le plus souvent `NODE_ENV=development`, un `ADMIN_PASSWORD` et un `DEMO_PASSWORD` de développement : sans précaution, la démo et un compte administrateur de test seraient créés sur la base de production. Utiliser donc **un clone neuf** du dépôt, ou déplacer provisoirement `conakrymarket-backend/.env` hors du dossier (et le remettre ensuite). Définir ensuite, dans la session du terminal uniquement, toutes les variables nécessaires (bash). Ne jamais écrire un mot de passe dans la commande (il resterait dans l'historique du shell) ni dans un fichier versionné.
 ```bash
 cd conakrymarket-backend
-export DATABASE_URL='<url-directe-supabase>' DIRECT_URL='<url-directe-supabase>'
-npm run db:seed
-ADMIN_PASSWORD='<mot-de-passe>' node scripts/createAdmin.js --email admin@exemple.com --nom "Admin"
-SEED_DEMO=true NODE_ENV=production DEMO_PASSWORD='<mot-de-passe-demo>' npm run db:seed   # option : démo
-unset DATABASE_URL DIRECT_URL
+export NODE_ENV=production                      # toute la session suit les règles de production
+export JWT_SECRET="$(openssl rand -hex 32)"     # sert seulement à charger la configuration (32 caractères au moins)
+export FRONTEND_URL='https://<service>.onrender.com'
+export DATABASE_URL='<url-directe-supabase>' DIRECT_URL='<url-directe-supabase>'   # connexion directe, port 5432
+npm run db:seed                                 # formules et réglages (aucune démo : NODE_ENV=production)
+read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD   # saisie masquée, 8 caractères au moins
+node scripts/createAdmin.js --email admin@exemple.com --nom "Admin"
+# Option : boutiques de démonstration
+read -rs DEMO_PASSWORD && export DEMO_PASSWORD
+SEED_DEMO=true npm run db:seed
+unset NODE_ENV JWT_SECRET FRONTEND_URL DATABASE_URL DIRECT_URL ADMIN_PASSWORD DEMO_PASSWORD
 ```
-Les comptes de démonstration se terminent par `@demo.conakrymarket.test`. Ne pas créer la démo sur une base contenant de vraies données sans l'avoir décidé.
+Les comptes de démonstration se terminent par `@demo.conakrymarket.test`. Ne pas créer la démo sur une base contenant de vraies données sans l'avoir décidé. Si la création de la démo échoue en cours de route (réseau), la boutique partielle est supprimée : relancer simplement la même commande.
+
+**Vieillissement de la démo.** Les boutiques de démonstration suivent les règles normales : l'essai de `essai-demo` expire, les boutiques actives sont suspendues environ 60 jours après la création (fin d'abonnement), et la commande « nouvelle » est annulée automatiquement au bout de quelques jours. Aucun email n'est envoyé aux adresses `@demo.conakrymarket.test` (ignorées par l'envoi). Pour rafraîchir la démo : supprimer les boutiques de démonstration (l'administration n'offre pas de suppression ; dans l'éditeur SQL de Supabase : `DELETE FROM boutiques WHERE slug IN ('mode-fanta', …)` avec les slugs de `conakrymarket-backend/prisma/demo/donnees.js` ; les produits, commandes et avis sont supprimés en cascade), puis relancer le seed avec `SEED_DEMO=true` comme ci-dessus. Le réglage `boutiques_vitrines` de la page d'accueil, déjà rempli, n'est pas modifié : le vider (ou y mettre les nouveaux identifiants) depuis l'administration.
 
 ## 4. Brevo (emails)
 

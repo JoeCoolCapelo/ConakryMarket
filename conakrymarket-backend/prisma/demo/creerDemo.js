@@ -1,6 +1,9 @@
 // Démonstration : trois boutiques actives (catalogue, clients, commandes à tous les statuts, avis) et une
 // boutique en essai. Le client Prisma est reçu en paramètre (connexion propriétaire, hors RLS).
 // Idempotent : la clé naturelle est le slug ; une boutique déjà présente est laissée telle quelle.
+// Une boutique active est créée « suspendue » (invisible de la vitrine) et ne passe « active » qu'une fois tout
+// créé ; en cas d'erreur, la boutique partielle est supprimée (cascade) avant de relancer l'erreur : un nouvel
+// appel la reconstruit.
 // Les commandes et les avis passent par les services métier (stock, numéros, jetons, fiches client, notes) ;
 // seules les dates sont ensuite étalées sur les 30 derniers jours.
 const { hacherMotDePasse } = require('../../src/core/password');
@@ -108,13 +111,8 @@ async function creerAvisDemo(prisma, boutique, produits, commandes, avis, mainte
   if (avis.masque) await modifierMasque(boutique, ligne.id, true);
 }
 
-async function creerBoutiqueActive(prisma, def, hash, formule) {
+async function peuplerBoutique(prisma, boutique, def) {
   const maintenant = Date.now();
-  const { boutique, creee } = await creerBoutiqueDeBase(prisma, def, hash, {
-    couleur_principale: def.couleur, statut: 'active', formule_id: formule.id,
-    date_fin_abonnement: new Date(maintenant + JOURS_ABONNEMENT * JOUR_MS),
-  });
-  if (!creee) return boutique;
   const produits = await creerCatalogue(prisma, boutique, def);
   const commandes = [];
   for (const cmd of def.commandes) {
@@ -125,7 +123,22 @@ async function creerBoutiqueActive(prisma, def, hash, formule) {
   }
   // Les services enfilent des emails pour le marchand : adresses fictives, on ne les envoie jamais.
   await prisma.notification.deleteMany({ where: { destinataire_utilisateur_id: boutique.proprietaire_id } });
-  return prisma.boutique.findUniqueOrThrow({ where: { id: boutique.id } });
+  return prisma.boutique.update({ where: { id: boutique.id }, data: { statut: 'active' } });
+}
+
+async function creerBoutiqueActive(prisma, def, hash, formule) {
+  const { boutique, creee } = await creerBoutiqueDeBase(prisma, def, hash, {
+    couleur_principale: def.couleur, statut: 'suspendue', formule_id: formule.id,
+    date_fin_abonnement: new Date(Date.now() + JOURS_ABONNEMENT * JOUR_MS),
+  });
+  if (!creee) return boutique;
+  try {
+    return await peuplerBoutique(prisma, boutique, def);
+  } catch (err) {
+    // Le nettoyage ne doit jamais masquer l'erreur d'origine.
+    await prisma.boutique.delete({ where: { id: boutique.id } }).catch(() => {});
+    throw err;
+  }
 }
 
 async function creerBoutiqueEssai(prisma, hash, formule) {

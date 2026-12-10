@@ -46,6 +46,19 @@ afterAll(async () => {
 });
 
 describe('envoi', () => {
+  test('destinataire de démonstration : traité sans appel à l’adaptateur', async () => {
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+    const demo = await creerLigne({ destinataire_email: 'mode-fanta@demo.conakrymarket.test', sensible: true });
+    const reelle = await creerLigne({ destinataire_email: 'vrai@test.local' });
+    const bilan = await envoyerNotifications();
+    expect(bilan).toEqual({ envoyees: 2, reessais: 0, echecs: 0 });
+    expect(adaptateur.appels.map((m) => m.a)).toEqual(['vrai@test.local']);
+    expect((await relire(demo.id)).statut).toBe('envoye');
+    expect((await relire(reelle.id)).statut).toBe('envoye');
+    expect(info.mock.calls.flat().join(' ')).not.toContain('mode-fanta');
+    info.mockRestore();
+  });
+
   test('deux lignes en attente passent en envoye', async () => {
     const a = await creerLigne({ destinataire_email: 'a@test.local' });
     const b = await creerLigne({ destinataire_email: 'b@test.local' });

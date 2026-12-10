@@ -51,7 +51,10 @@ const ProductCard = ({ product }) => {
             src={mainImage}
             alt={product.nom} 
             className="w-full h-full object-contain object-center p-4 bg-white transition-transform duration-[600ms] ease-out group-hover:scale-105"
-            onError={(e) => { e.target.src = IMAGE_INDISPONIBLE; }}
+            onError={(e) => {
+              // Une seule substitution : si le remplaçant échoue aussi, on ne relance pas l'événement en boucle.
+              if (!e.currentTarget.src.endsWith(IMAGE_INDISPONIBLE)) e.currentTarget.src = IMAGE_INDISPONIBLE;
+            }}
           />
           
           {/* Badge catégorie avec glassmorphism */}
