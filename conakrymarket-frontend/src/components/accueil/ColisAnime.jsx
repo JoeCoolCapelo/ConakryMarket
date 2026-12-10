@@ -1,0 +1,357 @@
+import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { FiArrowRight } from 'react-icons/fi';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import useMouvementReduit from '../../hooks/useMouvementReduit';
+
+export const LEGENDES_COLIS = [
+  'Votre catalogue en ligne',
+  'Commandes sur WhatsApp',
+  'Paiement Orange Money ou à la livraison',
+];
+
+const TAGLINE = 'Un lien à partager, des commandes directement sur WhatsApp et le paiement par Orange Money. 14 jours d\'essai, sans engagement.';
+
+// Téléphone mobile très court en paysage : on range le titre à gauche et le colis à droite.
+const COURT = '[@media(max-height:480px)]:';
+
+const CLASSE_BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 bg-primary text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold text-sm sm:text-base shadow-[0_10px_40px_rgba(234,88,12,0.4)] hover:shadow-[0_15px_50px_rgba(234,88,12,0.6)] transition-shadow';
+const CLASSE_BOUTON_SECONDAIRE = 'inline-flex items-center bg-white/10 text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold text-sm sm:text-base border border-white/30 hover:bg-white/20 transition-colors';
+
+/* ------------------------------------------------------------------ */
+/* Produits (SVG décoratifs)                                           */
+/* ------------------------------------------------------------------ */
+
+function RobeWax() {
+  return (
+    <svg viewBox="0 0 120 160" className="w-full h-auto block" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="cm-wax" width="22" height="22" patternUnits="userSpaceOnUse">
+          <rect width="22" height="22" fill="#EA580C" />
+          <circle cx="11" cy="11" r="8" fill="#047857" />
+          <circle cx="11" cy="11" r="5" fill="#FBBF24" />
+          <circle cx="11" cy="11" r="2" fill="#7C2D12" />
+          <path d="M0 0l4 4M22 0l-4 4M0 22l4-4M22 22l-4-4" stroke="#FED7AA" strokeWidth="1.6" strokeLinecap="round" />
+        </pattern>
+        <linearGradient id="cm-robe-ombre" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity="0.18" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.22" />
+        </linearGradient>
+      </defs>
+      <path d="M46 28 C46 14 49 8 52 4 M74 28 C74 14 71 8 68 4" fill="none" stroke="#C2410C" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M44 26 Q60 40 76 26 L80 68 L106 148 Q60 162 14 148 L40 68 Z" fill="url(#cm-wax)" stroke="#7C2D12" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M44 26 Q60 40 76 26 L80 68 L106 148 Q60 162 14 148 L40 68 Z" fill="url(#cm-robe-ombre)" />
+      <path d="M40 68 L80 68 L79 76 L41 76 Z" fill="#065F46" stroke="#064E3B" strokeWidth="1" />
+      <path d="M44 26 Q60 40 76 26" fill="none" stroke="#FED7AA" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Telephone() {
+  return (
+    <svg viewBox="0 0 120 160" className="w-full h-auto block" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cm-tel-corps" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stopColor="#374151" />
+          <stop offset="1" stopColor="#111827" />
+        </linearGradient>
+      </defs>
+      <rect x="32" y="4" width="56" height="152" rx="13" fill="url(#cm-tel-corps)" stroke="#030712" strokeWidth="1.5" />
+      <rect x="36" y="9" width="48" height="142" rx="9" fill="#ECE5DD" />
+      <path d="M36 18 a9 9 0 0 1 9 -9 h30 a9 9 0 0 1 9 9 v14 h-48 z" fill="#047857" />
+      <circle cx="46" cy="22" r="4.5" fill="#D1FAE5" />
+      <rect x="54" y="18" width="22" height="3" rx="1.5" fill="#D1FAE5" />
+      <rect x="54" y="24" width="14" height="2.5" rx="1.25" fill="#A7F3D0" />
+      <rect x="40" y="42" width="30" height="14" rx="5" fill="#fff" />
+      <rect x="50" y="62" width="30" height="14" rx="5" fill="#D9FDD3" />
+      <rect x="40" y="82" width="36" height="14" rx="5" fill="#fff" />
+      <rect x="46" y="102" width="34" height="14" rx="5" fill="#D9FDD3" />
+      <rect x="40" y="122" width="26" height="14" rx="5" fill="#fff" />
+      <rect x="53" y="141" width="14" height="2.5" rx="1.25" fill="#9CA3AF" />
+      <rect x="51" y="5.5" width="18" height="4" rx="2" fill="#030712" />
+    </svg>
+  );
+}
+
+function SacDeRiz() {
+  return (
+    <svg viewBox="0 0 120 160" className="w-full h-auto block" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cm-sac" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#D9BF8A" />
+          <stop offset="0.5" stopColor="#F1E2B8" />
+          <stop offset="1" stopColor="#CDB07A" />
+        </linearGradient>
+      </defs>
+      <path d="M38 34 C30 20 36 8 44 6 L52 24 Z M82 34 C90 20 84 8 76 6 L68 24 Z" fill="#D9BF8A" stroke="#A8864D" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M36 34 Q60 26 84 34 C100 62 104 110 100 146 Q60 158 20 146 C16 110 20 62 36 34 Z" fill="url(#cm-sac)" stroke="#A8864D" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M38 36 Q60 44 82 36" fill="none" stroke="#7C5A2B" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M44 40 L40 52 M60 43 L60 55 M76 40 L80 52" stroke="#A8864D" strokeWidth="1.2" strokeLinecap="round" />
+      <rect x="32" y="68" width="56" height="52" rx="5" fill="#fff" stroke="#047857" strokeWidth="2" />
+      <rect x="32" y="68" width="56" height="12" rx="5" fill="#047857" />
+      <rect x="32" y="75" width="56" height="5" fill="#047857" />
+      <text x="60" y="78" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff" fontFamily="Arial, sans-serif">RIZ</text>
+      <g fill="#E5C77A" stroke="#B8923F" strokeWidth="0.8">
+        <ellipse cx="46" cy="98" rx="3.6" ry="7" transform="rotate(-28 46 98)" />
+        <ellipse cx="60" cy="96" rx="3.6" ry="7" />
+        <ellipse cx="74" cy="98" rx="3.6" ry="7" transform="rotate(28 74 98)" />
+      </g>
+      <rect x="40" y="108" width="40" height="3" rx="1.5" fill="#D1D5DB" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Carton                                                              */
+/* ------------------------------------------------------------------ */
+
+// Valeurs d'un colis fermé et étiqueté (mode mouvement réduit).
+const COLIS_FERME = {
+  voletDos: 1, voletFace: -1, ruban: 1,
+  etiquetteOpacite: 1, etiquetteY: 0, etiquetteEchelle: 1,
+  tamponOpacite: 1, tamponEchelle: 1,
+};
+
+const VIEWBOX_CARTON = '0 -12 300 242';
+
+// Intérieur du carton et rabat arrière : derrière les produits.
+function CartonArriere({ v }) {
+  return (
+    <>
+      <defs>
+        <radialGradient id="cm-sol" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#000" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="cm-interieur" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#5C3A1A" />
+          <stop offset="1" stopColor="#8B5E34" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="150" cy="222" rx="150" ry="11" fill="url(#cm-sol)" />
+      <path d="M45 30 H255 L285 90 H15 Z" fill="url(#cm-interieur)" />
+      <g transform="translate(0 30)">
+        <motion.g style={{ scaleY: v.voletDos, originY: 0 }}>
+          <path d="M45 0 H255 L272 34 H28 Z" fill="#DDB07A" stroke="#A87438" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M45 0 H255 L258 6 H42 Z" fill="#fff" opacity="0.18" />
+        </motion.g>
+      </g>
+    </>
+  );
+}
+
+// Face avant, rabat avant, adhésif, étiquette et tampon : devant les produits.
+function CartonAvant({ v }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id="cm-face" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#B98349" />
+          <stop offset="0.5" stopColor="#CD9858" />
+          <stop offset="1" stopColor="#B07A42" />
+        </linearGradient>
+      </defs>
+      <rect x="15" y="90" width="270" height="130" rx="4" fill="url(#cm-face)" stroke="#8B5A26" strokeWidth="1.5" />
+      <rect x="15" y="90" width="270" height="7" fill="#E3BB84" />
+      <path d="M15 150 H285 M15 190 H285" stroke="#8B5A26" strokeOpacity="0.12" strokeWidth="1" />
+      <rect x="15" y="213" width="270" height="7" rx="3" fill="#000" opacity="0.1" />
+      <g transform="translate(0 90)">
+        <motion.g style={{ scaleY: v.voletFace, originY: 0 }}>
+          <path d="M15 0 H285 L275 34 H25 Z" fill="#C79553" stroke="#8B5A26" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M15 0 H285 L283 5 H17 Z" fill="#fff" opacity="0.2" />
+        </motion.g>
+      </g>
+      <motion.rect x="136" y="30" width="28" height="106" fill="#E9C98F" fillOpacity="0.92" stroke="#B8923F" strokeWidth="0.8" style={{ scaleY: v.ruban, originY: 0 }} />
+      <motion.g style={{ opacity: v.etiquetteOpacite, y: v.etiquetteY, scale: v.etiquetteEchelle }}>
+        <rect x="30" y="118" width="96" height="52" rx="4" fill="#fff" stroke="#D1D5DB" strokeWidth="1" />
+        <rect x="30" y="118" width="96" height="7" rx="3" fill="#EA580C" />
+        <text x="78" y="145" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#111827" fontFamily="Arial, sans-serif" textLength="84" lengthAdjust="spacingAndGlyphs">ConakryMarket</text>
+        <g fill="#374151">
+          <rect x="40" y="153" width="2" height="11" /><rect x="44" y="153" width="1" height="11" /><rect x="47" y="153" width="3" height="11" />
+          <rect x="52" y="153" width="1" height="11" /><rect x="55" y="153" width="2" height="11" /><rect x="59" y="153" width="3" height="11" />
+          <rect x="64" y="153" width="1" height="11" /><rect x="67" y="153" width="2" height="11" /><rect x="71" y="153" width="1" height="11" />
+          <rect x="74" y="153" width="3" height="11" /><rect x="79" y="153" width="2" height="11" /><rect x="83" y="153" width="1" height="11" />
+          <rect x="86" y="153" width="3" height="11" /><rect x="91" y="153" width="1" height="11" /><rect x="94" y="153" width="2" height="11" />
+          <rect x="98" y="153" width="3" height="11" /><rect x="103" y="153" width="1" height="11" /><rect x="106" y="153" width="2" height="11" />
+          <rect x="110" y="153" width="3" height="11" /><rect x="115" y="153" width="1" height="11" />
+        </g>
+      </motion.g>
+      <motion.g style={{ opacity: v.tamponOpacite, scale: v.tamponEchelle, rotate: -9 }}>
+        <rect x="172" y="152" width="104" height="38" rx="7" fill="none" stroke="#065F46" strokeWidth="3" />
+        <rect x="177" y="157" width="94" height="28" rx="4" fill="none" stroke="#065F46" strokeWidth="1" />
+        <text x="224" y="176" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065F46" fontFamily="Arial, sans-serif" textLength="80" lengthAdjust="spacingAndGlyphs">Livré à Conakry</text>
+      </motion.g>
+    </>
+  );
+}
+
+// Colis complet en une seule pièce (version mouvement réduit).
+function ColisFerme({ className = '' }) {
+  return (
+    <svg viewBox={VIEWBOX_CARTON} className={className} aria-hidden="true" focusable="false">
+      <CartonArriere v={COLIS_FERME} />
+      <CartonAvant v={COLIS_FERME} />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Version animée                                                      */
+/* ------------------------------------------------------------------ */
+
+// Un produit : sa position (x, y) suit le défilement, son inclinaison et sa taille aussi.
+// Bornes : arrivée, début de l'éclaté (0.15), fin de l'éclaté (0.45), début et fin de chute.
+function Produit({ progres, cfg, children }) {
+  const { x0, xEclate, yEclate, rot0, rotEclate, chute, legende, index } = cfg;
+  const bornes = [0, 0.15, 0.45, chute[0], chute[1]];
+  const x = useTransform(progres, bornes, [`${x0}%`, `${x0}%`, `${xEclate}%`, `${xEclate}%`, '0%']);
+  const y = useTransform(progres, bornes, ['0%', '0%', `${yEclate}%`, `${yEclate}%`, '80%']);
+  const rotate = useTransform(progres, bornes, [rot0, rot0, rotEclate, rotEclate, 0]);
+  const scale = useTransform(progres, bornes, [0.8, 0.8, 1, 1, 0.6]);
+  const opaciteLegende = useTransform(progres, [0.2, 0.28, 0.4, 0.45], [0, 1, 1, 0]);
+  const yLegende = useTransform(progres, [0.2, 0.28], [10, 0]);
+
+  return (
+    <motion.div
+      style={{ x, y, zIndex: 20 + index }}
+      className="absolute inset-x-0 mx-auto bottom-[50%] w-[min(26vw,9rem,18svh)]"
+    >
+      <motion.div style={{ rotate, scale }}>{children}</motion.div>
+      <motion.p
+        style={{ opacity: opaciteLegende, y: yLegende }}
+        className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[30vw] max-w-[12rem] text-center text-xs md:text-sm font-semibold leading-snug text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]"
+      >
+        {legende}
+      </motion.p>
+    </motion.div>
+  );
+}
+
+const PRODUITS = [
+  { x0: -22, xEclate: -135, yEclate: -165, rot0: -12, rotEclate: -14, chute: [0.46, 0.6], legende: LEGENDES_COLIS[0], Dessin: RobeWax },
+  { x0: 0, xEclate: 0, yEclate: -205, rot0: 4, rotEclate: 8, chute: [0.52, 0.67], legende: LEGENDES_COLIS[1], Dessin: Telephone },
+  { x0: 22, xEclate: 135, yEclate: -165, rot0: 9, rotEclate: 12, chute: [0.6, 0.75], legende: LEGENDES_COLIS[2], Dessin: SacDeRiz },
+];
+
+function ColisDefilant() {
+  const refSection = useRef(null);
+  const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
+
+  // Bloc titre : visible à l'arrivée, s'efface vers le haut pendant l'éclaté.
+  const opaciteTitre = useTransform(p, [0, 0.15, 0.32], [1, 1, 0]);
+  const yTitre = useTransform(p, [0, 0.15, 0.32], [0, 0, -70]);
+  const eventsTitre = useTransform(p, (v) => (v < 0.3 ? 'auto' : 'none'));
+
+  // Bouton final : réapparaît quand le colis est prêt.
+  const opaciteFinal = useTransform(p, [0.9, 0.97], [0, 1]);
+  const yFinal = useTransform(p, [0.9, 0.97], [16, 0]);
+  const eventsFinal = useTransform(p, (v) => (v > 0.92 ? 'auto' : 'none'));
+
+  // Carton : rabats, adhésif, étiquette, tampon.
+  const v = {
+    voletDos: useTransform(p, [0.75, 0.84], [-1, 1]),
+    voletFace: useTransform(p, [0.8, 0.88], [1, -1]),
+    ruban: useTransform(p, [0.85, 0.9], [0, 1]),
+    etiquetteOpacite: useTransform(p, [0.9, 0.94], [0, 1]),
+    etiquetteY: useTransform(p, [0.9, 0.94], [-14, 0]),
+    etiquetteEchelle: useTransform(p, [0.9, 0.94], [1.2, 1]),
+    tamponOpacite: useTransform(p, [0.94, 0.97], [0, 1]),
+    tamponEchelle: useTransform(p, [0.94, 0.99], [1.7, 1]),
+  };
+
+  return (
+    <section ref={refSection} data-testid="colis-anime" className="relative h-[300svh] bg-gray-900">
+      <div data-testid="scene-colis" className="sticky top-0 h-[100svh] overflow-hidden">
+        {/* Lueurs de fond : dégradés statiques, sans filtre coûteux. */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+
+        <motion.div
+          style={{ opacity: opaciteTitre, y: yTitre, pointerEvents: eventsTitre }}
+          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 text-center ${COURT}pt-14 ${COURT}text-left ${COURT}pr-[50%]`}
+        >
+          <div className={`max-w-3xl mx-auto ${COURT}mx-0`}>
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-3 sm:mb-4 leading-tight">
+              Créez votre boutique en ligne <br className="hidden md:block" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
+            </h1>
+            <p className={`text-sm sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium ${COURT}hidden`}>
+              {TAGLINE}
+            </p>
+            <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center items-center ${COURT}justify-start`}>
+              <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
+                Créer ma boutique <FiArrowRight aria-hidden="true" />
+              </Link>
+              <a href="#comment-ca-marche" className={CLASSE_BOUTON_SECONDAIRE}>Comment ça marche</a>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Bouton de fin de parcours */}
+        <motion.div
+          style={{ opacity: opaciteFinal, y: yFinal, pointerEvents: eventsFinal }}
+          className={`absolute inset-x-0 top-[16%] z-40 flex justify-center px-4 ${COURT}right-1/2`}
+        >
+          <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
+            Créer ma boutique <FiArrowRight aria-hidden="true" />
+          </Link>
+        </motion.div>
+
+        {/* Colis : derrière (intérieur), produits, devant (face, rabats, étiquette) */}
+        <div className={`absolute inset-x-0 bottom-[3svh] flex justify-center ${COURT}left-1/2`}>
+          <div className="relative w-[min(60vw,20rem,52svh)] aspect-[300/242]">
+            <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-10" aria-hidden="true" focusable="false">
+              <CartonArriere v={v} />
+            </svg>
+            {PRODUITS.map(({ Dessin, ...cfg }, index) => (
+              <Produit key={cfg.legende} progres={p} cfg={{ ...cfg, index }}>
+                <Dessin />
+              </Produit>
+            ))}
+            <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-30" aria-hidden="true" focusable="false">
+              <CartonAvant v={v} />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Version mouvement réduit : hero simple, colis fermé, légendes       */
+/* ------------------------------------------------------------------ */
+
+function ColisStatique() {
+  return (
+    <section data-testid="colis-anime" className="relative bg-gray-900 overflow-hidden px-4 sm:px-6 pt-24 pb-16 text-center">
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+      <div className="relative max-w-3xl mx-auto">
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-4 leading-tight">
+          Créez votre boutique en ligne <br className="hidden md:block" />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
+        </h1>
+        <p className="text-base sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-8 leading-relaxed font-medium">{TAGLINE}</p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-12">
+          <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
+            Créer ma boutique <FiArrowRight aria-hidden="true" />
+          </Link>
+          <a href="#comment-ca-marche" className={CLASSE_BOUTON_SECONDAIRE}>Comment ça marche</a>
+        </div>
+        <div aria-hidden="true" className="w-[min(70vw,18rem)] mx-auto mb-8">
+          <ColisFerme className="w-full h-auto block" />
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-3 text-sm sm:text-base font-semibold text-white">
+          {LEGENDES_COLIS.map((l) => (
+            <li key={l} className="rounded-xl bg-white/10 border border-white/15 px-4 py-3">{l}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export default function ColisAnime() {
+  const reduit = useMouvementReduit();
+  return reduit ? <ColisStatique /> : <ColisDefilant />;
+}
