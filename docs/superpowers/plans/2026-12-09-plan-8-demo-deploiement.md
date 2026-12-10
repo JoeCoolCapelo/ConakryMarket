@@ -269,3 +269,27 @@
 - Les durcissements notés depuis le plan 2 sont faits.
 - Le guide permet au concepteur de déployer sur Supabase et Render sans aide.
 - La branche `refonte/multi-boutiques` est prête à être fusionnée : la décision de fusion ou de PR revient au concepteur.
+
+## Ajouts après la relecture finale du plan 8
+
+Commits : 8c0d7f4 (démo), e99c8e9 (frontend servi + Open Graph + CSP), ff91654 (durcissements), 3348e1d (frontend allégé), 3cf1813 et 1b3db27 (déploiement), d8ab100 (relecture finale).
+
+Corrections de la relecture finale (d8ab100) :
+- Le seed ne considère comme hors production qu'un `NODE_ENV` explicitement `development` ou `test` ; sinon la démo exige `SEED_DEMO=true`. Le guide (offre gratuite) n'utilise jamais le `.env` local, lit les mots de passe avec `read -rs` et efface les variables à la fin.
+- Une boutique de démo est créée `suspendue`, passe `active` à la fin, et est supprimée si la création échoue ; une nouvelle exécution la reconstruit.
+- Les emails vers `@demo.conakrymarket.test` sont ignorés (marqués envoyés sans appel à Brevo). Le guide explique le vieillissement de la démo et comment la rafraîchir (DELETE SQL ciblé sur les slugs de démo).
+- `og:image` retombe sur `/logo.jpg` quand la boutique n'a ni logo ni bannière.
+- La limite de lecture vitrine s'applique aussi aux pages HTML `/b/<slug>`.
+- `ProductCard` ne remplace l'image qu'une fois ; README : `verifier:bundle` ; arrêt du serveur : fermeture HTTP et attente des tâches en parallèle.
+
+Décisions prises pendant l'exécution :
+- `prisma/demo/*` reçoit le client Prisma en paramètre et n'importe jamais `prismaAdmin`.
+- `boutiques_vitrines` n'est écrit par le seed que s'il est vide (une liste choisie par l'opérateur n'est jamais écrasée).
+- La CSP n'autorise les images que de `self`, `data:`, Cloudinary et Unsplash ; les images de remplacement sont locales (`/image-indisponible.svg`), favicon `/logo.jpg`.
+- `verifierConfig` affiche aussi `NODE_ENV`, `TACHES_ACTIVES` et `COMMANDE_EXPIRATION_HEURES` (non secrets).
+- Le build Render utilise `npm ci --include=dev` (NODE_ENV=production ignorerait vite et prisma).
+- L'arrêt propre sur signal n'est pas vérifiable sous Windows : couvert par le test de `arreter()`, à confirmer dans les journaux Render lors d'un redéploiement.
+
+Points laissés en l'état :
+- Une démo interrompue par l'arrêt brutal du processus (et non par une erreur) reste suspendue et invisible ; le DELETE SQL du guide la nettoie avant de relancer le seed.
+- La limite `/b` compte aussi les requêtes `/b/x.ext` qui répondent 404 (sans effet pratique).
