@@ -12,9 +12,6 @@ export const LEGENDES_COLIS = [
 
 const TAGLINE = 'Un lien à partager, des commandes directement sur WhatsApp et le paiement par Orange Money. 14 jours d\'essai, sans engagement.';
 
-// Téléphone mobile très court en paysage : on range le titre à gauche et le colis à droite.
-const COURT = '[@media(max-height:480px)]:';
-
 const CLASSE_BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 bg-primary text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold text-sm sm:text-base shadow-[0_10px_40px_rgba(234,88,12,0.4)] hover:shadow-[0_15px_50px_rgba(234,88,12,0.6)] transition-shadow';
 const CLASSE_BOUTON_SECONDAIRE = 'inline-flex items-center bg-white/10 text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold text-sm sm:text-base border border-white/30 hover:bg-white/20 transition-colors';
 
@@ -241,12 +238,12 @@ function ColisDefilant() {
   // Bloc titre : visible à l'arrivée, s'efface vers le haut pendant l'éclaté.
   const opaciteTitre = useTransform(p, [0, 0.15, 0.32], [1, 1, 0]);
   const yTitre = useTransform(p, [0, 0.15, 0.32], [0, 0, -70]);
-  const eventsTitre = useTransform(p, (v) => (v < 0.3 ? 'auto' : 'none'));
+  const visibiliteTitre = useTransform(p, (v) => (v < 0.32 ? 'visible' : 'hidden'));
 
   // Bouton final : réapparaît quand le colis est prêt.
   const opaciteFinal = useTransform(p, [0.9, 0.97], [0, 1]);
   const yFinal = useTransform(p, [0.9, 0.97], [16, 0]);
-  const eventsFinal = useTransform(p, (v) => (v > 0.92 ? 'auto' : 'none'));
+  const visibiliteFinal = useTransform(p, (v) => (v > 0.9 ? 'visible' : 'hidden'));
 
   // Carton : rabats, adhésif, étiquette, tampon.
   const v = {
@@ -267,18 +264,18 @@ function ColisDefilant() {
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
 
         <motion.div
-          style={{ opacity: opaciteTitre, y: yTitre, pointerEvents: eventsTitre }}
-          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 text-center ${COURT}pt-14 ${COURT}text-left ${COURT}pr-[50%]`}
+          style={{ opacity: opaciteTitre, y: yTitre, visibility: visibiliteTitre }}
+          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 text-center [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
         >
-          <div className={`max-w-3xl mx-auto ${COURT}mx-0`}>
+          <div className={`max-w-3xl mx-auto [@media(max-height:480px)]:mx-0`}>
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-3 sm:mb-4 leading-tight">
               Créez votre boutique en ligne <br className="hidden md:block" />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
             </h1>
-            <p className={`text-sm sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium ${COURT}hidden`}>
+            <p className={`text-sm sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium [@media(max-height:480px)]:hidden`}>
               {TAGLINE}
             </p>
-            <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center items-center ${COURT}justify-start`}>
+            <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center items-center [@media(max-height:480px)]:justify-start`}>
               <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
                 Créer ma boutique <FiArrowRight aria-hidden="true" />
               </Link>
@@ -289,8 +286,8 @@ function ColisDefilant() {
 
         {/* Bouton de fin de parcours */}
         <motion.div
-          style={{ opacity: opaciteFinal, y: yFinal, pointerEvents: eventsFinal }}
-          className={`absolute inset-x-0 top-[16%] z-40 flex justify-center px-4 ${COURT}right-1/2`}
+          style={{ opacity: opaciteFinal, y: yFinal, visibility: visibiliteFinal }}
+          className={`absolute inset-x-0 top-[16%] z-40 flex justify-center px-4 [@media(max-height:480px)]:right-1/2`}
         >
           <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
             Créer ma boutique <FiArrowRight aria-hidden="true" />
@@ -298,7 +295,7 @@ function ColisDefilant() {
         </motion.div>
 
         {/* Colis : derrière (intérieur), produits, devant (face, rabats, étiquette) */}
-        <div className={`absolute inset-x-0 bottom-[3svh] flex justify-center ${COURT}left-1/2`}>
+        <div className={`absolute inset-x-0 bottom-[3svh] flex justify-center [@media(max-height:480px)]:left-1/2`}>
           <div className="relative w-[min(60vw,20rem,52svh)] aspect-[300/242]">
             <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-10" aria-hidden="true" focusable="false">
               <CartonArriere v={v} />
