@@ -34,23 +34,23 @@ const CartItem = ({ item }) => {
       <div className="flex-1 flex flex-col justify-between w-full">
         <div className="flex justify-between items-start gap-4">
           <div>
-            <Link to={lienProduit} className="text-lg font-semibold text-accent-dark hover:text-primary transition-colors line-clamp-2">
+            <Link to={lienProduit} className="text-lg font-semibold text-stone-900 hover:text-boutique transition-colors line-clamp-2">
               {item.nom}
             </Link>
             {item.categorie && <p className="text-sm text-gray-500 mt-1">{item.categorie}</p>}
           </div>
-          <p className="font-bold text-lg text-primary whitespace-nowrap">
+          <p className="font-bold text-lg text-stone-900 whitespace-nowrap">
             {formatPrice(item.prix)}
           </p>
         </div>
         
         <div className="flex justify-between items-center mt-4">
-          <div className="flex items-center gap-3 bg-gray-50 rounded-lg p-1 border border-gray-200">
+          <div className="flex items-center gap-3 bg-gray-50 rounded-full p-1 border border-stone-200">
             <button 
               onClick={handleDecrease}
               disabled={item.quantite <= 1}
               aria-label="Diminuer la quantité"
-              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
             >
               <FiMinus />
             </button>
@@ -59,14 +59,14 @@ const CartItem = ({ item }) => {
               onClick={handleIncrease}
               disabled={plafonne}
               aria-label="Augmenter la quantité"
-              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all text-gray-600"
             >
               <FiPlus />
             </button>
           </div>
           
           <div className="flex items-center gap-6">
-            <p className="font-bold text-accent-dark">
+            <p className="font-bold text-stone-900">
               Total: {formatPrice(item.prix * item.quantite)}
             </p>
             <button 

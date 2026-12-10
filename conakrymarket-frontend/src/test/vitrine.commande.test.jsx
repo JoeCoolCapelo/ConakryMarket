@@ -26,6 +26,18 @@ const REPONSE = {
 };
 
 describe('commande', () => {
+
+  it('le titre principal est en font-titre-vitrine', async () => {
+    monter('/b/b/commande', { paniers: paniers() });
+    const titre = await screen.findByRole('heading', { level: 1, name: 'Finaliser ma commande' });
+    expect(titre.className).toContain('font-titre-vitrine');
+  });
+
+  it('confirmation : le titre principal est en font-titre-vitrine', async () => {
+    monter('/b/b/commande/confirmation', { state: { ...REPONSE, articles: [article(UUID_B, { quantite: 2 })] } });
+    const titre = await screen.findByRole('heading', { level: 1, name: 'Commande enregistrée' });
+    expect(titre.className).toContain('font-titre-vitrine');
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     repondre({ '/vitrine/b': infosBoutique() });

@@ -47,8 +47,8 @@ const FormulaireAvis = ({ slug, jeton, article, onEnvoye }) => {
   };
 
   return (
-    <form aria-label={`Avis sur ${article.nom}`} onSubmit={envoyer} className="border border-gray-200 rounded-xl p-4 space-y-3">
-      <p className="font-semibold text-accent-dark">{article.nom}</p>
+    <form aria-label={`Avis sur ${article.nom}`} onSubmit={envoyer} className="border border-stone-200 rounded-2xl p-4 space-y-3">
+      <p className="font-semibold text-stone-900">{article.nom}</p>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" onClick={() => setNote(n)} aria-label={`${n} étoile${n > 1 ? 's' : ''}`} aria-pressed={note === n}>
@@ -64,11 +64,11 @@ const FormulaireAvis = ({ slug, jeton, article, onEnvoye }) => {
           maxLength={1000}
           value={commentaire}
           onChange={(e) => setCommentaire(e.target.value)}
-          className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300 focus:border-stone-400"
         />
       </div>
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}
-      <button type="submit" disabled={envoi} className="bg-boutique text-white text-sm font-bold px-4 py-2 rounded-lg hover:opacity-90 disabled:opacity-60">
+      <button type="submit" disabled={envoi} className="bg-boutique text-sur-boutique text-sm font-semibold px-5 py-2.5 rounded-full hover:opacity-90 disabled:opacity-60">
         Envoyer mon avis
       </button>
     </form>
@@ -99,7 +99,7 @@ const Suivi = () => {
   if (erreur) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-black text-accent-dark mb-2">
+        <h1 className="font-titre-vitrine text-2xl md:text-3xl font-semibold text-stone-900 mb-2">
           {erreur === 'introuvable' ? 'Commande introuvable' : 'Suivi momentanément indisponible'}
         </h1>
         <p className="text-gray-600 mb-6">
@@ -117,21 +117,21 @@ const Suivi = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
       <div>
-        <h1 className="text-3xl font-black text-accent-dark">{commande.reference}</h1>
+        <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900">{commande.reference}</h1>
         <p className="mt-2">
-          <span className="inline-block text-sm font-bold px-3 py-1 rounded-full bg-boutique text-white">{libelleStatut(commande.statut)}</span>
+          <span className="inline-block text-sm font-bold px-3 py-1 rounded-full bg-boutique text-sur-boutique">{libelleStatut(commande.statut)}</span>
         </p>
       </div>
 
       {aPayer && instructions_paiement && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <h2 className="font-bold text-accent-dark mb-2">Paiement</h2>
+        <section className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8">
+          <h2 className="font-titre-vitrine text-xl font-semibold text-stone-900 mb-2">Paiement</h2>
           <InstructionsPaiement instructions={instructions_paiement} />
         </section>
       )}
 
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <h2 className="font-bold text-accent-dark mb-4">Historique</h2>
+      <section className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8">
+        <h2 className="font-titre-vitrine text-xl font-semibold text-stone-900 mb-4">Historique</h2>
         <ol className="space-y-3">
           {commande.historique.map((h) => (
             <li key={`${h.statut}-${h.date}`} className="flex justify-between gap-3 text-sm">
@@ -142,8 +142,8 @@ const Suivi = () => {
         </ol>
       </section>
 
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <h2 className="font-bold text-accent-dark mb-4">Articles</h2>
+      <section className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8">
+        <h2 className="font-titre-vitrine text-xl font-semibold text-stone-900 mb-4">Articles</h2>
         <ul className="space-y-2 text-sm text-gray-700">
           {commande.articles.map((a) => (
             <li key={`${a.produit_id}-${a.nom}`} className="flex justify-between gap-3">
@@ -152,15 +152,15 @@ const Suivi = () => {
             </li>
           ))}
         </ul>
-        <div className="flex justify-between font-bold text-accent-dark border-t border-gray-100 mt-4 pt-4">
+        <div className="flex justify-between font-bold text-stone-900 border-t border-gray-100 mt-4 pt-4">
           <span>Total</span>
           <span>{formatPrice(commande.montant_total)}</span>
         </div>
       </section>
 
       {commande.statut === 'livree' && avisRestants.length > 0 && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <h2 className="font-bold text-accent-dark">Votre avis nous intéresse</h2>
+        <section className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8 space-y-4">
+          <h2 className="font-titre-vitrine text-xl font-semibold text-stone-900">Votre avis nous intéresse</h2>
           {avisRestants.map((article) => (
             <FormulaireAvis
               key={article.produit_id}
@@ -173,7 +173,7 @@ const Suivi = () => {
         </section>
       )}
       {commande.statut === 'livree' && avisRestants.length === 0 && avisEnvoyes > 0 && (
-        <p role="status" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center font-semibold text-accent-dark">
+        <p role="status" className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8 text-center font-semibold text-stone-900">
           Merci pour votre avis !
         </p>
       )}

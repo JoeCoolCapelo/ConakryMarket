@@ -8,7 +8,7 @@ import { imageOptimisee } from '../../utils/imageCloudinary';
 const EnTeteBoutique = ({ slug, boutique }) => {
   const { count } = useCart(slug);
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className="max-w-7xl mx-auto px-4 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <span aria-hidden="true" />
         <Link to={`/b/${slug}`} className="font-titre-vitrine flex items-center justify-center gap-3 min-w-0 max-w-[70vw] md:max-w-[40vw]">

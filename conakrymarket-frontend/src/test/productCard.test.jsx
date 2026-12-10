@@ -57,6 +57,14 @@ describe('ProductCard : style éditorial', () => {
     expect(screen.queryByText(/★/)).not.toBeInTheDocument();
   });
 
+  it("le bouton « Ajouter <nom> au panier » ajoute le produit au panier", () => {
+    afficher();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter Robe wax au panier' }));
+    const panier = JSON.parse(localStorage.getItem('panier:mode-fanta'));
+    expect(panier).toHaveLength(1);
+    expect(panier[0]).toMatchObject({ produit_id: 'p1', nom: 'Robe wax', quantite: 1 });
+  });
+
   it("en rupture : pastille et pas de bouton d'ajout", () => {
     afficher({ ...PRODUIT, en_stock: false });
     expect(screen.getByText('Rupture de stock')).toBeInTheDocument();

@@ -57,7 +57,7 @@ const Produits = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <h1 className="text-3xl font-black text-accent-dark">Produits</h1>
+        <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900">Produits</h1>
         <div className="flex gap-3">
           <form onSubmit={soumettreRecherche} role="search" className="relative flex-1 sm:w-72">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -67,10 +67,10 @@ const Produits = () => {
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Rechercher un produit"
               aria-label="Rechercher un produit"
-              className="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full bg-white border border-stone-200 rounded-full pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300 focus:border-stone-400"
             />
           </form>
-          <button type="button" onClick={() => setFiltresOuverts(true)} className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-semibold">
+          <button type="button" onClick={() => setFiltresOuverts(true)} className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-stone-200 rounded-full text-sm font-semibold">
             <FiFilter /> Filtres
           </button>
         </div>
@@ -98,11 +98,11 @@ const Produits = () => {
               </div>
               {nbPages > 1 && (
                 <nav aria-label="Pagination" className="flex items-center justify-center gap-4 mt-10">
-                  <button type="button" disabled={page <= 1} onClick={() => appliquer(filters, page - 1)} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold disabled:opacity-50">
+                  <button type="button" disabled={page <= 1} onClick={() => appliquer(filters, page - 1)} className="px-5 py-2 rounded-full border border-stone-200 bg-white text-sm font-semibold disabled:opacity-50">
                     Précédent
                   </button>
                   <span className="text-sm text-gray-600">Page {page} sur {nbPages}</span>
-                  <button type="button" disabled={page >= nbPages} onClick={() => appliquer(filters, page + 1)} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold disabled:opacity-50">
+                  <button type="button" disabled={page >= nbPages} onClick={() => appliquer(filters, page + 1)} className="px-5 py-2 rounded-full border border-stone-200 bg-white text-sm font-semibold disabled:opacity-50">
                     Suivant
                   </button>
                 </nav>

@@ -9,6 +9,12 @@ vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 const lire = (slug) => JSON.parse(localStorage.getItem(`panier:${slug}`));
 
 describe('panier par boutique', () => {
+
+  it('le titre principal est en font-titre-vitrine', async () => {
+    monter('/b/b/panier', { paniers: { b: [article('2')] } });
+    await screen.findByText('Produit 2');
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('font-titre-vitrine');
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     repondre({ '/vitrine/a': infosBoutique(), '/vitrine/b': infosBoutique() });

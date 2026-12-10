@@ -7,6 +7,12 @@ import { infosBoutique, monter, repondre, suiviFixture } from './vitrineHelpers'
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 describe('suivi de commande', () => {
+
+  it('le titre principal est en font-titre-vitrine', async () => {
+    monter('/b/b/suivi/jeton');
+    const titre = await screen.findByRole('heading', { level: 1, name: 'CMD-0042' });
+    expect(titre.className).toContain('font-titre-vitrine');
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     repondre({ '/vitrine/b': infosBoutique(), '/vitrine/b/suivi/jeton': suiviFixture() });

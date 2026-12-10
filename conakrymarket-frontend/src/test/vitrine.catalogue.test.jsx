@@ -9,6 +9,35 @@ vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 const carte = (n) => ({ id: `id-${n}`, nom: `Robe ${n}`, slug: `robe-${n}`, prix: 15000, prix_barre: null, image: null, note_moyenne: 4, en_stock: true });
 
 describe('catalogue et fiche produit', () => {
+
+  it('la page Produits : le titre principal est en font-titre-vitrine', async () => {
+    api.get.mockImplementation(async (url) => {
+      if (url === '/vitrine/b') return { data: infosBoutique() };
+      if (url === '/vitrine/b/categories') return { data: { categories: [] } };
+      if (url === '/vitrine/b/produits') return { data: { produits: [carte(1)], total: 1, page: 1, par_page: 24 } };
+      throw new Error(`URL inattendue ${url}`);
+    });
+    monter('/b/b/produits');
+    await screen.findByText('Robe 1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Produits' }).className).toContain('font-titre-vitrine');
+  });
+
+  it("fiche produit : titre en font-titre-vitrine et bouton d'ajout aux couleurs de la boutique", async () => {
+    const produit = { id: 'p1', nom: 'Robe', slug: 'robe', prix: 15000, prix_barre: null, images: [], description: '', caracteristiques: [], stock: 2, en_stock: true, note_moyenne: 0, nb_avis: 0, categorie: null };
+    api.get.mockImplementation(async (url) => {
+      if (url === '/vitrine/b') return { data: infosBoutique() };
+      if (url === '/vitrine/b/produits/robe') return { data: { produit } };
+      if (url === '/vitrine/b/produits/robe/avis') return { data: { avis: [], total: 0, page: 1, par_page: 10 } };
+      throw new Error(`URL inattendue ${url}`);
+    });
+    monter('/b/b/produits/robe');
+    const titre = await screen.findByText('Robe', { selector: 'h1' });
+    expect(titre.className).toContain('font-titre-vitrine');
+    const bouton = screen.getByRole('button', { name: 'Ajouter au panier' });
+    expect(bouton.className).toContain('bg-boutique');
+    expect(bouton.className).toContain('text-sur-boutique');
+    expect(bouton.className).not.toContain('text-white');
+  });
   beforeEach(() => vi.clearAllMocks());
 
   it('lit les filtres dans l\'URL, les envoie à l\'API et pagine', async () => {

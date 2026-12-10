@@ -7,7 +7,7 @@ import { erreursParChamp } from '../../utils/erreursChamps';
 import { formatPrice } from '../../utils/formatPrice';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 
-const CHAMP = 'w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all';
+const CHAMP = 'w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300 focus:border-stone-400 transition-all';
 
 const Champ = ({ id, label, erreur, aide, children }) => (
   <div>
@@ -120,7 +120,7 @@ const Commande = () => {
             {messages.map((m) => <p key={m}>{m}</p>)}
           </div>
         )}
-        <h1 className="text-2xl font-black text-accent-dark mb-2">Votre panier est vide</h1>
+        <h1 className="font-titre-vitrine text-2xl md:text-3xl font-semibold text-stone-900 mb-2">Votre panier est vide</h1>
         <Link to={`/b/${slug}/produits`} className="text-boutique font-semibold hover:underline">Voir les produits</Link>
       </div>
     );
@@ -128,9 +128,9 @@ const Commande = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-black text-accent-dark mb-6">Finaliser ma commande</h1>
+      <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900 mb-6">Finaliser ma commande</h1>
       <form onSubmit={soumettre} noValidate className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-5 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div className="lg:col-span-2 space-y-5 bg-white rounded-3xl border border-stone-100 shadow-sm p-6">
           {messages.length > 0 && (
             <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm space-y-1">
               {messages.map((m) => <p key={m}>{m}</p>)}
@@ -161,7 +161,7 @@ const Commande = () => {
             <legend className="text-sm font-semibold text-gray-700 mb-2">Mode de paiement</legend>
             <div className="space-y-2">
               {moyens.map(({ type, numero }) => (
-                <label key={type} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer has-[:checked]:border-boutique">
+                <label key={type} className="flex items-center gap-3 p-3 border border-stone-200 rounded-xl cursor-pointer has-[:checked]:border-boutique">
                   <input type="radio" name="mode_paiement" value={type} checked={mode === type} onChange={() => setMode(type)} />
                   <span className="text-sm text-gray-700">
                     {libelleMoyen(type)}{numero && type !== 'especes_livraison' ? ` — ${numero}` : ''}
@@ -172,8 +172,8 @@ const Commande = () => {
           </fieldset>
         </div>
 
-        <aside className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 h-fit">
-          <h2 className="font-bold text-accent-dark mb-4">Récapitulatif</h2>
+        <aside className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6 sm:p-8 h-fit">
+          <h2 className="font-titre-vitrine text-xl font-semibold text-stone-900 mb-4">Récapitulatif</h2>
           <ul className="space-y-2 text-sm text-gray-700 mb-4">
             {items.map((l) => (
               <li key={l.produit_id} className="flex justify-between gap-3">
@@ -182,11 +182,11 @@ const Commande = () => {
               </li>
             ))}
           </ul>
-          <div className="flex justify-between text-lg font-bold text-accent-dark border-t border-gray-100 pt-4 mb-6">
+          <div className="flex justify-between text-lg font-bold text-stone-900 border-t border-gray-100 pt-4 mb-6">
             <span>Total</span>
             <span className="text-boutique">{formatPrice(total)}</span>
           </div>
-          <button type="submit" disabled={envoi} className="w-full bg-boutique text-white font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-60 transition-opacity">
+          <button type="submit" disabled={envoi} className="w-full bg-boutique text-sur-boutique font-semibold py-3.5 rounded-full hover:opacity-90 disabled:opacity-60 transition-opacity">
             {envoi ? 'Envoi…' : 'Confirmer la commande'}
           </button>
         </aside>

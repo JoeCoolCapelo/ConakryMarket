@@ -43,7 +43,7 @@ const FicheProduit = () => {
   if (indisponible) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-black text-accent-dark mb-2">Produit momentanément indisponible</h1>
+        <h1 className="font-titre-vitrine text-2xl md:text-3xl font-semibold text-stone-900 mb-2">Produit momentanément indisponible</h1>
         <p className="text-gray-600 mb-4">Veuillez réessayer dans quelques instants.</p>
         <Link to={`/b/${slug}/produits`} className="text-boutique font-semibold hover:underline">Retour aux produits</Link>
       </div>
@@ -52,7 +52,7 @@ const FicheProduit = () => {
   if (introuvable) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-black text-accent-dark mb-2">Produit introuvable</h1>
+        <h1 className="font-titre-vitrine text-2xl md:text-3xl font-semibold text-stone-900 mb-2">Produit introuvable</h1>
         <Link to={`/b/${slug}/produits`} className="text-boutique font-semibold hover:underline">Retour aux produits</Link>
       </div>
     );
@@ -84,7 +84,7 @@ const FicheProduit = () => {
     <div className="max-w-6xl mx-auto px-4 py-10">
       <div className="grid gap-10 md:grid-cols-2">
         <div>
-          <div className="aspect-square bg-white rounded-3xl border border-gray-100 overflow-hidden">
+          <div className="aspect-square bg-white rounded-3xl border border-stone-100 overflow-hidden">
             <img
               src={imageOptimisee(produit.images?.[image], 900) || IMAGE_INDISPONIBLE}
               alt={produit.nom}
@@ -109,7 +109,7 @@ const FicheProduit = () => {
               {produit.categorie.nom}
             </Link>
           )}
-          <h1 className="text-3xl font-black text-accent-dark mt-1 mb-3">{produit.nom}</h1>
+          <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900 mt-1 mb-3">{produit.nom}</h1>
           <div className="flex items-center gap-2 mb-4 text-sm text-gray-600">
             <FiStar className="text-yellow-400 fill-current" />
             <span className="font-semibold">{Number(produit.note_moyenne || 0).toFixed(1)}</span>
@@ -129,15 +129,15 @@ const FicheProduit = () => {
 
           {produit.stock > 0 && (
             <div className="flex items-center gap-4 mb-6">
-              <div className="flex items-center gap-3 bg-gray-50 rounded-lg p-1 border border-gray-200">
+              <div className="flex items-center gap-3 bg-gray-50 rounded-full p-1 border border-stone-200">
                 <button type="button" aria-label="Diminuer la quantité" disabled={quantite <= 1} onClick={() => setQuantite((q) => q - 1)}
-                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white disabled:opacity-50"><FiMinus /></button>
+                  className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white disabled:opacity-50"><FiMinus /></button>
                 <span className="w-8 text-center font-medium" aria-label="Quantité">{Math.min(quantite, quantiteMax)}</span>
                 <button type="button" aria-label="Augmenter la quantité" disabled={quantite >= quantiteMax} onClick={() => setQuantite((q) => q + 1)}
-                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white disabled:opacity-50"><FiPlus /></button>
+                  className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white disabled:opacity-50"><FiPlus /></button>
               </div>
               <button type="button" onClick={ajouter} disabled={restant <= 0}
-                className="flex-1 bg-boutique text-white font-bold py-3 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity">
+                className="flex-1 bg-boutique text-sur-boutique font-semibold py-3.5 rounded-full hover:opacity-90 disabled:opacity-50 transition-opacity">
                 Ajouter au panier
               </button>
             </div>
@@ -162,7 +162,7 @@ const FicheProduit = () => {
       </div>
 
       <section className="mt-14">
-        <h2 className="text-2xl font-black text-accent-dark mb-6">Avis clients ({avis.total})</h2>
+        <h2 className="font-titre-vitrine text-2xl md:text-3xl font-semibold text-stone-900 mb-6">Avis clients ({avis.total})</h2>
         {avis.avis.length === 0 ? (
           <p className="text-gray-600">Aucun avis pour le moment.</p>
         ) : (
@@ -172,9 +172,9 @@ const FicheProduit = () => {
         )}
         {nbPagesAvis > 1 && (
           <nav aria-label="Pagination des avis" className="flex items-center justify-center gap-4 mt-8">
-            <button type="button" disabled={avis.page <= 1} onClick={() => chargerAvis(avis.page - 1)} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold disabled:opacity-50">Précédent</button>
+            <button type="button" disabled={avis.page <= 1} onClick={() => chargerAvis(avis.page - 1)} className="px-5 py-2 rounded-full border border-stone-200 bg-white text-sm font-semibold disabled:opacity-50">Précédent</button>
             <span className="text-sm text-gray-600">Page {avis.page} sur {nbPagesAvis}</span>
-            <button type="button" disabled={avis.page >= nbPagesAvis} onClick={() => chargerAvis(avis.page + 1)} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold disabled:opacity-50">Suivant</button>
+            <button type="button" disabled={avis.page >= nbPagesAvis} onClick={() => chargerAvis(avis.page + 1)} className="px-5 py-2 rounded-full border border-stone-200 bg-white text-sm font-semibold disabled:opacity-50">Suivant</button>
           </nav>
         )}
       </section>
