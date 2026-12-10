@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { erreursParChamp } from '../utils/erreursChamps';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import { formatPrice } from '../utils/formatPrice';
+import { texteSurCouleur } from '../utils/contraste';
 
 describe('erreursParChamp', () => {
   it('transforme erreurs[] en objet par champ', () => {
@@ -54,5 +55,20 @@ describe('formatPrice', () => {
   it('renvoie une chaîne vide si absent', () => {
     expect(formatPrice(null)).toBe('');
     expect(formatPrice(undefined)).toBe('');
+  });
+});
+
+describe('texteSurCouleur', () => {
+  it('sombre sur les couleurs claires', () => {
+    expect(texteSurCouleur('#FFD43B')).toBe('#1C1917');
+    expect(texteSurCouleur('#F59F00')).toBe('#1C1917');
+    expect(texteSurCouleur('#fff')).toBe('#1C1917');
+  });
+  it('blanc sur les couleurs foncées', () => {
+    expect(texteSurCouleur('#1971C2')).toBe('#FFFFFF');
+  });
+  it('blanc si la couleur est invalide', () => {
+    expect(texteSurCouleur('rouge')).toBe('#FFFFFF');
+    expect(texteSurCouleur(undefined)).toBe('#FFFFFF');
   });
 });

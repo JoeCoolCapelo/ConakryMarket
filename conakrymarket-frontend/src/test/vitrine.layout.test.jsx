@@ -1,8 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import api from '../services/api';
-import { infosBoutique, monter, repondre, erreurApi, suiviFixture } from './vitrineHelpers';
+import { infosBoutique, monter, repondre, erreurApi, suiviFixture, article } from './vitrineHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
@@ -50,5 +50,55 @@ describe('VitrineLayout', () => {
     repondre({ '/vitrine/x': erreurApi(404, { code: 'BOUTIQUE_INTROUVABLE', message: 'Boutique introuvable.' }) });
     monter('/b/x');
     expect(await screen.findByText('Boutique introuvable')).toBeInTheDocument();
+  });
+
+  it('pose --texte-sur-boutique sombre pour une couleur claire', async () => {
+    const infos = infosBoutique();
+    infos.boutique.couleur_principale = '#FFD43B';
+    repondre({ '/vitrine/x': infos });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    expect(document.querySelector('[data-vitrine]').style.getPropertyValue('--texte-sur-boutique')).toBe('#1C1917');
+  });
+
+  it('onglets mobiles : Accueil, Produits, Panier et WhatsApp', async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
+    const liens = within(nav).getAllByRole('link');
+    expect(liens).toHaveLength(4);
+    expect(within(nav).getByRole('link', { name: /Accueil/ })).toHaveAttribute('href', '/b/x');
+    expect(within(nav).getByRole('link', { name: /Produits/ })).toHaveAttribute('href', '/b/x/produits');
+    expect(within(nav).getByRole('link', { name: /Panier/ })).toHaveAttribute('href', '/b/x/panier');
+    expect(within(nav).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/224/);
+  });
+
+  it("onglets sans WhatsApp quand la boutique n'a pas de numéro", async () => {
+    const infos = infosBoutique();
+    infos.boutique.whatsapp = null;
+    repondre({ '/vitrine/x': infos });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+  });
+
+  it("le compteur du panier apparaît dans l'en-tête et dans l'onglet Panier", async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x', { paniers: { x: [article('p1'), article('p2')] } });
+    await screen.findByText('Page accueil');
+    expect(screen.getAllByText('2')).toHaveLength(2);
+    const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
+    expect(within(nav).getByText('2')).toBeInTheDocument();
+  });
+
+  it("le nom de la boutique est le titre de l'en-tête", async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    const titre = within(screen.getByRole('banner')).getByRole('link', { name: /Chez Awa/ });
+    expect(titre).toHaveAttribute('href', '/b/x');
+    expect(titre.className).toContain('font-titre-vitrine');
   });
 });

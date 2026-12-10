@@ -25,6 +25,8 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
+        'titre-vitrine': ['"Bodoni Moda"', 'Georgia', 'serif'],
+        vitrine: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
       },
     },
   },

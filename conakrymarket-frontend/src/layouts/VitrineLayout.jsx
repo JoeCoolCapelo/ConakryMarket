@@ -3,9 +3,11 @@ import { Outlet, useMatch, useParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import EnTeteBoutique from '../components/vitrine/EnTeteBoutique';
 import PiedBoutique from '../components/vitrine/PiedBoutique';
+import OngletsVitrine from '../components/vitrine/OngletsVitrine';
 import BoutonWhatsApp from '../components/vitrine/BoutonWhatsApp';
 import Indisponible from '../pages/vitrine/Indisponible';
 import { BoutiqueContext } from '../hooks/useBoutique';
+import { texteSurCouleur } from '../utils/contraste';
 import * as vitrine from '../services/vitrine';
 
 const COULEUR_PAR_DEFAUT = '#EA580C';
@@ -50,13 +52,14 @@ const VitrineLayout = () => {
 
   return (
     <BoutiqueContext.Provider value={valeur}>
-      <div data-vitrine className="flex flex-col min-h-screen bg-background" style={{ '--couleur-boutique': couleur }}>
+      <div data-vitrine className="flex flex-col min-h-screen bg-background font-vitrine pb-20 md:pb-0" style={{ '--couleur-boutique': couleur, '--texte-sur-boutique': texteSurCouleur(couleur) }}>
         <EnTeteBoutique slug={slug} boutique={boutique} />
         <main className="flex-grow">
           <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible />}</ErrorBoundary>
         </main>
         <PiedBoutique boutique={boutique} afficherMention={afficher_mention} />
         <BoutonWhatsApp numero={boutique.whatsapp} nomBoutique={boutique.nom} />
+        <OngletsVitrine slug={slug} whatsapp={boutique.whatsapp} nomBoutique={boutique.nom} />
       </div>
     </BoutiqueContext.Provider>
   );

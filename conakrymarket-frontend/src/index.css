@@ -38,3 +38,5 @@
 .bg-boutique { background-color: var(--couleur-boutique, #EA580C); }
 .text-boutique { color: var(--couleur-boutique, #EA580C); }
 .border-boutique { border-color: var(--couleur-boutique, #EA580C); }
+/* Texte posé sur la couleur de la boutique : sombre si la couleur est claire (--texte-sur-boutique). */
+.text-sur-boutique { color: var(--texte-sur-boutique, #FFFFFF); }
