@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import api from '../services/api';
 import { infosBoutique, monter, erreurApi, repondre } from './vitrineHelpers';
+import { BANNIERE_PAR_DEFAUT } from '../pages/vitrine/AccueilBoutique';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
@@ -129,13 +130,13 @@ describe('catalogue et fiche produit', () => {
       expect(screen.getByRole('link', { name: 'Voir la collection' })).toHaveAttribute('href', '/b/b/produits');
     });
 
-    it('bannière sans image : dégradé de la couleur de la boutique', async () => {
+    it('bannière sans image : photo par défaut avec voile, couleur de la boutique en attendant', async () => {
       monterAccueil(infosBoutique());
       const titre = await screen.findByRole('heading', { level: 1 });
       const banniere = titre.closest('section');
-      expect(banniere.style.backgroundImage).not.toContain('url(');
-      expect(banniere.style.backgroundImage).toContain('linear-gradient');
-      expect(banniere).toHaveClass('bg-boutique');
+      expect(banniere.style.backgroundImage).toContain(BANNIERE_PAR_DEFAUT);
+      expect(banniere.querySelector('.bg-gradient-to-t')).not.toBeNull();
+      expect(banniere).toHaveClass('bg-boutique', 'text-white');
     });
 
     it('sections « La sélection » et « Nouveautés »', async () => {

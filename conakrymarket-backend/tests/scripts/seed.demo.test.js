@@ -73,6 +73,8 @@ describe('seed de démonstration', () => {
       });
       expect(b.formule.nom).toBe(def.formule);
       expect(b.couleur_principale).toBe(def.couleur);
+      expect(b.banniere_url).toBe(def.banniere);
+      expect(def.banniere).toMatch(/^https:\/\/images\.unsplash\.com\//);
       expect(b.proprietaire.email).toBe(`${def.slug}@demo.conakrymarket.test`);
       const jours = (b.date_fin_abonnement.getTime() - Date.now()) / 86400000;
       expect(jours).toBeGreaterThan(59);

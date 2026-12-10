@@ -128,7 +128,7 @@ async function peuplerBoutique(prisma, boutique, def) {
 
 async function creerBoutiqueActive(prisma, def, hash, formule) {
   const { boutique, creee } = await creerBoutiqueDeBase(prisma, def, hash, {
-    couleur_principale: def.couleur, statut: 'suspendue', formule_id: formule.id,
+    couleur_principale: def.couleur, banniere_url: def.banniere ?? null, statut: 'suspendue', formule_id: formule.id,
     date_fin_abonnement: new Date(Date.now() + JOURS_ABONNEMENT * JOUR_MS),
   });
   if (!creee) return boutique;

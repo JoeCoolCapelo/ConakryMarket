@@ -6,6 +6,9 @@ import { useBoutique } from '../../hooks/useBoutique';
 import { categories as chargerCategories, produits as chargerProduits } from '../../services/vitrine';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 
+// Photo affichée quand la boutique n'a pas encore de bannière : une cliente heureuse, bras ouverts, ses sacs à la main.
+export const BANNIERE_PAR_DEFAUT = 'https://images.unsplash.com/photo-1758525223677-b718f428fc87?w=1600&q=80&fit=crop';
+
 const Rangee = ({ titre, produits, lien }) =>
   produits.length > 0 && (
     <section className="max-w-7xl mx-auto px-4 mt-16">
@@ -36,17 +39,16 @@ const AccueilBoutique = () => {
   }, [slug]);
 
   const titre = boutique.description || boutique.nom || '';
+  const imageBanniere = boutique.banniere_url ? imageOptimisee(boutique.banniere_url, 1600) : BANNIERE_PAR_DEFAUT;
   const categoriesVisibles = cats.filter((c) => c.nb_produits > 0);
 
   return (
     <div>
       <section
-        className={`relative flex items-end min-h-[70vh] md:min-h-[520px] ${boutique.banniere_url ? 'text-white' : 'bg-boutique text-sur-boutique'}`}
-        style={boutique.banniere_url
-          ? { backgroundImage: `url(${imageOptimisee(boutique.banniere_url, 1600)})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-          : { backgroundImage: 'linear-gradient(135deg, var(--couleur-boutique), color-mix(in srgb, var(--couleur-boutique) 80%, #000))' }}
+        className="relative flex items-end min-h-[70vh] md:min-h-[520px] bg-boutique text-white"
+        style={{ backgroundImage: `url(${imageBanniere})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
       >
-        {boutique.banniere_url && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />
         <div className="relative w-full max-w-7xl mx-auto px-4 pb-12 md:pb-16">
           <h1 className={`font-titre-vitrine leading-tight max-w-3xl line-clamp-4 ${titre.length > 80 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{titre}</h1>
           <Link to={`/b/${slug}/produits`} className="inline-block mt-8 bg-white text-stone-900 font-semibold px-8 py-3 rounded-full hover:bg-stone-100 transition-colors">

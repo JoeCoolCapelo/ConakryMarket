@@ -1,6 +1,8 @@
 // Données de démonstration (constantes pures, aucun accès à la base). Montants en GNF.
 // Images : photos Unsplash déjà utilisées par l'ancien seed (legacy/scripts/seed.js).
 const unsplash = (id) => `https://images.unsplash.com/${id}?w=800&q=80`;
+// Bannières d'accueil (pleine largeur) : photos Unsplash en format large.
+const banniere = (id) => `https://images.unsplash.com/${id}?w=1600&q=80&fit=crop`;
 
 const IMAGES_MODE = [
   'photo-1521572163474-6864f9cf17ab', 'photo-1591047139829-d91aecb6caea',
@@ -22,6 +24,7 @@ const DOMAINE_EMAIL = 'demo.conakrymarket.test';
 // sont mis en avant ; celui d'index 2 a un prix barré. Les commandes ci-dessous ne commandent jamais l'index 5.
 const MODE = {
   slug: 'mode-fanta',
+  banniere: banniere('photo-1775135946288-ab8f63edff52'),
   nom: 'Mode Fanta',
   formule: 'Pro',
   couleur: '#D9480F',
@@ -51,6 +54,7 @@ const MODE = {
 
 const TECH = {
   slug: 'tech-kaloum',
+  banniere: banniere('photo-1594434533760-02e0f3faaa68'),
   nom: 'Tech Kaloum',
   formule: 'Starter',
   couleur: '#1971C2',
@@ -80,6 +84,7 @@ const TECH = {
 
 const MARCHE = {
   slug: 'marche-madina',
+  banniere: banniere('photo-1734255026082-82fdc81991f0'),
   nom: 'Marché Madina',
   formule: 'Starter',
   couleur: '#2F9E44',
