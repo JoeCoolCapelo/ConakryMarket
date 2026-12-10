@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import api from '../services/api';
-import { infosBoutique, monter, erreurApi } from './vitrineHelpers';
+import { infosBoutique, monter, erreurApi, repondre } from './vitrineHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
@@ -77,5 +77,57 @@ describe('catalogue et fiche produit', () => {
     expect(api.get.mock.calls.filter((c) => c[0] === '/vitrine/b/produits')).toHaveLength(avant);
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/vitrine/b/produits', { params: { prix_min: '150', page: 1 } }));
     expect(api.get.mock.calls.filter((c) => c[0] === '/vitrine/b/produits')).toHaveLength(avant + 1);
+  });
+
+  describe('accueil éditorial', () => {
+    const routesAccueil = (infos) => ({
+      '/vitrine/b': infos,
+      '/vitrine/b/categories': { categories: [{ id: 'c1', nom: 'Robes', slug: 'robes', nb_produits: 3 }] },
+      '/vitrine/b/produits': { produits: [carte(1)], total: 1, page: 1, par_page: 8 },
+    });
+    const monterAccueil = (infos) => {
+      repondre(routesAccueil(infos));
+      monter('/b/b/accueil');
+    };
+
+    it('bannière : image de la boutique avec voile, titre et bouton « Voir la collection »', async () => {
+      const base = infosBoutique();
+      monterAccueil(infosBoutique({ boutique: { ...base.boutique, banniere_url: 'https://images.unsplash.com/ban.jpg' } }));
+      const titre = await screen.findByRole('heading', { level: 1, name: 'Mode et accessoires' });
+      const banniere = titre.closest('section');
+      expect(banniere.style.backgroundImage).toContain('url(');
+      expect(banniere.querySelector('.bg-gradient-to-t')).not.toBeNull();
+      expect(screen.getByRole('link', { name: 'Voir la collection' })).toHaveAttribute('href', '/b/b/produits');
+    });
+
+    it('bannière sans image : dégradé de la couleur de la boutique', async () => {
+      monterAccueil(infosBoutique());
+      const titre = await screen.findByRole('heading', { level: 1 });
+      const banniere = titre.closest('section');
+      expect(banniere.style.backgroundImage).not.toContain('url(');
+      expect(banniere.style.backgroundImage).toContain('linear-gradient');
+    });
+
+    it('sections « La sélection » et « Nouveautés »', async () => {
+      monterAccueil(infosBoutique());
+      expect(await screen.findByRole('heading', { level: 2, name: 'La sélection' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Nouveautés' })).toBeInTheDocument();
+    });
+
+    it('« Commander en trois gestes » liste les moyens de paiement de la boutique', async () => {
+      monterAccueil(infosBoutique());
+      expect(await screen.findByRole('heading', { level: 2, name: 'Commander en trois gestes' })).toBeInTheDocument();
+      expect(screen.getByText(/Orange Money/)).toBeInTheDocument();
+      expect(screen.getByText(/Espèces à la livraison/)).toBeInTheDocument();
+      expect(screen.getByText(/répond sur WhatsApp/)).toBeInTheDocument();
+    });
+
+    it("sans WhatsApp, l'étape 2 ne mentionne pas WhatsApp", async () => {
+      const base = infosBoutique();
+      monterAccueil(infosBoutique({ boutique: { ...base.boutique, whatsapp: null } }));
+      await screen.findByRole('heading', { level: 2, name: 'Commander en trois gestes' });
+      expect(screen.getByText(/arrive directement à la boutique/)).toBeInTheDocument();
+      expect(screen.queryByText(/WhatsApp/)).not.toBeInTheDocument();
+    });
   });
 });

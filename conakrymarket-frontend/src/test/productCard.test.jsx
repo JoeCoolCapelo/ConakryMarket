@@ -40,3 +40,10 @@ describe('ProductCard : image indisponible', () => {
     expect(ecritures).toEqual([IMAGE_INDISPONIBLE]);
   });
 });
+
+describe('ProductCard : style éditorial', () => {
+  it('le nom du produit est en font-titre-vitrine', () => {
+    afficher();
+    expect(screen.getByText('Robe wax').className).toContain('font-titre-vitrine');
+  });
+});

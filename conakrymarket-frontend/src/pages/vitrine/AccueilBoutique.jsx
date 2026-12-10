@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
+import TroisGestes from '../../components/vitrine/TroisGestes';
 import { useBoutique } from '../../hooks/useBoutique';
 import { categories as chargerCategories, produits as chargerProduits } from '../../services/vitrine';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 
 const Rangee = ({ titre, produits, lien }) =>
   produits.length > 0 && (
-    <section className="max-w-7xl mx-auto px-4 mt-12">
-      <div className="flex items-end justify-between mb-6">
-        <h2 className="text-2xl font-black text-accent-dark">{titre}</h2>
-        {lien && <Link to={lien} className="text-sm font-semibold text-boutique hover:underline">Tout voir</Link>}
+    <section className="max-w-7xl mx-auto px-4 mt-16">
+      <div className="flex items-end justify-between mb-8">
+        <h2 className="font-titre-vitrine text-3xl md:text-4xl text-stone-900">{titre}</h2>
+        {lien && <Link to={lien} className="text-sm font-semibold text-stone-700 underline underline-offset-4 hover:text-stone-900">Tout voir</Link>}
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
         {produits.map((p) => <ProductCard key={p.id} product={p} />)}
       </div>
     </section>
@@ -20,7 +21,7 @@ const Rangee = ({ titre, produits, lien }) =>
 
 const AccueilBoutique = () => {
   const { slug } = useParams();
-  const { boutique } = useBoutique();
+  const { boutique, moyens_paiement } = useBoutique();
   const [cats, setCats] = useState([]);
   const [misEnAvant, setMisEnAvant] = useState([]);
   const [nouveautes, setNouveautes] = useState([]);
@@ -37,39 +38,40 @@ const AccueilBoutique = () => {
   return (
     <div>
       <section
-        className={`relative text-white ${boutique.banniere_url ? '' : 'bg-boutique'}`}
-        style={boutique.banniere_url ? { backgroundImage: `url(${imageOptimisee(boutique.banniere_url, 1600)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
+        className={`relative flex items-end min-h-[70vh] md:min-h-[520px] ${boutique.banniere_url ? 'text-white' : 'text-sur-boutique'}`}
+        style={boutique.banniere_url
+          ? { backgroundImage: `url(${imageOptimisee(boutique.banniere_url, 1600)})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+          : { backgroundImage: 'linear-gradient(135deg, var(--couleur-boutique), color-mix(in srgb, var(--couleur-boutique) 80%, #000))' }}
       >
-        <div className={`${boutique.banniere_url ? 'bg-black/45' : ''}`}>
-          <div className="max-w-7xl mx-auto px-4 py-16 md:py-24">
-            <h1 className="text-4xl md:text-5xl font-black mb-3">{boutique.nom}</h1>
-            {boutique.description && <p className="text-lg max-w-2xl opacity-95">{boutique.description}</p>}
-            <Link to={`/b/${slug}/produits`} className="inline-block mt-6 bg-white text-accent-dark font-bold px-6 py-3 rounded-xl hover:bg-gray-100 transition-colors">
-              Voir les produits
-            </Link>
-          </div>
+        {boutique.banniere_url && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />}
+        <div className="relative w-full max-w-7xl mx-auto px-4 pb-12 md:pb-16">
+          <h1 className="font-titre-vitrine text-4xl md:text-6xl leading-tight max-w-3xl">{boutique.description || boutique.nom}</h1>
+          <Link to={`/b/${slug}/produits`} className="inline-block mt-8 bg-white text-stone-900 font-semibold px-8 py-3 rounded-full hover:bg-stone-100 transition-colors">
+            Voir la collection
+          </Link>
         </div>
       </section>
 
-      {cats.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 mt-12">
-          <h2 className="text-2xl font-black text-accent-dark mb-6">Catégories</h2>
-          <div className="flex flex-wrap gap-3">
+      {cats.some((c) => c.nb_produits > 0) && (
+        <nav aria-label="Catégories" className="max-w-7xl mx-auto px-4 mt-10">
+          <div className="flex gap-2 overflow-x-auto md:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {cats.filter((c) => c.nb_produits > 0).map((c) => (
               <Link
                 key={c.id}
                 to={`/b/${slug}/produits?categorie=${encodeURIComponent(c.slug)}`}
-                className="px-5 py-2.5 bg-white border border-gray-200 rounded-full text-sm font-semibold text-gray-700 hover:border-boutique hover:text-boutique transition-colors"
+                className="shrink-0 px-4 py-1.5 border border-stone-300 rounded-full text-sm text-stone-700 hover:border-boutique hover:text-stone-900 transition-colors"
               >
-                {c.nom} <span className="text-gray-400">({c.nb_produits})</span>
+                {c.nom}
               </Link>
             ))}
           </div>
-        </section>
+        </nav>
       )}
 
-      <Rangee titre="Produits mis en avant" produits={misEnAvant} />
+      <Rangee titre="La sélection" produits={misEnAvant} />
       <Rangee titre="Nouveautés" produits={nouveautes} lien={`/b/${slug}/produits`} />
+
+      <TroisGestes moyens={moyens_paiement} whatsapp={boutique.whatsapp} />
     </div>
   );
 };
