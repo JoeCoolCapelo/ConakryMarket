@@ -52,7 +52,7 @@ const VitrineLayout = () => {
 
   return (
     <BoutiqueContext.Provider value={valeur}>
-      <div data-vitrine className="flex flex-col min-h-screen bg-background font-vitrine pb-20 md:pb-0" style={{ '--couleur-boutique': couleur, '--texte-sur-boutique': texteSurCouleur(couleur) }}>
+      <div data-vitrine className="flex flex-col min-h-screen bg-background font-vitrine pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0" style={{ '--couleur-boutique': couleur, '--texte-sur-boutique': texteSurCouleur(couleur) }}>
         <EnTeteBoutique slug={slug} boutique={boutique} />
         <main className="flex-grow">
           <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible />}</ErrorBoundary>

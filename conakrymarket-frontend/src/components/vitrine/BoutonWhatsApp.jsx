@@ -8,13 +8,20 @@ export const versInternational = (numero) => {
   return chiffres.length === 9 ? `224${chiffres}` : chiffres;
 };
 
-const BoutonWhatsApp = ({ numero, nomBoutique }) => {
+// Lien wa.me avec message d'accroche ; chaîne vide sans numéro valide.
+export const lienWhatsApp = (numero, nomBoutique) => {
   const cible = versInternational(numero);
-  if (!cible) return null;
+  if (!cible) return '';
   const message = encodeURIComponent(`Bonjour, j'ai une question${nomBoutique ? ` sur ${nomBoutique}` : ''}.`);
+  return `https://wa.me/${cible}?text=${message}`;
+};
+
+const BoutonWhatsApp = ({ numero, nomBoutique }) => {
+  const lien = lienWhatsApp(numero, nomBoutique);
+  if (!lien) return null;
   return (
     <a
-      href={`https://wa.me/${cible}?text=${message}`}
+      href={lien}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Écrire sur WhatsApp"
