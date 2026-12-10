@@ -7,6 +7,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../store/authSlice';
 import api from '../services/api';
 import Home from '../pages/Home';
+import { LEGENDES_COLIS } from '../components/accueil/ColisAnime';
 
 // jsdom n'a pas IntersectionObserver (framer-motion whileInView, compteurs) : tout est considéré visible.
 class ObservateurVisible {
@@ -52,6 +53,15 @@ describe("page d'accueil", () => {
     monter();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Créez votre boutique en ligne en 5 minutes');
     expect(screen.getAllByRole('link', { name: /Créer ma boutique/ })[0]).toHaveAttribute('href', '/inscription');
+    await screen.findByText('Pro');
+  });
+
+  it('ouvre sur le colis animé avec ses trois légendes', async () => {
+    reponses();
+    monter();
+    const colis = screen.getByTestId('colis-anime');
+    expect(colis).toBeInTheDocument();
+    for (const l of LEGENDES_COLIS) expect(within(colis).getByText(l)).toBeInTheDocument();
     await screen.findByText('Pro');
   });
 

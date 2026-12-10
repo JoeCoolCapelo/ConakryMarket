@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { FiShoppingBag, FiArrowRight, FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX, FiMapPin, FiChevronDown } from 'react-icons/fi';
+import { FiShoppingBag, FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX, FiMapPin, FiChevronDown } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { formatPrice } from '../utils/formatPrice';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import * as plateforme from '../services/plateforme';
+import ColisAnime from '../components/accueil/ColisAnime';
 
 // Hook d'animation de compteur
 const useCounter = (target, duration = 1500, started = false) => {
@@ -105,69 +106,8 @@ const Home = () => {
 
   return (
     <div className="min-h-screen bg-[#FDFDFD]">
-      {/* Hero Section */}
-      <section className="relative min-h-[90vh] flex items-center pt-20 pb-32 overflow-hidden bg-gray-900">
-        {/* Background Image - Pure CSS to prevent any animation bugs */}
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <div 
-            className="absolute -inset-4 bg-cover bg-center bg-no-repeat blur-[4px] transform scale-105"
-            style={{ backgroundImage: "url('https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?w=1600&q=80')" }}
-          ></div>
-          <div className="absolute inset-0 bg-gray-900/40 z-10"></div>
-        </div>
-        
-        {/* Animated Background Shapes for extra premium feel */}
-        <motion.div 
-          animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-primary/30 blur-[100px] opacity-60 z-10"
-        ></motion.div>
-        <motion.div 
-          animate={{ rotate: -360, scale: [1, 1.2, 1] }}
-          transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-          className="absolute bottom-0 left-0 -ml-20 w-72 h-72 rounded-full bg-secondary/30 blur-[100px] opacity-60 z-10"
-        ></motion.div>
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20 w-full text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
-          >
-            <span className="inline-block py-1.5 px-4 rounded-full bg-white/10 shadow-lg border border-white/20 text-white font-bold text-sm mb-6 uppercase tracking-wider backdrop-blur-md">
-              Guinée 🇬🇳 • Commerçants & boutiques en ligne
-            </span>
-            <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter mb-4 leading-tight drop-shadow-2xl">
-              Créez votre boutique en ligne <br className="hidden md:block"/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
-            </h1>
-            <p className="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-8 leading-relaxed font-medium drop-shadow-md">
-              Un lien à partager, des commandes directement sur WhatsApp et le paiement par Orange Money. 14 jours d'essai, sans engagement.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-              <Link to="/inscription">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-primary text-white px-8 py-3 rounded-full font-bold text-base shadow-[0_10px_40px_rgba(234,88,12,0.4)] hover:shadow-[0_15px_50px_rgba(234,88,12,0.6)] flex items-center gap-2 transition-all border border-primary-light/30"
-                >
-                  Créer ma boutique <FiArrowRight />
-                </motion.button>
-              </Link>
-              <a href="#comment-ca-marche">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-white/10 backdrop-blur-md text-white px-8 py-3 rounded-full font-bold text-base border border-white/30 shadow-lg hover:bg-white/20 flex items-center gap-2 transition-all"
-                >
-                  Comment ça marche
-                </motion.button>
-              </a>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      {/* Ouverture : colis animé au défilement */}
+      <ColisAnime />
 
       {/* Avantages */}
       <section className="py-16 bg-[#FDFDFD] relative z-20 -mt-10 rounded-t-3xl shadow-sm">
