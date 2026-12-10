@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { erreursParChamp } from '../utils/erreursChamps';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import { formatPrice } from '../utils/formatPrice';
-import { texteSurCouleur } from '../utils/contraste';
+import { texteSurCouleur, couleurTexteSurClair, contraste } from '../utils/contraste';
 
 describe('erreursParChamp', () => {
   it('transforme erreurs[] en objet par champ', () => {
@@ -59,16 +59,32 @@ describe('formatPrice', () => {
 });
 
 describe('texteSurCouleur', () => {
-  it('sombre sur les couleurs claires', () => {
+  it('choisit le texte au meilleur contraste', () => {
     expect(texteSurCouleur('#FFD43B')).toBe('#1C1917');
-    expect(texteSurCouleur('#F59F00')).toBe('#1C1917');
     expect(texteSurCouleur('#fff')).toBe('#1C1917');
-  });
-  it('blanc sur les couleurs foncées', () => {
+    expect(texteSurCouleur('#EA580C')).toBe('#1C1917');
+    expect(texteSurCouleur('#D9480F')).toBe('#FFFFFF');
     expect(texteSurCouleur('#1971C2')).toBe('#FFFFFF');
   });
   it('blanc si la couleur est invalide', () => {
     expect(texteSurCouleur('rouge')).toBe('#FFFFFF');
     expect(texteSurCouleur(undefined)).toBe('#FFFFFF');
+  });
+});
+
+describe('couleurTexteSurClair', () => {
+  it('fonce une couleur claire jusqu à 4,5:1 sur le fond crème', () => {
+    const c = couleurTexteSurClair('#FFD43B');
+    expect(c).not.toBe('#FFD43B');
+    expect(contraste(c, '#FFFBEB')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('fonce aussi la couleur par défaut', () => {
+    expect(contraste(couleurTexteSurClair('#EA580C'), '#FFFBEB')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('laisse une couleur foncée inchangée', () => {
+    expect(couleurTexteSurClair('#1971C2').toLowerCase()).toBe('#1971c2');
+  });
+  it('couleur invalide : texte sombre', () => {
+    expect(couleurTexteSurClair('rouge')).toBe('#1C1917');
   });
 });

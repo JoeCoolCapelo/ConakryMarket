@@ -23,16 +23,16 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
   const surPanier = sur(`${base}/panier`);
 
   return (
-    <nav aria-label="Navigation de la boutique" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-100 flex pb-[env(safe-area-inset-bottom)]">
-      <Link to={base} className={classeOnglet(accueil)}>
+    <nav aria-label="Navigation de la boutique" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-100 flex pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <Link to={base} aria-current={accueil ? 'page' : undefined} className={classeOnglet(accueil)}>
         <Liseret actif={accueil} />
         <FiHome size={20} /><span>Accueil</span>
       </Link>
-      <Link to={`${base}/produits`} className={classeOnglet(surProduits)}>
+      <Link to={`${base}/produits`} aria-current={surProduits ? 'page' : undefined} className={classeOnglet(surProduits)}>
         <Liseret actif={surProduits} />
         <FiGrid size={20} /><span>Produits</span>
       </Link>
-      <Link to={`${base}/panier`} className={classeOnglet(surPanier)}>
+      <Link to={`${base}/panier`} aria-current={surPanier ? 'page' : undefined} aria-label={count > 0 ? `Panier, ${count} ${count > 1 ? 'articles' : 'article'}` : 'Panier'} className={classeOnglet(surPanier)}>
         <Liseret actif={surPanier} />
         <span className="relative">
           <FiShoppingCart size={20} />

@@ -64,7 +64,7 @@ const FormulaireAvis = ({ slug, jeton, article, onEnvoye }) => {
           maxLength={1000}
           value={commentaire}
           onChange={(e) => setCommentaire(e.target.value)}
-          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300 focus:border-stone-400"
+          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900"
         />
       </div>
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}

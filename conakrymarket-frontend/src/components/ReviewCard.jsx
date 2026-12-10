@@ -8,7 +8,7 @@ const ReviewCard = ({ avis }) => {
     <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
       <div className="flex justify-between items-start mb-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-light to-primary flex items-center justify-center text-white font-bold text-lg">
+          <div className="w-10 h-10 rounded-full bg-stone-900 flex items-center justify-center text-white font-bold text-lg">
             {avis.nom_client?.charAt(0).toUpperCase() || 'U'}
           </div>
           <div>

@@ -44,7 +44,7 @@ const CartItem = ({ item }) => {
           </p>
         </div>
         
-        <div className="flex justify-between items-center mt-4">
+        <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-3 mt-4">
           <div className="flex items-center gap-3 bg-gray-50 rounded-full p-1 border border-stone-200">
             <button 
               onClick={handleDecrease}
@@ -66,7 +66,7 @@ const CartItem = ({ item }) => {
           </div>
           
           <div className="flex items-center gap-6">
-            <p className="font-bold text-stone-900">
+            <p className="font-bold text-stone-900 whitespace-nowrap">
               Total: {formatPrice(item.prix * item.quantite)}
             </p>
             <button 

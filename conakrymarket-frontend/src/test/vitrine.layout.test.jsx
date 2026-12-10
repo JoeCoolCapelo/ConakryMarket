@@ -61,6 +61,28 @@ describe('VitrineLayout', () => {
     expect(document.querySelector('[data-vitrine]').style.getPropertyValue('--texte-sur-boutique')).toBe('#1C1917');
   });
 
+  it('pose --couleur-boutique-texte assombrie pour le texte sur fond clair', async () => {
+    const infos = infosBoutique();
+    infos.boutique.couleur_principale = '#FFD43B';
+    repondre({ '/vitrine/x': infos });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    const v = document.querySelector('[data-vitrine]').style.getPropertyValue('--couleur-boutique-texte');
+    expect(v).toMatch(/^#[0-9A-F]{6}$/);
+    expect(v).not.toBe('#FFD43B');
+  });
+
+  it("l'onglet actif porte aria-current et le Panier annonce son compteur", async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x', { paniers: { x: [article('p1'), article('p2')] } });
+    await screen.findByText('Page accueil');
+    const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
+    expect(within(nav).getByRole('link', { name: /Accueil/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: /Produits/ })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'Panier, 2 articles' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Panier, 2 articles' })).toBeInTheDocument();
+  });
+
   it('onglets mobiles : Accueil, Produits, Panier et WhatsApp', async () => {
     repondre({ '/vitrine/x': infosBoutique() });
     monter('/b/x');

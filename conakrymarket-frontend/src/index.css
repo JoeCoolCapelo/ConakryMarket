@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  /* viewport-fit=cover : on garde les contenus hors des encoches en paysage. */
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
   html {
     scroll-behavior: smooth;
   }
@@ -36,7 +41,9 @@
 
 /* Couleur de la boutique (vitrine) : --couleur-boutique est posée par VitrineLayout. */
 .bg-boutique { background-color: var(--couleur-boutique, #EA580C); }
-.text-boutique { color: var(--couleur-boutique, #EA580C); }
+/* Texte de la couleur de la boutique sur fond clair : version assombrie (--couleur-boutique-texte) pour rester lisible. */
+.text-boutique { color: var(--couleur-boutique-texte, var(--couleur-boutique, #EA580C)); }
+.hover\:text-boutique:hover { color: var(--couleur-boutique-texte, var(--couleur-boutique, #EA580C)); }
 .border-boutique { border-color: var(--couleur-boutique, #EA580C); }
 /* Texte posé sur la couleur de la boutique : sombre si la couleur est claire (--texte-sur-boutique). */
 .text-sur-boutique { color: var(--texte-sur-boutique, #FFFFFF); }

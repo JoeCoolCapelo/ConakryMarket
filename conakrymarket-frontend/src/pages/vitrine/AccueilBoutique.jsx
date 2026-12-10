@@ -35,6 +35,7 @@ const AccueilBoutique = () => {
     return () => { annule = true; };
   }, [slug]);
 
+  const titre = boutique.description || boutique.nom || '';
   const categoriesVisibles = cats.filter((c) => c.nb_produits > 0);
 
   return (
@@ -47,7 +48,7 @@ const AccueilBoutique = () => {
       >
         {boutique.banniere_url && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />}
         <div className="relative w-full max-w-7xl mx-auto px-4 pb-12 md:pb-16">
-          <h1 className="font-titre-vitrine text-4xl md:text-6xl leading-tight max-w-3xl">{boutique.description || boutique.nom}</h1>
+          <h1 className={`font-titre-vitrine leading-tight max-w-3xl line-clamp-4 ${titre.length > 80 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{titre}</h1>
           <Link to={`/b/${slug}/produits`} className="inline-block mt-8 bg-white text-stone-900 font-semibold px-8 py-3 rounded-full hover:bg-stone-100 transition-colors">
             Voir la collection
           </Link>

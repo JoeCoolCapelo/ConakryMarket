@@ -7,7 +7,7 @@ import { erreursParChamp } from '../../utils/erreursChamps';
 import { formatPrice } from '../../utils/formatPrice';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 
-const CHAMP = 'w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300 focus:border-stone-400 transition-all';
+const CHAMP = 'w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900 transition-all';
 
 const Champ = ({ id, label, erreur, aide, children }) => (
   <div>
