@@ -110,7 +110,7 @@ const Home = () => {
       <ColisAnime />
 
       {/* Avantages */}
-      <section className="py-16 bg-[#FDFDFD] relative z-20 -mt-10 rounded-t-3xl shadow-sm">
+      <section className="py-16 bg-[#FDFDFD] relative z-20 rounded-t-3xl shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             variants={containerVariants}

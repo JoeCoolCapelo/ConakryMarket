@@ -2,7 +2,20 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ColisAnime, { LEGENDES_COLIS } from '../components/accueil/ColisAnime';
+import ColisAnime, { LEGENDES_COLIS, opaciteBoutonFinal, opaciteTitre } from '../components/accueil/ColisAnime';
+import { webglDisponible } from '../utils/webgl';
+
+// WebGL : absent par défaut (comme jsdom) ; chaque test peut le simuler.
+vi.mock('../utils/webgl', () => ({ webglDisponible: vi.fn(() => false) }));
+
+// Scène 3D factice : un canvas et la trace des propriétés reçues.
+const recus = vi.hoisted(() => ({ props: null }));
+vi.mock('../components/accueil/Scene3DColis', () => ({
+  default: (props) => {
+    recus.props = props;
+    return <canvas data-testid="canvas-colis" aria-hidden="true" />;
+  },
+}));
 
 // jsdom n'a pas IntersectionObserver ni ResizeObserver (framer-motion, useScroll).
 class Observateur {
@@ -18,6 +31,9 @@ const simulerMouvementReduit = (reduit) => vi.stubGlobal('matchMedia', vi.fn().m
 const monter = () => render(<MemoryRouter><ColisAnime /></MemoryRouter>);
 
 beforeEach(() => {
+  webglDisponible.mockClear();
+  webglDisponible.mockReturnValue(false);
+  recus.props = null;
   vi.stubGlobal('IntersectionObserver', Observateur);
   vi.stubGlobal('ResizeObserver', Observateur);
 });
@@ -81,5 +97,44 @@ describe('ColisAnime', () => {
     expect(final.parentElement.style.visibility).toBe('hidden');
     expect(hero.closest('[style*="visibility: hidden"]')).toBeNull();
     expect(screen.getAllByRole('link', { name: /Créer ma boutique/ })).toHaveLength(1);
+  });
+
+  it('sans WebGL : version dessinée, pas de canvas', () => {
+    simulerMouvementReduit(false); monter();
+    expect(screen.getByTestId('colis-dessine').querySelectorAll('svg').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('canvas-colis')).toBeNull();
+  });
+
+  it('avec WebGL : la version dessinée sert de secours puis laisse place à la 3D', async () => {
+    webglDisponible.mockReturnValue(true);
+    simulerMouvementReduit(false); monter();
+    // Pendant le chargement du module 3D : la version dessinée.
+    expect(screen.getByTestId('colis-dessine')).toBeInTheDocument();
+    expect(await screen.findByTestId('canvas-colis')).toBeInTheDocument();
+    expect(screen.queryByTestId('colis-dessine')).toBeNull();
+    for (const l of LEGENDES_COLIS) expect(screen.getAllByText(l)).toHaveLength(1);
+    // La scène reçoit la progression et les éléments DOM des trois légendes.
+    expect(typeof recus.props.progression.on).toBe('function');
+    expect(recus.props.legendesRefs.current.map((el) => el.textContent)).toEqual(LEGENDES_COLIS);
+  });
+
+  it('avec WebGL mais mouvement réduit : ni canvas ni scène collée', () => {
+    webglDisponible.mockReturnValue(true);
+    simulerMouvementReduit(true); monter();
+    expect(screen.queryByTestId('canvas-colis')).toBeNull();
+    expect(screen.queryByTestId('scene-colis')).toBeNull();
+    expect(webglDisponible).not.toHaveBeenCalled();
+  });
+
+  it('le bouton final atteint une opacité de 1 en fin de course', () => {
+    expect(opaciteBoutonFinal(1)).toBe(1);
+    expect(opaciteBoutonFinal(0.97)).toBe(1);
+    expect(opaciteBoutonFinal(0.85)).toBe(0);
+    expect(opaciteBoutonFinal(0)).toBe(0);
+  });
+
+  it("le titre a disparu avant que les produits ne s'écartent (0,15)", () => {
+    expect(opaciteTitre(0)).toBe(1);
+    expect(opaciteTitre(0.15)).toBe(0);
   });
 });

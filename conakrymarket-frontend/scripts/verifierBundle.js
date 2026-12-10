@@ -2,7 +2,8 @@
 //  - le chunk d'entrée reste sous 250 kB (non compressé) ;
 //  - ni l'entrée ni VitrineLayout n'importent (statiquement) le chunk framer-motion ;
 //  - ni l'entrée ni VitrineLayout n'importent (statiquement) un chunk contenant Three.js (repéré par
-//    la chaîne « WebGLRenderer », présente dans les messages de Three même minifié).
+//    la chaîne « WebGLRenderer », présente dans les messages de Three même minifié) ;
+//  - la page d'accueil (chunk Home) non plus : la 3D y est chargée à la demande (React.lazy), après le titre.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,6 +58,16 @@ if (chunksThree.length === 0) {
 } else {
   const tailles = chunksThree.map((f) => `${f} (${(statSync(join(assets, f)).size / 1000).toFixed(1)} kB)`);
   console.log(`Chunk(s) Three.js : ${tailles.join(', ')}`);
+}
+
+const accueil = fichiersJs.filter((f) => f.startsWith('Home-'));
+if (accueil.length === 0) echecs.push('Chunk Home introuvable : vérification du chargement de la 3D impossible');
+for (const fichier of accueil) {
+  for (const dep of fermeture(fichier)) {
+    if (chunksThree.includes(dep)) {
+      echecs.push(dep === fichier ? `${fichier} contient Three.js` : `${fichier} importe Three.js (${dep})`);
+    }
+  }
 }
 
 for (const fichier of aVerifier) {

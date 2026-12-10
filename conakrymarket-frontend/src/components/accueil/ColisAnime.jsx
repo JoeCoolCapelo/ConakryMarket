@@ -1,8 +1,9 @@
-import React, { useRef } from 'react';
+import React, { Component, Suspense, lazy, useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, transform, useScroll, useTransform } from 'framer-motion';
 import useMouvementReduit from '../../hooks/useMouvementReduit';
+import { webglDisponible } from '../../utils/webgl';
 
 export const LEGENDES_COLIS = [
   'Votre catalogue en ligne',
@@ -175,9 +176,11 @@ function CartonAvant({ v }) {
         </g>
       </motion.g>
       <motion.g style={{ opacity: v.tamponOpacite, scale: v.tamponEchelle, rotate: -9 }}>
-        <rect x="172" y="152" width="104" height="38" rx="7" fill="none" stroke="#065F46" strokeWidth="3" />
-        <rect x="177" y="157" width="94" height="28" rx="4" fill="none" stroke="#065F46" strokeWidth="1" />
-        <text x="224" y="176" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065F46" fontFamily="Arial, sans-serif" textLength="80" lengthAdjust="spacingAndGlyphs">Livré à Conakry</text>
+        {/* Tampon : 88 × 34, centré en (226, 171) ; même tourné de 9° et agrandi à 1,25 en arrivant,
+            il reste à plus de 10 unités du bord droit de la face (x = 285). */}
+        <rect x="182" y="154" width="88" height="34" rx="6" fill="none" stroke="#065F46" strokeWidth="2.5" />
+        <rect x="186.5" y="158.5" width="79" height="25" rx="3.5" fill="none" stroke="#065F46" strokeWidth="1" />
+        <text x="226" y="175" textAnchor="middle" fontSize="11" fontWeight="800" fill="#065F46" fontFamily="Arial, sans-serif" textLength="70" lengthAdjust="spacingAndGlyphs">Livré à Conakry</text>
       </motion.g>
     </>
   );
@@ -194,58 +197,68 @@ function ColisFerme({ className = '' }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Version animée                                                      */
+/* Correspondances défilement → valeurs                                */
 /* ------------------------------------------------------------------ */
+
+// Toutes les correspondances passent par des fonctions (useTransform(p, fn)) et non par des plages
+// (useTransform(p, [entrées], [sorties])). Avec une plage, framer-motion 12 confie l'opacité au
+// navigateur (animation WAAPI sur une ViewTimeline) : les images clés ne couvrent alors que la plage
+// donnée et le navigateur complète 0 % et 100 % avec l'opacité de départ écrite dans le style. Pour le
+// bouton final ([0,9 ; 0,97] → [0 ; 1]), l'opacité retombait ainsi de 1 à 0 entre 0,97 et 1 : invisible
+// en fin de course (V4). Une fonction est calculée en JavaScript, sur toute la course.
+
+// Bloc titre : visible à l'arrivée, effacé avant que les produits ne s'écartent (éclaté dès 0,15).
+const FIN_TITRE = 0.13;
+export const opaciteTitre = transform([0, 0.06, FIN_TITRE], [1, 1, 0]);
+const decalageTitre = transform([0, 0.06, FIN_TITRE], [0, 0, -60]);
+
+// Bouton final : apparaît quand le colis est fermé et atteint 1 en fin de course (p = 1 en bas de section).
+export const opaciteBoutonFinal = transform([0.9, 0.97], [0, 1]);
+const decalageBoutonFinal = transform([0.9, 0.97], [16, 0]);
+
+// Légendes : pendant l'éclaté.
+const opaciteLegende = transform([0.2, 0.28, 0.4, 0.45], [0, 1, 1, 0]);
+
+// Arrivée : le colis est un peu plus bas et plus petit sous le titre, puis prend sa place quand le titre part.
+const decalageArrivee = transform([0, FIN_TITRE], [12, 0]);
+const echelleArrivee = transform([0, FIN_TITRE], [0.86, 1]);
+
+/* ------------------------------------------------------------------ */
+/* Version dessinée (secours : sans WebGL et pendant le chargement 3D) */
+/* ------------------------------------------------------------------ */
+
+// Taille du carton dessiné : grand et centré, borné par la hauteur pour que les produits éclatés tiennent.
+// L'ensemble (produits au plus haut + carton) mesure ~1,7 × cette largeur.
+const LARGEUR_CARTON = 'min(78vw, 26rem, 46svh)';
 
 // Un produit : sa position (x, y) suit le défilement, son inclinaison et sa taille aussi.
 // Bornes : arrivée, début de l'éclaté (0.15), fin de l'éclaté (0.45), début et fin de chute.
 function Produit({ progres, cfg, children }) {
-  const { x0, xEclate, yEclate, rot0, rotEclate, chute, legende, index } = cfg;
+  const { x0, xEclate, yEclate, rot0, rotEclate, chute, index } = cfg;
   const bornes = [0, 0.15, 0.45, chute[0], chute[1]];
   const x = useTransform(progres, bornes, [`${x0}%`, `${x0}%`, `${xEclate}%`, `${xEclate}%`, '0%']);
   const y = useTransform(progres, bornes, ['0%', '0%', `${yEclate}%`, `${yEclate}%`, '80%']);
   const rotate = useTransform(progres, bornes, [rot0, rot0, rotEclate, rotEclate, 0]);
   const scale = useTransform(progres, bornes, [0.8, 0.8, 1, 1, 0.6]);
-  const opaciteLegende = useTransform(progres, [0.2, 0.28, 0.4, 0.45], [0, 1, 1, 0]);
-  const yLegende = useTransform(progres, [0.2, 0.28], [10, 0]);
 
   return (
     <motion.div
       style={{ x, y, zIndex: 20 + index }}
-      className="absolute inset-x-0 mx-auto bottom-[50%] w-[min(26vw,9rem,18svh)]"
+      className="absolute inset-x-0 mx-auto bottom-[50%] w-[32%]"
     >
       <motion.div style={{ rotate, scale }}>{children}</motion.div>
-      <motion.p
-        style={{ opacity: opaciteLegende, y: yLegende }}
-        className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[30vw] max-w-[12rem] text-center text-xs md:text-sm font-semibold leading-snug text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]"
-      >
-        {legende}
-      </motion.p>
     </motion.div>
   );
 }
 
 const PRODUITS = [
-  { x0: -22, xEclate: -135, yEclate: -165, rot0: -12, rotEclate: -14, chute: [0.46, 0.6], legende: LEGENDES_COLIS[0], Dessin: RobeWax },
-  { x0: 0, xEclate: 0, yEclate: -205, rot0: 4, rotEclate: 8, chute: [0.52, 0.67], legende: LEGENDES_COLIS[1], Dessin: Telephone },
-  { x0: 22, xEclate: 135, yEclate: -165, rot0: 9, rotEclate: 12, chute: [0.6, 0.75], legende: LEGENDES_COLIS[2], Dessin: SacDeRiz },
+  { x0: -22, xEclate: -135, yEclate: -165, rot0: -12, rotEclate: -14, chute: [0.46, 0.6], Dessin: RobeWax },
+  { x0: 0, xEclate: 0, yEclate: -205, rot0: 4, rotEclate: 8, chute: [0.52, 0.67], Dessin: Telephone },
+  { x0: 22, xEclate: 135, yEclate: -165, rot0: 9, rotEclate: 12, chute: [0.6, 0.75], Dessin: SacDeRiz },
 ];
 
-function ColisDefilant() {
-  const refSection = useRef(null);
-  const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
-
-  // Bloc titre : visible à l'arrivée, s'efface vers le haut pendant l'éclaté.
-  const opaciteTitre = useTransform(p, [0, 0.15, 0.32], [1, 1, 0]);
-  const yTitre = useTransform(p, [0, 0.15, 0.32], [0, 0, -70]);
-  const visibiliteTitre = useTransform(p, (v) => (v < 0.32 ? 'visible' : 'hidden'));
-
-  // Bouton final : réapparaît quand le colis est prêt.
-  const opaciteFinal = useTransform(p, [0.9, 0.97], [0, 1]);
-  const yFinal = useTransform(p, [0.9, 0.97], [16, 0]);
-  const visibiliteFinal = useTransform(p, (v) => (v > 0.9 ? 'visible' : 'hidden'));
-
-  // Carton : rabats, adhésif, étiquette, tampon.
+function SceneDessinee({ p }) {
+  // Carton : rabats, adhésif, étiquette, tampon (éléments SVG : animés en JavaScript par framer-motion).
   const v = {
     voletDos: useTransform(p, [0.75, 0.84], [-1, 1]),
     voletFace: useTransform(p, [0.8, 0.88], [1, -1]),
@@ -254,8 +267,89 @@ function ColisDefilant() {
     etiquetteY: useTransform(p, [0.9, 0.94], [-14, 0]),
     etiquetteEchelle: useTransform(p, [0.9, 0.94], [1.2, 1]),
     tamponOpacite: useTransform(p, [0.94, 0.97], [0, 1]),
-    tamponEchelle: useTransform(p, [0.94, 0.99], [1.7, 1]),
+    tamponEchelle: useTransform(p, [0.94, 0.97], [1.25, 1]),
   };
+
+  return (
+    <div
+      data-testid="colis-dessine"
+      style={{ width: LARGEUR_CARTON }}
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-[6%] aspect-[300/242] [@media(max-height:480px)]:left-3/4"
+    >
+      <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-10" aria-hidden="true" focusable="false">
+        <CartonArriere v={v} />
+      </svg>
+      {PRODUITS.map(({ Dessin, ...cfg }, index) => (
+        <Produit key={Dessin.name} progres={p} cfg={{ ...cfg, index }}>
+          <Dessin />
+        </Produit>
+      ))}
+      <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-30" aria-hidden="true" focusable="false">
+        <CartonAvant v={v} />
+      </svg>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Version animée                                                      */
+/* ------------------------------------------------------------------ */
+
+const Scene3DColis = lazy(() => import('./Scene3DColis'));
+
+// Si le module 3D ne se charge pas (réseau), on garde la version dessinée.
+class RepliSurErreur extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { erreur: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { erreur: true };
+  }
+
+  render() {
+    return this.state.erreur ? this.props.repli : this.props.children;
+  }
+}
+
+// Légende : une seule copie dans le DOM, en vrai texte. Version dessinée : en rangée sous les produits
+// éclatés (une colonne par produit) ; en 3D, Scene3DColis la positionne près de son produit
+// (position absolue + style.transform). Largeur bornée (42 vw) et retour à la ligne.
+const Legende = React.forwardRef(function Legende({ p, children }, ref) {
+  const opacity = useTransform(p, opaciteLegende);
+  return (
+    <motion.p
+      ref={ref}
+      style={{ opacity }}
+      className="mx-auto w-max max-w-[min(100%,42vw,15rem)] text-center text-xs sm:text-sm font-semibold leading-snug text-white rounded-lg bg-gray-900/60 px-2 py-1 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]"
+    >
+      {children}
+    </motion.p>
+  );
+});
+
+function ColisDefilant() {
+  const refSection = useRef(null);
+  const refsLegendes = useRef([]);
+  const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
+
+  // 3D seulement si WebGL est disponible (ce composant n'est monté qu'hors mouvement réduit).
+  const [mode3D, setMode3D] = useState(() => webglDisponible());
+  const revenirAuDessin = useCallback(() => setMode3D(false), []);
+
+  const opaciteBlocTitre = useTransform(p, opaciteTitre);
+  const yTitre = useTransform(p, decalageTitre);
+  const visibiliteTitre = useTransform(p, (v) => (v < FIN_TITRE ? 'visible' : 'hidden'));
+
+  const opaciteFinal = useTransform(p, opaciteBoutonFinal);
+  const yFinal = useTransform(p, decalageBoutonFinal);
+  const visibiliteFinal = useTransform(p, (v) => (v > 0.9 ? 'visible' : 'hidden'));
+
+  const yArrivee = useTransform(p, (v) => `${decalageArrivee(v)}svh`);
+  const scaleArrivee = useTransform(p, echelleArrivee);
+
+  const dessin = <SceneDessinee p={p} />;
 
   return (
     <section ref={refSection} data-testid="colis-anime" className="relative h-[300svh] bg-gray-900">
@@ -263,9 +357,32 @@ function ColisDefilant() {
         {/* Lueurs de fond : dégradés statiques, sans filtre coûteux. */}
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
 
+        {/* Colis : 3D si possible, sinon (et pendant le chargement) version dessinée. */}
+        <motion.div aria-hidden="true" style={{ y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
+          {mode3D ? (
+            <RepliSurErreur repli={dessin}>
+              <Suspense fallback={dessin}>
+                <Scene3DColis progression={p} legendesRefs={refsLegendes} surEchec={revenirAuDessin} />
+              </Suspense>
+            </RepliSurErreur>
+          ) : dessin}
+        </motion.div>
+
+        {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). */}
+        <div
+          style={{ paddingTop: `calc(50svh - ${LARGEUR_CARTON} * 0.62)` }}
+          className="absolute inset-0 z-30 pointer-events-none flex justify-center [@media(max-height:480px)]:pl-[50%]"
+        >
+          <div style={{ maxWidth: `calc(${LARGEUR_CARTON} * 1.3)` }} className="grid grid-cols-3 gap-2 px-3 w-full h-max">
+            {LEGENDES_COLIS.map((l, i) => (
+              <Legende key={l} p={p} ref={(el) => { refsLegendes.current[i] = el; }}>{l}</Legende>
+            ))}
+          </div>
+        </div>
+
         <motion.div
-          style={{ opacity: opaciteTitre, y: yTitre, visibility: visibiliteTitre }}
-          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 text-center [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
+          style={{ opacity: opaciteBlocTitre, y: yTitre, visibility: visibiliteTitre }}
+          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 pb-10 text-center bg-gradient-to-b from-gray-900 via-gray-900/80 to-transparent [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
         >
           <div className={`max-w-3xl mx-auto [@media(max-height:480px)]:mx-0`}>
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-3 sm:mb-4 leading-tight">
@@ -293,23 +410,6 @@ function ColisDefilant() {
             Créer ma boutique <FiArrowRight aria-hidden="true" />
           </Link>
         </motion.div>
-
-        {/* Colis : derrière (intérieur), produits, devant (face, rabats, étiquette) */}
-        <div className={`absolute inset-x-0 bottom-[3svh] flex justify-center [@media(max-height:480px)]:left-1/2`}>
-          <div className="relative w-[min(60vw,20rem,52svh)] aspect-[300/242]">
-            <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-10" aria-hidden="true" focusable="false">
-              <CartonArriere v={v} />
-            </svg>
-            {PRODUITS.map(({ Dessin, ...cfg }, index) => (
-              <Produit key={cfg.legende} progres={p} cfg={{ ...cfg, index }}>
-                <Dessin />
-              </Produit>
-            ))}
-            <svg viewBox={VIEWBOX_CARTON} className="absolute inset-0 w-full h-full z-30" aria-hidden="true" focusable="false">
-              <CartonAvant v={v} />
-            </svg>
-          </div>
-        </div>
       </div>
     </section>
   );
