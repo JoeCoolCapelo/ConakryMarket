@@ -125,3 +125,22 @@
 ### Vérification finale (contrôleur)
 
 Reconstruire le frontend, lancer le backend local (`conakry_dev` avec la démo), et parcourir dans le navigateur, en largeur téléphone (375 px) puis ordinateur : accueil, produits, fiche, panier, commande, confirmation, suivi pour `mode-fanta`, `tech-kaloum` et `marche-madina` ; vérifier les 5 points du Review Focus et l'absence d'erreur console.
+
+## Ajouts après la relecture finale du plan 9
+
+Commits : 5401329 et 1fc8cea (fondations, onglets), 8e56f5b et bf42817 (accueil, cartes), d9a01b3 (autres pages), 357e8ad (relecture finale), 8c7fd14 (images de démo).
+
+Corrections de la relecture finale :
+- Le texte écrit dans la couleur de la boutique sur fond clair utilise `--couleur-boutique-texte`, assombrie jusqu'à un contraste de 4,5:1 sur le fond crème (une boutique jaune reste lisible).
+- Le texte posé sur la couleur de la boutique prend, entre blanc et `#1C1917`, celui qui contraste le plus.
+- Totaux du panier jamais coupés au milieu d'un nombre ; marges de zone sûre sur tout le site (`viewport-fit=cover`) ; filtres et avatars d'avis aux couleurs de la boutique ; voile des filtres au-dessus des onglets ; `aria-current` et nombre d'articles annoncé sur Panier ; focus des champs plus visible ; pied de page sombre jusqu'en bas sous les onglets ; titre de bannière limité à 4 lignes.
+- Données de démo (seul changement côté backend du plan) : les images du smartphone et du casque de Tech Kaloum étaient inversées.
+
+Décisions prises pendant l'exécution :
+- Onglet actif : texte sombre et trait de la couleur de la boutique, lisible sur toute couleur.
+- Cartes produit : note moyenne discrète gardée quand elle existe ; badge de catégorie et ville retirés.
+- Bannière sans image : couleur unie de la boutique sous le dégradé (navigateurs sans `color-mix`).
+- Le serveur garde `index.html` en mémoire : redémarrer le backend après une reconstruction du frontend.
+
+Point laissé en l'état :
+- Téléphone à encoche tenu à l'horizontale : le tiroir des filtres et le bouton WhatsApp ne tiennent pas compte de l'encoche, et une fine bande de fond apparaît à côté de l'en-tête.
