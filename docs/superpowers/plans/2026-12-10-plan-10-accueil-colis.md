@@ -185,3 +185,26 @@ Voir « Révision — passage en vraie 3D » dans la spec. Contraintes ajoutées
 - [ ] **Step 3: Implémenter** : `React.lazy(() => import('./Scene3DColis'))` dans `ColisAnime`, `Suspense` avec la version dessinée en `fallback` ; 3D seulement si `!mouvementReduit && webglDisponible()`. Légendes : en 3D, placées près de leur produit pendant l'éclaté ; à 375 px, aucune ne déborde de l'écran ni n'en chevauche une autre (largeur max ~42 vw, centrées sous le produit, retour à la ligne). Corriger le bouton final (V4 : son opacité doit atteindre 1 en fin de course — la course de `scrollYProgress` avec `offset ['start start','end end']` atteint 1 exactement en fin de section). Titre : il disparaît avant que les produits ne s'écartent (V6). Raccord : la section « Avantages » ne recouvre plus la scène collée (retirer son `-mt-10` ou réserver l'espace en bas de la section du colis).
 - [ ] **Step 4: GREEN** — tests ciblés puis suite complète, `npm run build`, `npm run verifier:bundle`.
 - [ ] **Step 5: Commit** — `feat(accueil): colis en 3D, version dessinée en secours`.
+
+---
+
+## Ajouts après la relecture finale
+
+**Exécution :** Tasks 1-2 (version dessinée) puis, à la demande de Joseph, Tasks 3-4 (vraie 3D Three.js, dessin conservé en secours). Relecture finale (opus) : prête avec correctifs ; une vague de corrections (2165f15) : cadrage d'ouverture sur écran large (V7), plancher de distance caméra en plongée (V8), repli sur perte du contexte WebGL, `failIfMajorPerformanceCaveat`, contrôle de bundle strict, pagnes à la place de la robe dans le dessin. Contrôle visuel du build servi par le backend en 375×812 et 1280×800 : déroulé complet correct, console sans erreur.
+
+**Arbitrages pris pendant l'exécution :**
+- Test de la Task 2 : légendes cherchées dans la section du colis (« Commandes sur WhatsApp » existe déjà deux fois sur la page).
+- Légendes sous les produits à toutes les largeurs dans le dessin (pas « à côté » sur ordinateur).
+- `rabats` exprimés de 0 (ouvert) à 1 (fermé) ; conversion en angles dans `sceneColis.js`.
+- Défauts vus à l'écran sur le dessin (V2–V6) repris comme exigences de la 3D plutôt que corrigés dans le dessin : la version de secours garde un colis petit et des légendes serrées sur mobile.
+- Sur téléphone en portrait, le carton est limité par la largeur (~80 % de large) plutôt que « moitié de la hauteur ».
+- Trois mineures peu coûteuses ajoutées à la vague de corrections (contrôle de bundle strict, `failIfMajorPerformanceCaveat`, pagnes dans le dessin).
+
+**Reste ouvert (mineures, non bloquantes) :**
+- Création de la scène : textures 1024² et compilation des shaders peuvent figer le défilement ~0,5–1 s sur un Android modeste (pistes : kraft 512², `compileAsync`, `requestIdleCallback`, densité 1,5 sur mobile).
+- Ne pas charger la 3D (575 kB) si `navigator.connection.saveData` ou réseau `2g`.
+- Fondu enchaîné quand la 3D remplace le dessin en plein défilement.
+- Téléphone en paysage (hauteur ≤ 480 px) : la 3D reste centrée et recouvre le titre (correctif proposé : `camera.setViewOffset`).
+- Le plancher de distance V8 s'active aussi sur tablette en portrait (rapport 0,62–1) : recul un peu plus grand, sans défaut visible ; le commentaire « jamais en portrait » est inexact.
+- Tests 3D sur composants simulés : l'alignement légendes/produits et le cadrage reposent sur le contrôle visuel.
+- Avertissement Vite « chunk > 500 kB » pour le chunk Three (chargé à la demande, attendu).
