@@ -20,28 +20,36 @@ const CLASSE_BOUTON_SECONDAIRE = 'inline-flex items-center bg-white/10 text-whit
 /* Produits (SVG décoratifs)                                           */
 /* ------------------------------------------------------------------ */
 
-function RobeWax() {
+function PagnesPlies() {
+  // Pile de trois pagnes wax pliés (comme dans la scène 3D) : motifs distincts par couche.
+  const couches = [
+    { y: 112, fond: '#EA580C', rond: '#047857', centre: '#FBBF24' },
+    { y: 84, fond: '#047857', rond: '#FBBF24', centre: '#7C2D12' },
+    { y: 56, fond: '#FBBF24', rond: '#EA580C', centre: '#047857' },
+  ];
   return (
     <svg viewBox="0 0 120 160" className="w-full h-auto block" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id="cm-wax" width="22" height="22" patternUnits="userSpaceOnUse">
-          <rect width="22" height="22" fill="#EA580C" />
-          <circle cx="11" cy="11" r="8" fill="#047857" />
-          <circle cx="11" cy="11" r="5" fill="#FBBF24" />
-          <circle cx="11" cy="11" r="2" fill="#7C2D12" />
-          <path d="M0 0l4 4M22 0l-4 4M0 22l4-4M22 22l-4-4" stroke="#FED7AA" strokeWidth="1.6" strokeLinecap="round" />
-        </pattern>
-        <linearGradient id="cm-robe-ombre" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#000" stopOpacity="0.18" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0.08" />
+        {couches.map((c, i) => (
+          <pattern key={c.y} id={`cm-wax-${i}`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill={c.fond} />
+            <circle cx="10" cy="10" r="7" fill={c.rond} />
+            <circle cx="10" cy="10" r="3.5" fill={c.centre} />
+            <path d="M0 0l4 4M20 0l-4 4M0 20l4-4M20 20l-4-4" stroke="#FED7AA" strokeWidth="1.4" strokeLinecap="round" />
+          </pattern>
+        ))}
+        <linearGradient id="cm-pagne-ombre" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.14" />
           <stop offset="1" stopColor="#000" stopOpacity="0.22" />
         </linearGradient>
       </defs>
-      <path d="M46 28 C46 14 49 8 52 4 M74 28 C74 14 71 8 68 4" fill="none" stroke="#C2410C" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M44 26 Q60 40 76 26 L80 68 L106 148 Q60 162 14 148 L40 68 Z" fill="url(#cm-wax)" stroke="#7C2D12" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M44 26 Q60 40 76 26 L80 68 L106 148 Q60 162 14 148 L40 68 Z" fill="url(#cm-robe-ombre)" />
-      <path d="M40 68 L80 68 L79 76 L41 76 Z" fill="#065F46" stroke="#064E3B" strokeWidth="1" />
-      <path d="M44 26 Q60 40 76 26" fill="none" stroke="#FED7AA" strokeWidth="2" strokeLinecap="round" />
+      {couches.map((c, i) => (
+        <g key={c.y}>
+          <rect x="12" y={c.y} width="96" height="26" rx="5" fill={`url(#cm-wax-${i})`} stroke="#7C2D12" strokeWidth="1.5" />
+          <rect x="12" y={c.y} width="96" height="26" rx="5" fill="url(#cm-pagne-ombre)" />
+          <path d={`M16 ${c.y + 3.5} H104`} stroke="#FED7AA" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -252,7 +260,7 @@ function Produit({ progres, cfg, children }) {
 }
 
 const PRODUITS = [
-  { x0: -22, xEclate: -135, yEclate: -165, rot0: -12, rotEclate: -14, chute: [0.46, 0.6], Dessin: RobeWax },
+  { x0: -22, xEclate: -135, yEclate: -165, rot0: -12, rotEclate: -14, chute: [0.46, 0.6], Dessin: PagnesPlies },
   { x0: 0, xEclate: 0, yEclate: -205, rot0: 4, rotEclate: 8, chute: [0.52, 0.67], Dessin: Telephone },
   { x0: 22, xEclate: 135, yEclate: -165, rot0: 9, rotEclate: 12, chute: [0.6, 0.75], Dessin: SacDeRiz },
 ];

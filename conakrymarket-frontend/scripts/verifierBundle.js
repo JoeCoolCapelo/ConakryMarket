@@ -54,7 +54,8 @@ if (vitrine.length === 0) {
 }
 const chunksThree = fichiersJs.filter((f) => lire(f).includes('WebGLRenderer'));
 if (chunksThree.length === 0) {
-  console.log('Three.js absent du build (pas encore importé) : vérification Three sans objet.');
+  // Three est une dépendance de la page d'accueil : son absence signale un repérage cassé (minification).
+  echecs.push('Chunk Three.js introuvable (chaîne « WebGLRenderer » absente) : vérification impossible');
 } else {
   const tailles = chunksThree.map((f) => `${f} (${(statSync(join(assets, f)).size / 1000).toFixed(1)} kB)`);
   console.log(`Chunk(s) Three.js : ${tailles.join(', ')}`);

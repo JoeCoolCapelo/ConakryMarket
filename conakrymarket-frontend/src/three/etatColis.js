@@ -81,7 +81,8 @@ const ECHELLE = { depart: 1.3, eclate: 1.4, repos: 1.1 };
 //  - angle : azimut (rad) autour de l'axe y, 0 = face avant (+z), positif = la caméra passe vers la droite ;
 //  - elevation : angle (rad) au-dessus de l'horizontale, croît en fin de course pour montrer le dessus ;
 //  - hauteur : y du point visé (monte pour cadrer les produits au-dessus du carton, redescend ensuite) ;
-//  - distance : facteur de recul, 1 = cadrage du carton seul (calculé dans sceneColis.js selon l'écran).
+//  - distance : facteur de recul, 1 = cadrage du carton seul (calculé dans sceneColis.js selon l'écran) ;
+//  - ouverture (calculée, voir etatColis) : poids de la correction d'ouverture sur écran large.
 const CLES_CAMERA = {
   // La clé 0,62 garde le recul tant que le riz (dernier à tomber) est encore écarté ; à 0,75 la caméra
   // plonge pour qu'on voie les produits rangés par-dessus la paroi avant.
@@ -183,6 +184,9 @@ export function etatColis(pBrut) {
       elevation: hermite(k.p, k.elevation, p),
       hauteur: hermite(k.p, k.hauteur, p),
       distance: hermite(k.p, k.distance, p),
+      // 1 tant que le titre est affiché, 0 dès le début de l'éclaté : sceneColis.js s'en sert, sur écran large
+      // seulement, pour reculer et remonter le point visé afin que le colis reste sous le titre.
+      ouverture: 1 - lisse(avancement(p, [0.06, 0.15])),
     },
   };
 }

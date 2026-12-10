@@ -1,4 +1,4 @@
-// Vrai si le navigateur peut créer un contexte WebGL (webgl2, sinon webgl).
+// Vrai si le navigateur peut créer un contexte WebGL matériel (webgl2, sinon webgl).
 // Le contexte d'essai est libéré aussitôt : les navigateurs limitent le nombre de contextes ouverts.
 export function webglDisponible() {
   try {
@@ -8,7 +8,9 @@ export function webglDisponible() {
       return false;
     }
     const canvas = document.createElement('canvas');
-    const contexte = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    // Sans « majorPerformanceCaveat », WebGL rendu par logiciel passerait : trop lent, on préfère le dessin.
+    const options = { failIfMajorPerformanceCaveat: true };
+    const contexte = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
     if (!contexte) return false;
     contexte.getExtension?.('WEBGL_lose_context')?.loseContext();
     return true;

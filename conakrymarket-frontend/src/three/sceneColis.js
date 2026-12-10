@@ -49,8 +49,9 @@ const ANGLE_OUVERT = Math.PI / 2 + PENCHE_OUVERT;
 const LONGUEUR_GRAND_RABAT = D / 2 - 0.01;
 const LONGUEUR_PETIT_RABAT = 0.85;
 
-// Cadrage (voir redimensionner) : le carton doit occuper ~la moitié de la hauteur de l'écran, centré,
-// sans dépasser une fraction de la largeur (en portrait c'est la largeur qui limite).
+// Cadrage (voir redimensionner) : en paysage le carton occupe ~la moitié de la hauteur de l'écran (un peu plus
+// en fin de course, quand le plancher de plongée entre en jeu), centré, sans dépasser une fraction de la
+// largeur (en portrait c'est la largeur qui limite).
 const FOV = 35; // degrés, vertical
 const CADRAGE = Object.freeze({
   // Hauteur apparente du carton (parois + dessus vu en plongée + rabats ouverts), en unités monde.
@@ -62,6 +63,13 @@ const CADRAGE = Object.freeze({
   // Largeur occupée par les produits au pic de l'éclaté (x = ±2,3, échelle 1,4, marge de perspective).
   largeurEclate: 6.8,
   fractionLargeurEclate: 0.94,
+  // Plongée : hauteur apparente ≈ H·cos(e) + (D + 1,2)·sin(e) (dessus vu d'en haut + rabats ouverts penchés).
+  // Sert de plancher à la distance : en portrait la largeur impose déjà bien plus, il ne s'y active jamais.
+  fractionHauteurPlongee: 0.55,
+  // Ouverture sur écran large : produits + carton (y de 0 à ~4,1) tiennent dans les 42 % du bas du canvas,
+  // centrés 18 % sous le milieu, pour laisser le titre et les boutons libres. Poids 0 si aspect <= 1
+  // (mobile inchangé), 1 dès 1,4. Ce cadrage s'ajoute à la transformation CSS d'arrivée de ColisAnime.
+  ouverture: { hauteurGroupe: 4.1, fractionLibre: 0.42, decalage: 0.18, aspectDebut: 1, aspectPlein: 1.4 },
 });
 
 // ---------------------------------------------------------------------------------------------------------
@@ -814,10 +822,15 @@ export function creerSceneColis(canvas) {
   //   1280×800 (aspect 1,6) : dHauteur ≈ 7,5, dLargeur ≈ 4,1 → dCarton ≈ 7,5 : le carton fait ~50 % de la hauteur.
   //   375×812 (aspect 0,46) : dLargeur ≈ 14,4 → dCarton ≈ 14,4 : la largeur limite, le carton fait ~26 %
   //   de la hauteur et ~80 % de la largeur (impossible d'avoir la moitié de la hauteur sans déborder).
+  // Deux correctifs s'y ajoutent dans poserCamera (écrans larges seulement, jamais en portrait) : un plancher
+  // de distance pendant la plongée de fin de course, et l'ouverture (recul + point visé plus haut) tant que
+  // le titre est affiché.
   // Pendant l'éclaté, etatColis().camera.distance (> 1) fait reculer ; on garantit en plus que les produits
   // écartés tiennent en largeur (dEclate), surtout en portrait.
   const tanDemiFov = Math.tan((FOV * Math.PI) / 360);
-  const cadre = { largeur: 1, hauteur: 1, dHauteur: 10, dLargeur: 10, dCarton: 10, dEclate: 10 };
+  const cadre = {
+    largeur: 1, hauteur: 1, dHauteur: 10, dLargeur: 10, dCarton: 10, dEclate: 10, dOuverture: 10, poidsOuverture: 0,
+  };
 
   const cible = new Vector3();
   const poserCamera = (cam) => {
@@ -828,11 +841,18 @@ export function creerSceneColis(canvas) {
       : Math.max(cadre.dHauteur * cam.distance, cadre.dLargeur);
     const k = Math.min(1, Math.max(0, (cam.distance - 1) / (RECUL_ECLATE - 1)));
     if (k > 0) d = Math.max(d, cadre.dCarton + (Math.max(cadre.dEclate, cadre.dCarton) - cadre.dCarton) * k);
-    cible.set(0, cam.hauteur, 0);
+    // Plancher de plongée : vu d'en haut, le dessus et les rabats ouverts montent haut à l'écran.
+    const plongee = H * Math.cos(cam.elevation) + (D + 1.2) * Math.sin(cam.elevation);
+    d = Math.max(d, plongee / CADRAGE.fractionHauteurPlongee / (2 * tanDemiFov));
+    // Ouverture (écran large) : recul et point visé plus haut, le groupe descend dans le bas du canvas.
+    const w = (cam.ouverture ?? 0) * cadre.poidsOuverture;
+    if (w > 0) d += (Math.max(d, cadre.dOuverture) - d) * w;
+    const hauteurVisee = cam.hauteur + w * CADRAGE.ouverture.decalage * 2 * d * tanDemiFov;
+    cible.set(0, hauteurVisee, 0);
     const horizontal = Math.cos(cam.elevation) * d;
     camera.position.set(
       Math.sin(cam.angle) * horizontal,
-      cam.hauteur + Math.sin(cam.elevation) * d,
+      hauteurVisee + Math.sin(cam.elevation) * d,
       Math.cos(cam.angle) * horizontal,
     );
     camera.lookAt(cible);
@@ -897,6 +917,9 @@ export function creerSceneColis(canvas) {
     const dLargeur = CADRAGE.largeurVisee / CADRAGE.fractionLargeur / (2 * tanDemiFov * aspect);
     Object.assign(cadre, { dHauteur, dLargeur, dCarton: Math.max(dHauteur, dLargeur) });
     cadre.dEclate = CADRAGE.largeurEclate / CADRAGE.fractionLargeurEclate / (2 * tanDemiFov * aspect);
+    const O = CADRAGE.ouverture;
+    cadre.poidsOuverture = Math.min(1, Math.max(0, (aspect - O.aspectDebut) / (O.aspectPlein - O.aspectDebut)));
+    cadre.dOuverture = O.hauteurGroupe / O.fractionLibre / (2 * tanDemiFov);
     maj(dernierP);
   };
 

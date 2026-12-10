@@ -72,6 +72,11 @@ export default function Scene3DColis({ progression, legendesRefs, surEchec }) {
       return undefined;
     }
 
+    // Contexte perdu (téléphone qui libère la mémoire d'un onglet en arrière-plan) : on ne le restaure pas,
+    // on revient à la version dessinée pour la session.
+    const surPerte = () => refSurEchec.current?.();
+    canvas.addEventListener('webglcontextlost', surPerte);
+
     const legendes = () => (legendesRefs?.current ?? []).filter(Boolean);
     let tailles = [];
     let visible = true;
@@ -145,6 +150,7 @@ export default function Scene3DColis({ progression, legendesRefs, surEchec }) {
 
     return () => {
       actif = false;
+      canvas.removeEventListener('webglcontextlost', surPerte);
       desabonner();
       observateurTaille?.disconnect();
       observateurVisibilite?.disconnect();

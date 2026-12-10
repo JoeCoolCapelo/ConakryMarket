@@ -105,6 +105,19 @@ describe('Scene3DColis', () => {
     render(<Scene3DColis progression={motionValue(0)} legendesRefs={{ current: creerLegendes() }} surEchec={surEchec} />);
     expect(surEchec).toHaveBeenCalledTimes(1);
   });
+
+  it("revient à la version dessinée si le contexte WebGL est perdu, et cesse d'écouter au démontage", () => {
+    const surEchec = vi.fn();
+    const { unmount } = render(
+      <Scene3DColis progression={motionValue(0)} legendesRefs={{ current: creerLegendes() }} surEchec={surEchec} />,
+    );
+    const canvas = screen.getByTestId('canvas-colis');
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    expect(surEchec).toHaveBeenCalledTimes(1);
+    unmount();
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(surEchec).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('placerLegendes', () => {
@@ -152,7 +165,8 @@ describe('webglDisponible', () => {
       ? { getExtension: () => ({ loseContext: liberer }) }
       : null));
     expect(webglDisponible()).toBe(true);
-    expect(getContext).toHaveBeenCalledWith('webgl2');
+    expect(getContext).toHaveBeenCalledWith('webgl2', { failIfMajorPerformanceCaveat: true });
+    expect(getContext).toHaveBeenCalledWith('webgl', { failIfMajorPerformanceCaveat: true });
     expect(liberer).toHaveBeenCalled();
   });
 

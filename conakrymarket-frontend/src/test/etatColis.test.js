@@ -66,13 +66,22 @@ describe('etatColis', () => {
     expect(produits.some((pr) => !pr.dansCarton)).toBe(true);
   });
 
+  it('ouverture de la caméra : 1 à p=0, décroît entre 0,06 et 0,15, 0 ensuite', () => {
+    expect(etatColis(0).camera.ouverture).toBe(1);
+    expect(etatColis(0.06).camera.ouverture).toBe(1);
+    const milieu = etatColis(0.105).camera.ouverture;
+    expect(milieu).toBeGreaterThan(0);
+    expect(milieu).toBeLessThan(1);
+    for (const p of [0.15, 0.3, 0.75, 1]) expect(etatColis(p).camera.ouverture).toBe(0);
+  });
+
   it('valeurs toujours finies et caméra définie', () => {
     for (const p of pas(50)) {
       const e = etatColis(p);
       for (const pr of e.produits) {
         for (const k of ['x', 'y', 'z', 'rotX', 'rotY', 'rotZ', 'echelle']) expect(Number.isFinite(pr[k])).toBe(true);
       }
-      for (const k of ['angle', 'elevation', 'hauteur', 'distance']) expect(Number.isFinite(e.camera[k])).toBe(true);
+      for (const k of ['angle', 'elevation', 'hauteur', 'distance', 'ouverture']) expect(Number.isFinite(e.camera[k])).toBe(true);
     }
   });
 });
