@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { FiShare2 } from 'react-icons/fi';
 
 // Copie (et partage, si le navigateur sait le faire) le lien public <origin>/b/<slug>.
-const PartagerLien = ({ slug, onPartage }) => {
+const PartagerLien = ({ slug, nom, onPartage }) => {
   const lien = `${window.location.origin}/b/${slug}`;
 
   const partager = async () => {
@@ -17,7 +17,7 @@ const PartagerLien = ({ slug, onPartage }) => {
     }
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'Ma boutique', url: lien });
+        await navigator.share({ title: nom || 'Ma boutique', text: nom ? `Découvrez ${nom}` : undefined, url: lien });
       } catch {
         // Partage annulé : le lien est déjà copié.
       }

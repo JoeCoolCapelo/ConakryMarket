@@ -8,6 +8,7 @@ import Panier from '../pages/vitrine/Panier';
 import Commande from '../pages/vitrine/Commande';
 import Confirmation from '../pages/vitrine/Confirmation';
 import Suivi from '../pages/vitrine/Suivi';
+import PageIntrouvable from '../pages/vitrine/PageIntrouvable';
 import { RouteMarchand, RouteAdmin } from './Gardes';
 
 // Pages plateforme, dashboard et admin sont chargés à la demande pour ne pas alourdir la vitrine.
@@ -62,6 +63,7 @@ const AppRoutes = () => (
         <Route path="commande" element={<Commande />} />
         <Route path="commande/confirmation" element={<Confirmation />} />
         <Route path="suivi/:jeton" element={<Suivi />} />
+        <Route path="*" element={<PageIntrouvable />} />
       </Route>
 
       <Route path="/dashboard" element={<RouteMarchand><DashboardLayout /></RouteMarchand>}>

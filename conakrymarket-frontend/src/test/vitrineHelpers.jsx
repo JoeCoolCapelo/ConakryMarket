@@ -14,6 +14,7 @@ import Suivi from '../pages/vitrine/Suivi';
 import Produits from '../pages/vitrine/Produits';
 import FicheProduit from '../pages/vitrine/FicheProduit';
 import AccueilBoutique from '../pages/vitrine/AccueilBoutique';
+import PageIntrouvable from '../pages/vitrine/PageIntrouvable';
 
 // Les animations framer-motion (whileInView) exigent IntersectionObserver, absent de jsdom.
 class ObservateurVisible {
@@ -70,6 +71,7 @@ export const monter = (chemin, { paniers = {}, state } = {}) => {
             <Route path="commande" element={<Commande />} />
             <Route path="commande/confirmation" element={<Confirmation />} />
             <Route path="suivi/:jeton" element={<Suivi />} />
+            <Route path="*" element={<PageIntrouvable />} />
           </Route>
         </Routes>
       </MemoryRouter>

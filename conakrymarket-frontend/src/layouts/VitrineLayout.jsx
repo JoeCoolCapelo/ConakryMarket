@@ -11,6 +11,7 @@ import Indisponible from '../pages/vitrine/Indisponible';
 import { BoutiqueContext } from '../hooks/useBoutique';
 import { texteSurCouleur, couleurTexteSurClair } from '../utils/contraste';
 import * as vitrine from '../services/vitrine';
+import { imageOptimisee } from '../utils/imageCloudinary';
 
 const COULEUR_PAR_DEFAUT = '#EA580C';
 
@@ -43,6 +44,26 @@ const VitrineLayout = () => {
     setErreur(null);
     charger();
   }, [charger]);
+
+  const nomBoutique = infos?.boutique?.nom;
+  const logoBoutique = infos?.boutique?.logo_url;
+  useEffect(() => {
+    if (!nomBoutique) return undefined;
+    const titreAvant = document.title;
+    const icone = document.querySelector('link[rel="icon"]');
+    const iconeAvant = icone?.getAttribute('href');
+    const typeAvant = icone?.getAttribute('type');
+    document.title = nomBoutique;
+    if (icone && logoBoutique) {
+      icone.setAttribute('href', imageOptimisee(logoBoutique, 64));
+      icone.removeAttribute('type');
+    }
+    return () => {
+      document.title = titreAvant;
+      if (icone && iconeAvant) icone.setAttribute('href', iconeAvant);
+      if (icone && typeAvant) icone.setAttribute('type', typeAvant);
+    };
+  }, [nomBoutique, logoBoutique]);
 
   const valeur = useMemo(() => (infos ? { slug, ...infos, recharger: charger } : null), [slug, infos, charger]);
 

@@ -112,7 +112,7 @@ const DashboardLayout = () => {
               </Link>
             )}
           </nav>
-          {slug && <PartagerLien slug={slug} onPartage={aPartage} />}
+          {slug && <PartagerLien slug={slug} nom={donnees?.boutique?.nom} onPartage={aPartage} />}
         </header>
 
         {/* Emplacement des bandeaux : d'autres bandeaux (boutique suspendue…) s'ajoutent ici. */}

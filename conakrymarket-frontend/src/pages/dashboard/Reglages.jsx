@@ -174,7 +174,7 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
           <p className="text-xs text-gray-500">3 à 40 caractères : lettres minuscules, chiffres et tirets. L'ancien lien cessera de fonctionner.</p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={occupe === 'lien' || !slug.trim() || slug.trim().toLowerCase() === slugActuel} className={BOUTON}>Changer l'adresse</button>
-            <PartagerLien slug={slugActuel} onPartage={aPartage} />
+            <PartagerLien slug={slugActuel} nom={donnees?.boutique?.nom} onPartage={aPartage} />
           </div>
         </form>
       </Bloc>

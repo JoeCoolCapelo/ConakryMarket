@@ -46,6 +46,14 @@ describe('VitrineLayout', () => {
     expect(screen.queryByText(/temporairement indisponible/i)).not.toBeInTheDocument();
   });
 
+  it('adresse inconnue dans la boutique : page introuvable qui ramène à la boutique, jamais à la plateforme', async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x/nimporte-quoi');
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Retour à la boutique' })).toHaveAttribute('href', '/b/x');
+    expect(document.querySelectorAll('a[href="/"]')).toHaveLength(0);
+  });
+
   it('404 : « Boutique introuvable »', async () => {
     repondre({ '/vitrine/x': erreurApi(404, { code: 'BOUTIQUE_INTROUVABLE', message: 'Boutique introuvable.' }) });
     monter('/b/x');

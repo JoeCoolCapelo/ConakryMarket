@@ -41,12 +41,20 @@ const repondre = (routes) => {
 describe('Navigation du propriétaire', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('vitrine : le propriétaire voit « Retour à ma gestion » et le lien vers l\'accueil', async () => {
+  it('vitrine : le propriétaire voit « Retour à ma gestion », mais aucun lien vers la plateforme', async () => {
     repondre({ '/vitrine/chez-awa': infosBoutique() });
     monterVitrine(marchand({ slug: 'chez-awa' }));
     await screen.findByText('Page accueil');
     expect(screen.getByRole('link', { name: /Retour à ma gestion/ })).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('link', { name: 'Accueil ConakryMarket' })).toHaveAttribute('href', '/');
+    expect(document.querySelectorAll('a[href="/"]')).toHaveLength(0);
+  });
+
+  it('vitrine : l\'onglet prend le nom de la boutique, et le reprend en la quittant', async () => {
+    document.title = 'ConakryMarket';
+    repondre({ '/vitrine/chez-awa': infosBoutique() });
+    monterVitrine({ token: null, utilisateur: null, boutique: null });
+    await screen.findByText('Page accueil');
+    expect(document.title).toBe('Chez Awa');
   });
 
   it('vitrine : un visiteur ne voit pas la barre du propriétaire', async () => {
