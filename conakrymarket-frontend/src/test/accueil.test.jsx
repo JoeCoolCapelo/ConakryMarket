@@ -61,7 +61,7 @@ describe("page d'accueil", () => {
     const colis = screen.getByTestId('colis-anime');
     expect(within(colis).getByTestId('scene-emballage')).toBeInTheDocument();
     expect(within(colis).getByText(/pièce par pièce/, { selector: 'span' })).toBeInTheDocument();
-    expect(within(colis).getByText(/emballé avec soin/, { selector: 'span' })).toBeInTheDocument();
+    expect(within(colis).getByText(/emballés avec soin/, { selector: 'span' })).toBeInTheDocument();
     await screen.findByText('Pro');
   });
 

@@ -237,8 +237,8 @@ const partSombre = transform([0, 0.12, 0.2, 0.66, 0.76, 1], [1, 1, 0, 0, 1, 1]);
 
 // Chapitres (grands titres condensés, comme « The stack » dans la référence) : [apparition, disparition].
 export const CHAPITRES = [
-  { titre: ['La mode,', 'pièce par pièce.'], texte: 'Sweat, t-shirt, baskets, casquette : votre catalogue en ligne, prêt à être commandé.', fenetre: [0.17, 0.22, 0.4, 0.45] },
-  { titre: ['Le high-tech,', 'emballé avec soin.'], texte: 'Vos clients commandent sur WhatsApp, vous préparez et vous livrez.', fenetre: [0.47, 0.52, 0.66, 0.7] },
+  { titre: ['La mode,', 'pièce par pièce.'], texte: 'Pantalon, veste, escarpins, sac : chaque article est plié et rangé avec soin.', fenetre: [0.17, 0.22, 0.4, 0.45] },
+  { titre: ['Les accessoires,', 'emballés avec soin.'], texte: 'Vos clients commandent sur WhatsApp, vous préparez et vous livrez.', fenetre: [0.47, 0.52, 0.66, 0.7] },
 ];
 
 // Grande composition de marque, une fois le colis fermé (logo géant derrière le colis, comme la face de la boîte).

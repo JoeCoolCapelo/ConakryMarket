@@ -1,148 +1,113 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Sweat, TShirt, Baskets, Casquette, Smartphone, Casque, Montre, Ecouteurs } from './ProduitsEmballage';
-
 
 // Scène d'emballage de l'accueil, pilotée par GSAP + ScrollTrigger (scrub : tout est réversible au défilement).
-// La boîte bordeaux est le personnage principal : fermée au départ, elle s'ouvre, reçoit d'abord les articles de
-// mode puis le high-tech, se referme (couvercle, ruban, nœud), et sa marque dorée s'illumine.
+// La boîte (photo fournie, découpée en calques : couvercle, plateau, parois avant) est ouverte au départ. Les
+// articles de la tenue (photos fournies, détourées) entrent un à un ; le pantalon et la veste se plient avant
+// d'être rangés à plat au fond. Puis le couvercle se rabat et « Conakry Market » apparaît sur le dessus.
 //
 // Chronologie, en fraction du défilement de la section (même découpage que le reste de ColisAnime) :
-//   0–0,13 boîte fermée (hero) · 0,13–0,2 ouverture · 0,2–0,45 mode · 0,47–0,69 high-tech
-//   0,7–0,8 fermeture · 0,8–1 finition et composition de marque.
+//   0–0,2 boîte ouverte (hero) · 0,2–0,45 mode · 0,47–0,69 accessoires · 0,7–0,78 fermeture · 0,78–1 finition.
 //
-// Repères : la scène est un carré de 400 × 400 unités (le viewBox des calques SVG). Les positions des produits
-// sont données en fraction de ce carré ; « depart » hors du carré = hors champ.
+// Repères : tout est exprimé dans les pixels de la photo de la boîte (carré de 736 × 736), puis mis à l'échelle
+// de la scène (k = largeur de la scène / 736).
 
-const BORD_OUVERTURE = 165; // les produits posés ont le haut à cette hauteur : dans l'ouverture, sous le couvercle.
+const DOSSIER = '/accueil/emballage/';
+export const TAILLE = 736;
 
+// Coins du haut du plateau (photo) : A et B sur la charnière, C devant, D à gauche.
+const A = [244, 353];
+const B = [600, 469];
+const C = [413, 625];
+const D = [44, 479];
+// Direction du couvercle debout (de la charnière vers son bord) et de la profondeur du plateau (de A vers D).
+const V_COUVERCLE = [60, -357];
+const V_DESSUS = [-192, 142];
+
+// Pose à plat au fond : base (direction de la charnière, direction de la profondeur), décomposée pour GSAP
+// en rotation + inclinaison + échelle (calcul : voir le test).
+export const POSE_A_PLAT = { rotation: 18.05, skewX: -35.47, rapportY: 0.8144 };
+
+// Articles, dans l'ordre d'entrée. l × h : taille du fichier ; e : échelle en vol (dans les pixels de la boîte) ;
+// pose : centre au fond de la boîte ; plie : le bas du vêtement se replie sur le haut avant le rangement.
 export const PRODUITS_EMBALLAGE = [
   // Mode
-  { cle: 'sweat', Dessin: Sweat, taille: 0.46, depart: [-1, -0.35], survol: [0.42, 0.14], x: 0.4, rotDepart: -38, rotPose: -6, debut: 0.2 },
-  { cle: 'tshirt', Dessin: TShirt, taille: 0.44, depart: [2, -0.25], survol: [0.6, 0.15], x: 0.6, rotDepart: 34, rotPose: 7, debut: 0.26 },
-  { cle: 'baskets', Dessin: Baskets, taille: 0.42, depart: [-1, 1.05], survol: [0.38, 0.2], x: 0.36, rotDepart: -24, rotPose: -8, debut: 0.32 },
-  { cle: 'casquette', Dessin: Casquette, taille: 0.36, depart: [2, 0.95], survol: [0.62, 0.18], x: 0.64, rotDepart: 40, rotPose: 12, debut: 0.38 },
-  // High-tech
-  { cle: 'smartphone', Dessin: Smartphone, taille: 0.34, depart: [0.5, -1.1], survol: [0.5, 0.1], x: 0.5, rotDepart: -14, rotPose: 0, debut: 0.47 },
-  { cle: 'casque', Dessin: Casque, taille: 0.38, depart: [-1.05, 0.25], survol: [0.38, 0.16], x: 0.34, rotDepart: -30, rotPose: -8, debut: 0.52 },
-  { cle: 'montre', Dessin: Montre, taille: 0.3, depart: [2.05, 0.3], survol: [0.62, 0.18], x: 0.66, rotDepart: 28, rotPose: 10, debut: 0.57 },
-  { cle: 'ecouteurs', Dessin: Ecouteurs, taille: 0.3, depart: [1.6, -0.8], survol: [0.52, 0.17], x: 0.52, rotDepart: 22, rotPose: -4, debut: 0.61 },
+  { cle: 'pantalon', l: 312, h: 935, e: 0.5, plie: true, depart: [-320, 180], survol: [300, 190], pose: [292, 505], rotDepart: -30, rotPose: 4, echellePose: 0.78, debut: 0.2 },
+  { cle: 'veste', l: 324, h: 582, e: 0.5, plie: true, depart: [1060, 140], survol: [430, 210], pose: [425, 520], rotDepart: 30, rotPose: -3, echellePose: 0.8, debut: 0.26 },
+  { cle: 'escarpins', l: 406, h: 337, e: 0.45, depart: [-320, 720], survol: [330, 250], pose: [320, 548], rotDepart: -25, rotPose: 8, echellePose: 0.85, debut: 0.32 },
+  { cle: 'sac', l: 216, h: 133, e: 0.55, depart: [1060, 760], survol: [460, 260], pose: [462, 540], rotDepart: 25, rotPose: -6, echellePose: 0.9, debut: 0.38 },
+  // Accessoires
+  { cle: 'parfum', l: 99, h: 155, e: 0.55, depart: [390, -320], survol: [390, 250], pose: [395, 565], rotDepart: -10, rotPose: 0, echellePose: 1, debut: 0.47 },
+  { cle: 'lunettes', l: 177, h: 73, e: 0.55, depart: [-300, 300], survol: [300, 270], pose: [268, 565], rotDepart: -35, rotPose: 6, echellePose: 1, debut: 0.52 },
+  { cle: 'boucles', l: 114, h: 94, e: 0.55, depart: [1050, 360], survol: [480, 280], pose: [505, 565], rotDepart: 30, rotPose: -10, echellePose: 1, debut: 0.57 },
+  { cle: 'bracelet', l: 142, h: 49, e: 0.6, depart: [900, -260], survol: [360, 290], pose: [345, 592], rotDepart: 20, rotPose: 4, echellePose: 1, debut: 0.61 },
 ];
 
 export const DUREE_APPROCHE = 0.05; // entrée dans le champ jusqu'au survol de l'ouverture
-export const DUREE_DEPOSE = 0.03; // descente dans la boîte
+export const DUREE_DEPOSE = 0.03; // descente au fond
 
-// Hauteur (fraction du carré) du centre d'un produit posé : son haut affleure dans l'ouverture.
-export const centrePose = (taille) => (BORD_OUVERTURE + (taille * 400) / 2) / 400;
-
-/* ------------------------------------------------------------------ */
-/* Boîte en calques : intérieur (derrière les produits), face, couvercle */
-/* ------------------------------------------------------------------ */
-
-const VIEWBOX = '0 0 400 400';
-const FACE = 'M40 195 H360 V346 Q360 362 344 362 H56 Q40 362 40 346 Z';
-
-function Interieur() {
-  return (
-    <svg viewBox={VIEWBOX} className="absolute inset-0 w-full h-full" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="se-ombre" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#000" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="se-fond" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2A0309" />
-          <stop offset="1" stopColor="#4E0915" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="200" cy="370" rx="190" ry="20" fill="url(#se-ombre)" />
-      <path d="M60 150 H340 L360 195 V240 H40 V195 Z" fill="url(#se-fond)" />
-      <path d="M60 150 L40 195 V240 L60 230 Z M340 150 L360 195 V240 L340 230 Z" fill="#6E0F1F" />
-      <path d="M60 150 H340" stroke="#C9A45C" strokeWidth="2" opacity="0.7" />
-    </svg>
-  );
+/**
+ * Transformation affine qui laisse fixe le point `o` et la droite de direction `u`, et contracte d'un facteur `s`
+ * dans la direction `v` (s = 1 : identité ; s = 0 : tout est écrasé sur la droite). Rend [a, b, c, d, e, f]
+ * au sens de matrix() en CSS et en SVG.
+ */
+export function rabattre(o, u, v, s) {
+  const det = u[0] * v[1] - u[1] * v[0];
+  // M = [u v] · diag(1, s) · [u v]⁻¹
+  const inv = [v[1] / det, -v[0] / det, -u[1] / det, u[0] / det]; // [[i0 i1],[i2 i3]]
+  const a = u[0] * inv[0] + s * v[0] * inv[2];
+  const c = u[0] * inv[1] + s * v[0] * inv[3];
+  const b = u[1] * inv[0] + s * v[1] * inv[2];
+  const d = u[1] * inv[1] + s * v[1] * inv[3];
+  const e = o[0] - (a * o[0] + c * o[1]);
+  const f = o[1] - (b * o[0] + d * o[1]);
+  return [a, b, c, d, e, f];
 }
 
-function Face({ refReflet }) {
+const CHARNIERE = [B[0] - A[0], B[1] - A[1]];
+
+// Dessus de la boîte fermée (quadrilatère A B C D, légèrement élargi pour couvrir les rebords) et son texte.
+const DESSUS = [[244, 348], [606, 466], [416, 630], [39, 478]];
+const CENTRE_DESSUS = [(A[0] + B[0] + C[0] + D[0]) / 4, (A[1] + B[1] + C[1] + D[1]) / 4];
+const norme = (w) => { const n = Math.hypot(w[0], w[1]); return [w[0] / n, w[1] / n]; };
+const U = norme(CHARNIERE);
+const VT = norme(V_DESSUS);
+// Repère du texte : x le long de la charnière, y vers l'avant de la boîte.
+const MATRICE_TEXTE = `matrix(${U[0]} ${U[1]} ${VT[0]} ${VT[1]} ${CENTRE_DESSUS[0]} ${CENTRE_DESSUS[1]})`;
+
+function Dessus({ refGroupe, refTexte, cache = false }) {
   return (
-    <svg viewBox={VIEWBOX} className="absolute inset-0 w-full h-full" aria-hidden="true" focusable="false">
+    <svg viewBox={`0 0 ${TAILLE} ${TAILLE}`} className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="se-face" x1="0" x2="0.35" y1="0" y2="1">
-          <stop offset="0" stopColor="#9B2335" />
-          <stop offset="0.6" stopColor="#6E0F1F" />
-          <stop offset="1" stopColor="#4A0814" />
+        <linearGradient id="se-dessus" x1="0.2" x2="0.8" y1="0" y2="1">
+          <stop offset="0" stopColor="#F4F4F1" />
+          <stop offset="1" stopColor="#DCDDD9" />
         </linearGradient>
-        <linearGradient id="se-or" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#F3DFA2" />
-          <stop offset="0.5" stopColor="#C9A45C" />
-          <stop offset="1" stopColor="#8C6A2C" />
-        </linearGradient>
-        <linearGradient id="se-reflet" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <clipPath id="se-clip-face"><path d={FACE} /></clipPath>
       </defs>
-      <path d={FACE} fill="url(#se-face)" />
-      {/* satin : larges reflets doux */}
-      <path d="M40 195 H150 L90 362 H56 Q40 362 40 346 Z" fill="#fff" opacity="0.06" />
-      <path d="M40 195 H360" stroke="url(#se-or)" strokeWidth="3" />
-      {/* ruban vertical (posé à la fermeture) */}
-      <rect data-ruban-face x="186" y="195" width="28" height="167" fill="url(#se-or)" />
-      {/* marque */}
-      <g data-logo>
-        <text x="200" y="300" textAnchor="middle" fontFamily="Anton, Impact, 'Arial Narrow', sans-serif" fontSize="40" letterSpacing="0.5" fill="url(#se-or)" stroke="#4A0814" strokeWidth="6" paintOrder="stroke">
-          Conakry<tspan fontFamily="Arial, sans-serif" fontSize="30" dx="2" dy="-3">★</tspan><tspan dx="2" dy="3">Market</tspan>
-        </text>
-      </g>
-      {/* reflet de lumière qui balaie la face */}
-      <g clipPath="url(#se-clip-face)">
-        <rect ref={refReflet} x="-160" y="180" width="120" height="200" fill="url(#se-reflet)" transform="skewX(-18)" />
+      <g ref={refGroupe} style={cache ? { visibility: 'hidden' } : undefined}>
+        <polygon points={DESSUS.map((p) => p.join(',')).join(' ')} fill="url(#se-dessus)" stroke="#C9CAC5" strokeWidth="1.5" strokeLinejoin="round" />
+        <g ref={refTexte} transform={MATRICE_TEXTE}>
+          <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fontFamily="Georgia, 'Times New Roman', serif" fontSize="44" fill="#5A1A1F" letterSpacing="1">
+            Conakry Market
+          </text>
+        </g>
       </g>
     </svg>
   );
 }
 
-function Couvercle() {
-  return (
-    <svg viewBox={VIEWBOX} className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="se-couvercle" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#B02D43" />
-          <stop offset="1" stopColor="#7A1426" />
-        </linearGradient>
-        <linearGradient id="se-bande" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#7A1426" />
-          <stop offset="1" stopColor="#560A18" />
-        </linearGradient>
-      </defs>
-      <path d="M54 138 H346 L370 186 H30 Z" fill="url(#se-couvercle)" />
-      <path d="M30 186 H370 V218 Q370 224 364 224 H36 Q30 224 30 218 Z" fill="url(#se-bande)" />
-      <path d="M30 224 H370" stroke="#C9A45C" strokeWidth="2.5" />
-      <path d="M54 138 H346" stroke="#fff" strokeOpacity="0.25" strokeWidth="2" />
-      {/* ruban et nœud (posés à la fermeture) */}
-      <g data-ruban-couvercle>
-        <path d="M188 138 H212 L214 186 V224 H186 V186 Z" fill="#C9A45C" />
-      </g>
-      <g data-noeud style={{ transformOrigin: '200px 140px' }}>
-        <path d="M200 140 C160 96 120 118 150 142 C166 154 186 148 200 140 Z" fill="#D9B970" stroke="#8C6A2C" strokeWidth="1.5" />
-        <path d="M200 140 C240 96 280 118 250 142 C234 154 214 148 200 140 Z" fill="#D9B970" stroke="#8C6A2C" strokeWidth="1.5" />
-        <path d="M196 144 L176 182 L186 180 L200 150 Z M204 144 L224 182 L214 180 L200 150 Z" fill="#C9A45C" />
-        <ellipse cx="200" cy="141" rx="11" ry="9" fill="#C9A45C" stroke="#8C6A2C" strokeWidth="1.5" />
-      </g>
-    </svg>
-  );
+function Calque({ src, className = '' }) {
+  return <img src={src} alt="" decoding="async" draggable="false" className={`absolute inset-0 w-full h-full select-none ${className}`} />;
 }
 
 /** Boîte fermée, immobile : version mouvement réduit. */
 export function EmballageFerme({ className = '' }) {
   return (
     <div aria-hidden="true" className={`relative aspect-square ${className}`}>
-      <Interieur />
-      <Face refReflet={null} />
-      <Couvercle />
+      <Calque src={`${DOSSIER}plateau.webp`} />
+      <Calque src={`${DOSSIER}parois.webp`} />
+      <Dessus refGroupe={null} refTexte={null} />
     </div>
   );
 }
@@ -151,16 +116,41 @@ export function EmballageFerme({ className = '' }) {
 /* Scène animée                                                        */
 /* ------------------------------------------------------------------ */
 
+const CLASSE_ARTICLE = 'absolute left-0 top-0 invisible will-change-transform [filter:drop-shadow(0_10px_14px_rgba(0,0,0,0.28))]';
+
+function Article({ produit, refArticle }) {
+  const src = `${DOSSIER}${produit.cle}.webp`;
+  if (!produit.plie) {
+    return (
+      <div ref={refArticle} data-produit={produit.cle} className={CLASSE_ARTICLE}>
+        <img src={src} alt="" decoding="async" draggable="false" className="block w-full h-full select-none" />
+      </div>
+    );
+  }
+  // Vêtement plié : deux moitiés de la même photo ; la moitié basse pivote autour de la pliure et vient
+  // se rabattre sur la moitié haute.
+  return (
+    <div ref={refArticle} data-produit={produit.cle} className={CLASSE_ARTICLE}>
+      <div className="absolute inset-x-0 top-0 h-1/2 overflow-hidden">
+        <img src={src} alt="" decoding="async" draggable="false" className="absolute left-0 top-0 w-full h-[200%] max-w-none select-none" />
+      </div>
+      <div data-pli className="absolute inset-x-0 top-1/2 h-1/2 overflow-hidden [transform-origin:50%_0%]">
+        <img src={src} alt="" decoding="async" draggable="false" className="absolute left-0 bottom-0 w-full h-[200%] max-w-none select-none" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * - declencheur : ref de la section épinglée (ScrollTrigger suit son défilement, de son haut à son bas).
  */
 export default function SceneEmballage({ declencheur }) {
   const refEntree = useRef(null);
   const refScene = useRef(null);
-  const refBoite = useRef(null);
   const refCouvercle = useRef(null);
-  const refFace = useRef(null);
-  const refReflet = useRef(null);
+  const refBoite = useRef(null);
+  const refDessus = useRef(null);
+  const refTexte = useRef(null);
   const refLueur = useRef(null);
   const refsProduits = useRef([]);
 
@@ -169,73 +159,92 @@ export default function SceneEmballage({ declencheur }) {
     const section = declencheur?.current;
     const scene = refScene.current;
     // ScrollTrigger a besoin de matchMedia (présent dans tous les navigateurs actuels) : sans lui, la boîte reste
-    // fermée et immobile plutôt que de faire planter la page.
+    // ouverte et immobile plutôt que de faire planter la page.
     if (!section || !scene || typeof window.matchMedia !== 'function') return undefined;
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
       // Apparition à l'ouverture de la page (indépendante du défilement, sur un calque à part).
-      gsap.from(refEntree.current, { autoAlpha: 0, y: 40, rotationY: -24, transformPerspective: 1000, duration: 1.4, ease: 'power3.out' });
+      gsap.from(refEntree.current, { autoAlpha: 0, y: 40, duration: 1.2, ease: 'power3.out' });
 
-      const W = () => scene.offsetWidth; // la scène est carrée : W sert aussi de hauteur
+      const k = () => scene.offsetWidth / TAILLE;
       const couvercle = refCouvercle.current;
-      const face = refFace.current;
-      const ruban = [couvercle.querySelector('[data-ruban-couvercle]'), face.querySelector('[data-ruban-face]')];
-      const noeud = couvercle.querySelector('[data-noeud]');
-      const logo = face.querySelector('[data-logo]');
-      const boite = [refBoite.current, face]; // intérieur et face se tassent ensemble
+      const dessus = refDessus.current;
+      const texte = refTexte.current;
+      const boite = refBoite.current;
+
+      // Couvercle et dessus : rabattus autour de la charnière par une matrice recalculée à chaque image.
+      const etat = { couvercle: 1, dessus: 0 };
+      const appliquer = () => {
+        const m = rabattre(A, CHARNIERE, V_COUVERCLE, etat.couvercle);
+        const kk = k();
+        couvercle.style.transform = `matrix(${m[0]}, ${m[1]}, ${m[2]}, ${m[3]}, ${m[4] * kk}, ${m[5] * kk})`;
+        couvercle.style.visibility = etat.couvercle > 0.01 ? 'visible' : 'hidden';
+        const t = rabattre(A, CHARNIERE, V_DESSUS, Math.max(etat.dessus, 0.001));
+        dessus.setAttribute('transform', `matrix(${t.join(' ')})`);
+        dessus.style.visibility = etat.dessus > 0.01 ? 'visible' : 'hidden';
+      };
+      appliquer();
+      gsap.set(texte, { autoAlpha: 0 });
 
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
-        scrollTrigger: { trigger: section, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true },
+        scrollTrigger: {
+          trigger: section, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true,
+          onRefresh: appliquer,
+        },
       });
       // Durée totale = 1 : les positions de la chronologie sont des fractions du défilement.
       tl.set({}, {}, 1);
 
-      // Hero : légère rotation 3D de présentation, reflet qui souligne la matière.
-      tl.fromTo(scene, { rotationY: -14, rotationX: 4, transformPerspective: 1000 }, { rotationY: 0, rotationX: 0, duration: 0.13 }, 0);
-      tl.fromTo(refReflet.current, { attr: { x: -160 } }, { attr: { x: 460 }, duration: 0.1, ease: 'power1.inOut' }, 0.02);
+      // Hero : légère rotation de présentation.
+      tl.fromTo(scene, { rotationY: -12, transformPerspective: 1200 }, { rotationY: 0, duration: 0.15 }, 0);
 
-      // Ouverture : le nœud et le ruban se défont, le couvercle se soulève et sort par le haut à droite.
-      tl.to(noeud, { scale: 0, autoAlpha: 0, rotation: -25, duration: 0.03 }, 0.13);
-      tl.to(ruban, { autoAlpha: 0, duration: 0.03 }, 0.13);
-      tl.to(couvercle, { y: () => -0.18 * W(), rotation: -4, duration: 0.03, ease: 'power2.out' }, 0.15);
-      tl.to(couvercle, { x: () => 1.1 * W(), y: () => -1.15 * W(), rotation: 22, duration: 0.04, ease: 'power2.in' }, 0.18);
-
-      // Produits : chacun entre depuis son bord, plane au-dessus de l'ouverture, puis descend dans la boîte.
       PRODUITS_EMBALLAGE.forEach((p, i) => {
         const el = refsProduits.current[i];
         if (!el) return;
-        const cote = () => p.taille * W();
-        const versX = (fx) => () => fx * W() - cote() / 2;
-        const versY = (fy) => () => fy * W() - cote() / 2;
-        gsap.set(el, { width: () => cote(), x: versX(p.depart[0]), y: versY(p.depart[1]), rotation: p.rotDepart, scale: 1.18, autoAlpha: 0 });
-        tl.to(el, { autoAlpha: 1, duration: 0.005 }, p.debut);
-        tl.to(el, { x: versX(p.survol[0]), y: versY(p.survol[1]), rotation: p.rotPose * 0.5, scale: 1, duration: DUREE_APPROCHE, ease: 'power2.out' }, p.debut);
+        const px = (v) => () => v * k();
+        gsap.set(el, {
+          width: () => p.l * k(), height: () => p.h * k(),
+          // plié : on centre la moitié haute, celle qui reste visible
+          xPercent: -50, yPercent: p.plie ? -25 : -50, transformOrigin: p.plie ? '50% 25%' : '50% 50%', skewType: 'simple',
+          x: px(p.depart[0]), y: px(p.depart[1]), rotation: p.rotDepart, scale: p.e * 1.15, autoAlpha: 0,
+        });
+        tl.to(el, { autoAlpha: 1, duration: 0.004 }, p.debut);
+        tl.to(el, { x: px(p.survol[0]), y: px(p.survol[1]), rotation: p.rotPose * 0.5, scale: p.e, duration: DUREE_APPROCHE, ease: 'power2.out' }, p.debut);
+        if (p.plie) {
+          const pli = el.querySelector('[data-pli]');
+          tl.fromTo(pli, { rotationX: 0, transformPerspective: 900, filter: 'brightness(1)' },
+            { rotationX: -180, filter: 'brightness(0.72)', duration: 0.03, ease: 'power2.inOut' }, p.debut + 0.016);
+        }
+        // Rangement : l'article se couche à plat au fond (même perspective que la boîte) et descend.
         const depose = p.debut + DUREE_APPROCHE;
-        tl.to(el, { x: versX(p.x), y: versY(centrePose(p.taille)), rotation: p.rotPose, scale: 0.94, duration: DUREE_DEPOSE, ease: 'power2.in' }, depose);
-        // La boîte accuse l'arrivée : léger tassement, et la lueur de l'ouverture s'avive.
+        const s = p.e * p.echellePose;
+        tl.to(el, {
+          x: px(p.pose[0]), y: px(p.pose[1]),
+          rotation: POSE_A_PLAT.rotation + p.rotPose, skewX: POSE_A_PLAT.skewX,
+          scaleX: s, scaleY: s * POSE_A_PLAT.rapportY,
+          duration: DUREE_DEPOSE, ease: 'power2.in',
+        }, depose);
+        // La boîte accuse l'arrivée : léger tassement.
         const arrivee = depose + DUREE_DEPOSE;
-        tl.to(boite, { scaleY: 0.965, scaleX: 1.012, duration: 0.006, ease: 'power1.out' }, arrivee - 0.004);
-        tl.to(boite, { scaleY: 1, scaleX: 1, duration: 0.012, ease: 'back.out(3)' }, arrivee + 0.002);
-        tl.fromTo(refLueur.current, { autoAlpha: 0.35 }, { autoAlpha: 0.9, duration: 0.006, immediateRender: false }, arrivee - 0.004);
-        tl.to(refLueur.current, { autoAlpha: 0.35, duration: 0.015 }, arrivee + 0.002);
+        tl.to(boite, { scaleY: 0.985, duration: 0.005, ease: 'power1.out' }, arrivee - 0.003);
+        tl.to(boite, { scaleY: 1, duration: 0.012, ease: 'back.out(3)' }, arrivee + 0.002);
       });
 
-      // Fermeture : le couvercle revient par le même chemin et se pose ; ruban, puis nœud.
-      tl.to(couvercle, { x: 0, y: () => -0.22 * W(), rotation: -3, duration: 0.045, ease: 'power2.out' }, 0.7);
-      tl.to(couvercle, { y: 0, rotation: 0, duration: 0.02, ease: 'power2.in' }, 0.745);
-      tl.to(boite, { scaleY: 0.97, scaleX: 1.01, duration: 0.006 }, 0.762);
-      tl.to(boite, { scaleY: 1, scaleX: 1, duration: 0.014, ease: 'back.out(3)' }, 0.768);
-      tl.to(ruban, { autoAlpha: 1, duration: 0.02 }, 0.77);
-      tl.fromTo(noeud, { scale: 0, autoAlpha: 0, rotation: 25 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.03, ease: 'back.out(2)', immediateRender: false }, 0.785);
-
-      // Finition : la marque dorée s'affirme, la boîte pivote légèrement, la lumière balaie le résultat.
-      tl.fromTo(logo, { autoAlpha: 0.55 }, { autoAlpha: 1, duration: 0.03, immediateRender: false }, 0.8);
-      tl.to(scene, { rotationY: 9, duration: 0.05, ease: 'power1.inOut' }, 0.8);
+      // Fermeture : le couvercle passe devant les articles, se rabat jusqu'à la tranche, puis le dessus se déploie
+      // depuis la charnière jusqu'au bord avant.
+      tl.set(couvercle, { zIndex: 40 }, 0.7);
+      tl.to(etat, { couvercle: 0, duration: 0.04, ease: 'power2.in', onUpdate: appliquer }, 0.7);
+      tl.to(etat, { dessus: 1, duration: 0.04, ease: 'power2.out', onUpdate: appliquer }, 0.74);
+      tl.to(boite, { scaleY: 0.98, duration: 0.005 }, 0.778);
+      tl.to(boite, { scaleY: 1, duration: 0.014, ease: 'back.out(3)' }, 0.783);
+      // « Conakry Market » s'inscrit sur le dessus.
+      tl.fromTo(texte, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03, immediateRender: false }, 0.79);
+      // Finition : légère rotation et lumière.
+      tl.to(scene, { rotationY: 8, duration: 0.05, ease: 'power1.inOut' }, 0.8);
       tl.to(scene, { rotationY: 0, duration: 0.06, ease: 'power1.inOut' }, 0.85);
-      tl.fromTo(refReflet.current, { attr: { x: -160 } }, { attr: { x: 460 }, duration: 0.08, ease: 'power1.inOut', immediateRender: false }, 0.84);
-      tl.to(refLueur.current, { autoAlpha: 1, scale: 1.25, duration: 0.08 }, 0.82);
+      tl.to(refLueur.current, { autoAlpha: 1, scale: 1.2, duration: 0.08 }, 0.8);
     }, refEntree);
 
     return () => ctx.revert();
@@ -245,23 +254,26 @@ export default function SceneEmballage({ declencheur }) {
     <div ref={refEntree} data-testid="scene-emballage" className="absolute inset-0">
       <div
         ref={refScene}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[44%] aspect-square w-[min(86vw,30rem,52svh)] [transform-style:preserve-3d]"
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-square w-[min(94vw,36rem,62svh)]"
       >
-        {/* Lueur dorée sous l'ouverture : cadre la boîte comme une lumière de studio. */}
-        <div ref={refLueur} aria-hidden="true" className="absolute left-[5%] right-[5%] top-[18%] h-[50%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(201,164,92,0.55),rgba(201,164,92,0))] opacity-40" />
-        <div ref={refBoite} className="absolute inset-0 [transform-origin:50%_92%]">
-          <Interieur />
-        </div>
-        {PRODUITS_EMBALLAGE.map(({ cle, Dessin }, i) => (
-          <div key={cle} ref={(el) => { refsProduits.current[i] = el; }} data-produit={cle} className="absolute left-0 top-0 invisible will-change-transform">
-            <div className="[filter:drop-shadow(0_14px_18px_rgba(0,0,0,0.35))]"><Dessin /></div>
+        {/* Lumière douce derrière la boîte, et ombre au sol. */}
+        <div ref={refLueur} aria-hidden="true" className="absolute left-[8%] right-[8%] top-[20%] h-[70%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(201,164,92,0.35),rgba(201,164,92,0))] opacity-60" />
+        <div aria-hidden="true" className="absolute left-[10%] right-[14%] top-[78%] h-[16%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.35),rgba(0,0,0,0))]" />
+        <div ref={refBoite} className="absolute inset-0 [transform-origin:50%_85%]">
+          <div ref={refCouvercle} className="absolute inset-0 z-0 [transform-origin:0_0]">
+            <Calque src={`${DOSSIER}couvercle.webp`} />
           </div>
-        ))}
-        <div ref={refFace} className="absolute inset-0 pointer-events-none [transform-origin:50%_92%]">
-          <Face refReflet={refReflet} />
-        </div>
-        <div ref={refCouvercle} className="absolute inset-0 pointer-events-none will-change-transform">
-          <Couvercle />
+          <Calque src={`${DOSSIER}plateau.webp`} className="z-10" />
+          <div className="absolute inset-0 z-20">
+            {PRODUITS_EMBALLAGE.map((p, i) => (
+              <Article key={p.cle} produit={p} refArticle={(el) => { refsProduits.current[i] = el; }} />
+            ))}
+          </div>
+          <Calque src={`${DOSSIER}parois.webp`} className="z-30 pointer-events-none" />
+          <div className="absolute inset-0 z-50 pointer-events-none">
+            {/* Caché tant que la boîte est ouverte (la chronologie l'affiche à la fermeture). */}
+            <Dessus refGroupe={refDessus} refTexte={refTexte} cache />
+          </div>
         </div>
       </div>
     </div>
