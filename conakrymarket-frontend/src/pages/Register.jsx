@@ -199,7 +199,7 @@ const Register = () => {
       </div>
 
       {/* ══════ FORM COLUMN ══════ */}
-      <div className="w-full lg:w-[55%] flex items-center justify-center px-5 py-6 sm:p-10 overflow-y-auto relative">
+      <div className="w-full lg:w-[55%] flex items-center justify-center px-5 pt-14 pb-6 sm:p-10 sm:pt-16 overflow-y-auto relative">
         <Link to="/" className="absolute top-4 right-5 sm:top-6 sm:right-8 text-sm font-bold text-gray-400 hover:text-primary transition-colors">
           Retour à l'accueil
         </Link>

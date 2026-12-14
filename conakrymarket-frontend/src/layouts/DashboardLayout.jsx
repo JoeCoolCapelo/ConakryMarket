@@ -103,12 +103,12 @@ const DashboardLayout = () => {
             {menuOuvert ? <FiX size={22} /> : <FiMenu size={22} />}
           </button>
           <nav aria-label="Liens rapides" className="flex-1 flex items-center gap-1 sm:gap-2 text-sm font-semibold">
-            <Link to="/" className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary">
-              <FiHome aria-hidden="true" size={16} /> <span className="hidden sm:inline">Accueil</span>
+            <Link to="/" aria-label="Accueil" className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary">
+              <FiHome aria-hidden="true" size={18} /> <span className="hidden sm:inline">Accueil</span>
             </Link>
             {slug && (
-              <Link to={`/b/${slug}`} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary">
-                <FiShoppingBag aria-hidden="true" size={16} /> Voir ma boutique
+              <Link to={`/b/${slug}`} aria-label="Voir ma boutique" className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary whitespace-nowrap">
+                <FiShoppingBag aria-hidden="true" size={18} /> <span className="hidden sm:inline">Voir ma boutique</span>
               </Link>
             )}
           </nav>

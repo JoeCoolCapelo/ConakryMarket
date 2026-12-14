@@ -28,9 +28,10 @@ const PartagerLien = ({ slug, nom, onPartage }) => {
     <button
       type="button"
       onClick={partager}
-      className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-xl text-sm font-bold transition-colors shadow-md shadow-primary/30"
+      aria-label="Copier / partager mon lien"
+      className="inline-flex items-center gap-2 whitespace-nowrap bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-xl text-sm font-bold transition-colors shadow-md shadow-primary/30"
     >
-      <FiShare2 /> Copier / partager mon lien
+      <FiShare2 aria-hidden="true" /> <span className="sm:hidden">Partager</span><span className="hidden sm:inline">Copier / partager mon lien</span>
     </button>
   );
 };

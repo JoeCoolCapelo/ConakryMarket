@@ -33,15 +33,15 @@ function CarteBoutique({ b }) {
           />
         )}
       </div>
-      <div className="flex flex-col flex-1 p-5">
+      <div className="flex flex-col flex-1 items-center text-center p-5">
         <h3 className="font-affiche text-3xl leading-none text-nuit">{b.nom}</h3>
         {b.ville && (
-          <p className="mt-2 text-xs font-bold text-nuit/60 flex items-center gap-1">
+          <p className="mt-2 text-xs font-bold text-nuit/60 flex items-center justify-center gap-1">
             <FiMapPin size={12} aria-hidden="true" /> {b.ville}
           </p>
         )}
         {b.description && <p className="mt-3 text-sm text-nuit/75 line-clamp-2">{b.description}</p>}
-        <span className="mt-auto pt-5 inline-flex items-center gap-2 self-start rounded-full bg-nuit text-white px-4 py-2 text-sm font-bold group-hover:bg-primary transition-colors">
+        <span className="mt-auto pt-5 inline-flex items-center gap-2 self-center rounded-full bg-nuit text-white px-4 py-2 text-sm font-bold group-hover:bg-primary transition-colors">
           Visiter la boutique <FiArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
@@ -51,15 +51,15 @@ function CarteBoutique({ b }) {
 
 function CarteInvitation() {
   return (
-    <div className="flex flex-col justify-between gap-6 h-full rounded-2xl border-2 border-dashed border-nuit/25 p-6">
-      <div>
+    <div className="flex flex-col items-center text-center justify-between gap-6 h-full rounded-2xl border-2 border-dashed border-nuit/25 p-6">
+      <div className="flex flex-col items-center">
         <FiShoppingBag size={28} className="text-primary" aria-hidden="true" />
         <p className="mt-4 font-affiche text-3xl leading-none text-nuit">Votre boutique peut être la première ici.</p>
         <p className="mt-3 text-sm text-nuit/75">Elle est en ligne dès l'inscription, avec son propre lien à partager.</p>
       </div>
       <Link
         to="/inscription"
-        className="inline-flex items-center gap-2 self-start rounded-full bg-primary text-white px-5 py-2.5 text-sm font-bold hover:bg-primary-dark transition-colors"
+        className="inline-flex items-center gap-2 self-center rounded-full bg-primary text-white px-5 py-2.5 text-sm font-bold hover:bg-primary-dark transition-colors"
       >
         Créer ma boutique <FiArrowRight aria-hidden="true" />
       </Link>
