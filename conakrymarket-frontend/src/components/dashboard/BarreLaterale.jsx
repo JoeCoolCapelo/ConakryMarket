@@ -1,7 +1,7 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
-  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiUser, FiLogOut, FiExternalLink,
+  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiUser, FiLogOut, FiExternalLink, FiArrowLeft,
 } from 'react-icons/fi';
 
 const LIENS = [
@@ -50,10 +50,13 @@ const BarreLaterale = ({ nomBoutique, slug, nouvellesCommandes = 0, onNavigation
     </ul>
     <div className="pt-4 border-t border-gray-100 space-y-1">
       {slug && (
-        <a href={`/b/${slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-background-alt hover:text-primary">
+        <Link to={`/b/${slug}`} onClick={onNavigation} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-background-alt hover:text-primary">
           <FiExternalLink size={18} /> Voir ma boutique
-        </a>
+        </Link>
       )}
+      <Link to="/" onClick={onNavigation} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-background-alt hover:text-primary">
+        <FiArrowLeft size={18} /> Accueil ConakryMarket
+      </Link>
       <button type="button" onClick={onDeconnexion} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600">
         <FiLogOut size={18} /> Déconnexion
       </button>

@@ -5,6 +5,8 @@ import EnTeteBoutique from '../components/vitrine/EnTeteBoutique';
 import PiedBoutique from '../components/vitrine/PiedBoutique';
 import OngletsVitrine from '../components/vitrine/OngletsVitrine';
 import BoutonWhatsApp from '../components/vitrine/BoutonWhatsApp';
+import BarreProprietaire from '../components/navigation/BarreProprietaire';
+import { useMaBoutique } from '../hooks/useMaBoutique';
 import Indisponible from '../pages/vitrine/Indisponible';
 import { BoutiqueContext } from '../hooks/useBoutique';
 import { texteSurCouleur, couleurTexteSurClair } from '../utils/contraste';
@@ -25,6 +27,7 @@ const VitrineLayout = () => {
   const [infos, setInfos] = useState(null);
   const [erreur, setErreur] = useState(null); // 'introuvable' | 'autre'
   const surSuivi = !!useMatch('/b/:slug/suivi/*');
+  const estProprietaire = useMaBoutique() === slug;
 
   const charger = useCallback(async () => {
     try {
@@ -53,6 +56,7 @@ const VitrineLayout = () => {
   return (
     <BoutiqueContext.Provider value={valeur}>
       <div data-vitrine className="flex flex-col min-h-screen bg-background font-vitrine" style={{ '--couleur-boutique': couleur, '--couleur-boutique-texte': couleurTexteSurClair(couleur), '--texte-sur-boutique': texteSurCouleur(couleur) }}>
+        {estProprietaire && <BarreProprietaire />}
         <EnTeteBoutique slug={slug} boutique={boutique} />
         <main className="flex-grow">
           <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible />}</ErrorBoundary>

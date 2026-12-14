@@ -97,6 +97,16 @@ describe('intercepteur api', () => {
     expect(assign).toHaveBeenCalledWith('/dashboard/bloquee');
   });
 
+  it('sansRedirection : une boutique suspendue ou bloquée ne fait pas quitter la page (vitrine du propriétaire)', async () => {
+    const assign = placerLocation('/b/chez-awa');
+    echoue(403, { code: 'BOUTIQUE_SUSPENDUE' });
+    await expect(api.get('/marchand/boutique', { silencieux: true, sansRedirection: true })).rejects.toBeDefined();
+    echoue(403, { code: 'BOUTIQUE_BLOQUEE' });
+    await expect(api.get('/marchand/boutique', { silencieux: true, sansRedirection: true })).rejects.toBeDefined();
+    expect(assign).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('400 VALIDATION : pas de toast global', async () => {
     placerLocation('/dashboard/produits/nouveau');
     echoue(400, { code: 'VALIDATION', message: 'Données invalides', erreurs: [{ champ: 'body.nom', message: 'Requis' }] });

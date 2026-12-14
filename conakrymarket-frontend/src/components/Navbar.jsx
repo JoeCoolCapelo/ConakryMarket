@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FiMenu, FiX } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
+import { useMaBoutique } from '../hooks/useMaBoutique';
 import { espaceDuRole } from '../routes/Gardes';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -19,6 +20,7 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const espace = espaceDuRole(utilisateur?.role);
+  const maBoutique = useMaBoutique();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -64,6 +66,9 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated ? (
               <>
+                {maBoutique && (
+                  <Link to={`/b/${maBoutique}`} className="text-gray-600 hover:text-primary transition-colors font-bold text-sm">Ma boutique</Link>
+                )}
                 <Link to={espace}>
                   <motion.button
                     whileHover={{ scale: 1.05 }}
@@ -119,6 +124,9 @@ const Navbar = () => {
                     <p className="font-bold text-gray-900 text-lg mt-1">{utilisateur?.nom}</p>
                   </div>
                   <Link to={espace} className="block text-center px-4 py-3.5 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30">Mon espace</Link>
+                  {maBoutique && (
+                    <Link to={`/b/${maBoutique}`} className="block text-center px-4 py-3.5 mt-2 bg-gray-100 text-gray-900 rounded-xl font-bold">Ma boutique</Link>
+                  )}
                   <button onClick={deconnexion} className="block w-full text-left px-4 py-3 mt-2 text-base font-bold text-red-600 hover:bg-red-50 rounded-xl">Déconnexion</button>
                 </div>
               ) : (

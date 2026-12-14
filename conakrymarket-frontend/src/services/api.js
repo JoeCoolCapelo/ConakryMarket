@@ -37,6 +37,7 @@ api.interceptors.response.use(
   (error) => {
     const { response, config } = error;
     const silencieux = !!config?.silencieux;
+    const sansRedirection = !!config?.sansRedirection;
 
     if (!response) {
       // Réseau, ou erreur levée avant l'envoi
@@ -61,9 +62,9 @@ api.interceptors.response.use(
         window.location.assign(`/connexion?retour=${chemin}`);
       }
     } else if (status === 403 && code === 'BOUTIQUE_SUSPENDUE') {
-      aller('/dashboard/abonnement');
+      if (!sansRedirection) aller('/dashboard/abonnement');
     } else if (status === 403 && code === 'BOUTIQUE_BLOQUEE') {
-      aller('/dashboard/bloquee');
+      if (!sansRedirection) aller('/dashboard/bloquee');
     } else if (silencieux || (status === 400 && code === 'VALIDATION')) {
       // La page affiche elle-même l'erreur (erreurs[] champ par champ).
     } else if (status === 409 || status === 429) {

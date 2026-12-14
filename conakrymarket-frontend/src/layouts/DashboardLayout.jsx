@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useStore } from 'react-redux';
-import { FiMenu, FiX, FiLock } from 'react-icons/fi';
+import { FiMenu, FiX, FiLock, FiHome, FiShoppingBag } from 'react-icons/fi';
 import ErrorBoundary from '../components/ErrorBoundary';
 import BarreLaterale from '../components/dashboard/BarreLaterale';
 import BandeauAlerte from '../components/dashboard/BandeauAlerte';
@@ -102,7 +102,16 @@ const DashboardLayout = () => {
           <button type="button" aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'} className="md:hidden p-2 text-gray-600" onClick={() => setMenuOuvert((o) => !o)}>
             {menuOuvert ? <FiX size={22} /> : <FiMenu size={22} />}
           </button>
-          <div className="flex-1" />
+          <nav aria-label="Liens rapides" className="flex-1 flex items-center gap-1 sm:gap-2 text-sm font-semibold">
+            <Link to="/" className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary">
+              <FiHome aria-hidden="true" size={16} /> <span className="hidden sm:inline">Accueil</span>
+            </Link>
+            {slug && (
+              <Link to={`/b/${slug}`} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-gray-600 hover:bg-background-alt hover:text-primary">
+                <FiShoppingBag aria-hidden="true" size={16} /> Voir ma boutique
+              </Link>
+            )}
+          </nav>
           {slug && <PartagerLien slug={slug} onPartage={aPartage} />}
         </header>
 
