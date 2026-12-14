@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import SceneEmballage, { PRODUITS_EMBALLAGE, DUREE_APPROCHE, DUREE_DEPOSE, POSE_A_PLAT, rabattre, TAILLE } from '../components/accueil/SceneEmballage';
+import SceneEmballage, { PRODUITS_EMBALLAGE, DUREE_APPROCHE, DUREE_DEPOSE, POSE_A_PLAT, pivoter, bordCouvercle, TAILLE } from '../components/accueil/SceneEmballage';
 
 function Banc() {
   const ref = useRef(null);
@@ -37,17 +37,23 @@ describe('SceneEmballage', () => {
     }
   });
 
-  it('rabattre : la charnière ne bouge pas ; à 0 tout est écrasé sur elle ; à 1 rien ne bouge', () => {
+  it('pivoter : la charnière ne bouge pas et le bord du couvercle va où on le demande', () => {
     const o = [244, 353]; const u = [356, 116]; const v = [60, -357];
     const autreBout = [o[0] + u[0], o[1] + u[1]];
-    const bord = [o[0] + v[0], o[1] + v[1]];
-    for (const s of [0, 0.5, 1]) {
-      const m = rabattre(o, u, v, s);
+    for (const t of [0, 0.3, 0.7, 1]) {
+      const w = bordCouvercle(t);
+      const m = pivoter(o, u, v, w);
       appliquer(m, o).forEach((c, i) => expect(c).toBeCloseTo(o[i], 6));
       appliquer(m, autreBout).forEach((c, i) => expect(c).toBeCloseTo(autreBout[i], 6));
+      appliquer(m, [o[0] + v[0], o[1] + v[1]]).forEach((c, i) => expect(c).toBeCloseTo(o[i] + w[i], 6));
     }
-    appliquer(rabattre(o, u, v, 0), bord).forEach((c, i) => expect(c).toBeCloseTo(o[i], 6));
-    appliquer(rabattre(o, u, v, 1), bord).forEach((c, i) => expect(c).toBeCloseTo(bord[i], 6));
+  });
+
+  it('le couvercle tourne en arc (debout → à plat) au lieu de s\'écraser sur la charnière', () => {
+    expect(bordCouvercle(0)).toEqual([60, -357]);
+    bordCouvercle(1).forEach((c, i) => expect(c).toBeCloseTo([-192, 142][i], 6));
+    // À mi-course, le bord reste loin de la charnière : il décrit un arc, il ne passe pas par elle (il raccourcit seulement quand il fait face à l’œil).
+    for (const t of [0.25, 0.5, 0.75]) expect(Math.hypot(...bordCouvercle(t))).toBeGreaterThan(120);
   });
 
   it('pose à plat : rotation + inclinaison + échelle redonnent la base (charnière, profondeur) de la boîte', () => {

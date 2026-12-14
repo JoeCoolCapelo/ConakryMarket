@@ -48,21 +48,29 @@ export const DUREE_APPROCHE = 0.05; // entrée dans le champ jusqu'au survol de 
 export const DUREE_DEPOSE = 0.03; // descente au fond
 
 /**
- * Transformation affine qui laisse fixe le point `o` et la droite de direction `u`, et contracte d'un facteur `s`
- * dans la direction `v` (s = 1 : identité ; s = 0 : tout est écrasé sur la droite). Rend [a, b, c, d, e, f]
- * au sens de matrix() en CSS et en SVG.
+ * Transformation affine qui laisse fixe le point `o` et la droite de direction `u` (la charnière), et envoie le
+ * vecteur `v` sur `w`. Rend [a, b, c, d, e, f] au sens de matrix() en CSS et en SVG.
  */
-export function rabattre(o, u, v, s) {
+export function pivoter(o, u, v, w) {
   const det = u[0] * v[1] - u[1] * v[0];
-  // M = [u v] · diag(1, s) · [u v]⁻¹
+  // M = [u w] · [u v]⁻¹
   const inv = [v[1] / det, -v[0] / det, -u[1] / det, u[0] / det]; // [[i0 i1],[i2 i3]]
-  const a = u[0] * inv[0] + s * v[0] * inv[2];
-  const c = u[0] * inv[1] + s * v[0] * inv[3];
-  const b = u[1] * inv[0] + s * v[1] * inv[2];
-  const d = u[1] * inv[1] + s * v[1] * inv[3];
+  const a = u[0] * inv[0] + w[0] * inv[2];
+  const c = u[0] * inv[1] + w[0] * inv[3];
+  const b = u[1] * inv[0] + w[1] * inv[2];
+  const d = u[1] * inv[1] + w[1] * inv[3];
   const e = o[0] - (a * o[0] + c * o[1]);
   const f = o[1] - (b * o[0] + d * o[1]);
   return [a, b, c, d, e, f];
+}
+
+/**
+ * Bord libre du couvercle quand il a tourné de `t` × 90° autour de la charnière (t = 0 : debout ; t = 1 : fermé
+ * à plat). Vu de loin, une rotation se projette en arc d'ellipse : cos·(debout) + sin·(à plat).
+ */
+export function bordCouvercle(t) {
+  const a = (t * Math.PI) / 2;
+  return [Math.cos(a) * V_COUVERCLE[0] + Math.sin(a) * V_DESSUS[0], Math.cos(a) * V_COUVERCLE[1] + Math.sin(a) * V_DESSUS[1]];
 }
 
 const CHARNIERE = [B[0] - A[0], B[1] - A[1]];
@@ -173,16 +181,19 @@ export default function SceneEmballage({ declencheur }) {
       const texte = refTexte.current;
       const boite = refBoite.current;
 
-      // Couvercle et dessus : rabattus autour de la charnière par une matrice recalculée à chaque image.
-      const etat = { couvercle: 1, dessus: 0 };
+      // Couvercle : il tourne autour de la charnière (son bord décrit un arc). Tant qu'on voit son intérieur, on
+      // montre la photo du couvercle ; une fois passé la verticale de l'œil, c'est sa face extérieure (le dessus).
+      const etat = { angle: 0 };
       const appliquer = () => {
-        const m = rabattre(A, CHARNIERE, V_COUVERCLE, etat.couvercle);
+        const w = bordCouvercle(etat.angle);
+        const interieur = CHARNIERE[0] * w[1] - CHARNIERE[1] * w[0] < 0;
+        const m = pivoter(A, CHARNIERE, V_COUVERCLE, w);
         const kk = k();
         couvercle.style.transform = `matrix(${m[0]}, ${m[1]}, ${m[2]}, ${m[3]}, ${m[4] * kk}, ${m[5] * kk})`;
-        couvercle.style.visibility = etat.couvercle > 0.01 ? 'visible' : 'hidden';
-        const t = rabattre(A, CHARNIERE, V_DESSUS, Math.max(etat.dessus, 0.001));
+        couvercle.style.visibility = interieur ? 'visible' : 'hidden';
+        const t = pivoter(A, CHARNIERE, V_DESSUS, w);
         dessus.setAttribute('transform', `matrix(${t.join(' ')})`);
-        dessus.style.visibility = etat.dessus > 0.01 ? 'visible' : 'hidden';
+        dessus.style.visibility = interieur ? 'hidden' : 'visible';
       };
       appliquer();
       gsap.set(texte, { autoAlpha: 0 });
@@ -232,11 +243,9 @@ export default function SceneEmballage({ declencheur }) {
         tl.to(boite, { scaleY: 1, duration: 0.012, ease: 'back.out(3)' }, arrivee + 0.002);
       });
 
-      // Fermeture : le couvercle passe devant les articles, se rabat jusqu'à la tranche, puis le dessus se déploie
-      // depuis la charnière jusqu'au bord avant.
+      // Fermeture : le couvercle passe devant les articles et pivote autour de la charnière jusqu'à se poser à plat.
       tl.set(couvercle, { zIndex: 40 }, 0.7);
-      tl.to(etat, { couvercle: 0, duration: 0.04, ease: 'power2.in', onUpdate: appliquer }, 0.7);
-      tl.to(etat, { dessus: 1, duration: 0.04, ease: 'power2.out', onUpdate: appliquer }, 0.74);
+      tl.to(etat, { angle: 1, duration: 0.08, ease: 'power1.in', onUpdate: appliquer }, 0.7);
       tl.to(boite, { scaleY: 0.98, duration: 0.005 }, 0.778);
       tl.to(boite, { scaleY: 1, duration: 0.014, ease: 'back.out(3)' }, 0.783);
       // « Conakry Market » s'inscrit sur le dessus.
