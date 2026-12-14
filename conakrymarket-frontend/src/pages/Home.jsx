@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { FiShoppingBag, FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX, FiMapPin, FiChevronDown } from 'react-icons/fi';
+import { FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX, FiChevronDown } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { formatPrice } from '../utils/formatPrice';
-import { imageOptimisee } from '../utils/imageCloudinary';
 import * as plateforme from '../services/plateforme';
 import ColisAnime from '../components/accueil/ColisAnime';
+import LineupBoutiques from '../components/accueil/LineupBoutiques';
 
 // Hook d'animation de compteur
 const useCounter = (target, duration = 1500, started = false) => {
@@ -108,6 +108,9 @@ const Home = () => {
     <div className="min-h-screen bg-[#FDFDFD]">
       {/* Ouverture : colis animé au défilement */}
       <ColisAnime />
+
+      {/* La vitrine : les boutiques mises en avant (le « lineup » de la vidéo de référence) */}
+      <LineupBoutiques boutiques={boutiques} />
 
       {/* Avantages */}
       <section className="py-16 bg-[#FDFDFD] relative z-20 rounded-t-3xl shadow-sm">
@@ -216,50 +219,6 @@ const Home = () => {
       </section>
 
 
-
-      {/* Boutiques vitrines : cachée tant que la liste est vide */}
-      {boutiques.length > 0 && (
-        <section className="py-24 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-12"
-            >
-              <h2 className="text-4xl font-black text-gray-900 mb-3 tracking-tight">Ils vendent déjà sur ConakryMarket</h2>
-              <p className="text-xl text-gray-500">Découvrez quelques boutiques de commerçants guinéens</p>
-            </motion.div>
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              {boutiques.map((b) => (
-                <motion.div key={b.slug} variants={itemVariants}>
-                  <Link to={`/b/${b.slug}`} className="group block rounded-3xl overflow-hidden bg-white border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all">
-                    <div className="h-32 bg-gray-100 relative" style={{ backgroundColor: b.couleur_principale || undefined }}>
-                      {b.banniere_url && <img src={imageOptimisee(b.banniere_url, 600)} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                    </div>
-                    <div className="p-5 flex items-start gap-4">
-                      <div className="w-14 h-14 -mt-12 rounded-2xl overflow-hidden border-4 border-white shadow-md bg-white shrink-0 flex items-center justify-center text-primary">
-                        {b.logo_url ? <img src={imageOptimisee(b.logo_url, 200)} alt="" className="w-full h-full object-cover" /> : <FiShoppingBag size={22} />}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-lg font-black text-gray-900 group-hover:text-primary transition-colors truncate">{b.nom}</h3>
-                        {b.ville && <p className="text-xs font-bold text-gray-400 flex items-center gap-1 mt-0.5"><FiMapPin size={12} /> {b.ville}</p>}
-                        {b.description && <p className="text-sm text-gray-500 mt-2 line-clamp-2">{b.description}</p>}
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </section>
-      )}
 
       {/* Tarifs */}
       <section id="tarifs" className="py-24 bg-white scroll-mt-20">

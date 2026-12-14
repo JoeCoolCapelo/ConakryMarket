@@ -2,7 +2,9 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ColisAnime, { LEGENDES_COLIS, opaciteBoutonFinal, opaciteTitre } from '../components/accueil/ColisAnime';
+import ColisAnime, {
+  CHAPITRES, KRAFT, LEGENDES_COLIS, NUIT, decalageHorizontal, fondScene, opaciteBoutonFinal, opaciteMarque, opaciteTitre,
+} from '../components/accueil/ColisAnime';
 import { webglDisponible } from '../utils/webgl';
 
 // WebGL : absent par défaut (comme jsdom) ; chaque test peut le simuler.
@@ -52,8 +54,9 @@ describe('ColisAnime', () => {
     simulerMouvementReduit(false); monter();
     expect(screen.getByTestId('scene-colis')).toBeInTheDocument();
     for (const l of LEGENDES_COLIS) expect(screen.getAllByText(l)).toHaveLength(1);
-    expect(screen.getByText('ConakryMarket')).toBeInTheDocument();
-    expect(screen.getByText('Livré à Conakry')).toBeInTheDocument();
+    const dessin = screen.getByTestId('colis-dessine');
+    expect(within(dessin).getByText('ConakryMarket')).toBeInTheDocument();
+    expect(within(dessin).getByText('Livré à Conakry')).toBeInTheDocument();
   });
 
   it('mouvement réduit : pas de scène collée, légendes en liste', () => {
@@ -156,6 +159,37 @@ describe('ColisAnime', () => {
     expect(opaciteBoutonFinal(0.97)).toBe(1);
     expect(opaciteBoutonFinal(0.85)).toBe(0);
     expect(opaciteBoutonFinal(0)).toBe(0);
+  });
+
+  it('les deux chapitres sont de vrais titres, une seule fois chacun, masqués hors de leur moment', () => {
+    simulerMouvementReduit(false); monter();
+    // Hors de leur moment, ils sont en visibility: hidden (nom accessible vide) : on compare le texte.
+    const titres = screen.getAllByRole('heading', { level: 2, hidden: true });
+    expect(titres.map((t) => t.textContent)).toEqual(CHAPITRES.map((c) => c.titre.join(' ')));
+    for (const t of titres) expect(t.parentElement.style.visibility).toBe('hidden');
+  });
+
+  it('fond : nuit au hero, kraft pendant l\'éclaté et la mise en carton, nuit pour la marque finale', () => {
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lire = (c) => (c.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map((n) => Math.round(Number(n)));
+    expect(lire(fondScene(0))).toEqual(rgb(NUIT));
+    expect(lire(fondScene(0.3))).toEqual(rgb(KRAFT));
+    expect(lire(fondScene(0.6))).toEqual(rgb(KRAFT));
+    expect(lire(fondScene(1))).toEqual(rgb(NUIT));
+  });
+
+  it('chapitres et marque géante ne se chevauchent pas, et la marque est pleine en fin de course', () => {
+    const [c1, c2] = CHAPITRES;
+    expect(c1.fenetre[3]).toBeLessThanOrEqual(c2.fenetre[0]);
+    expect(c2.fenetre[3]).toBeLessThanOrEqual(0.8);
+    expect(opaciteMarque(0.75)).toBe(0);
+    expect(opaciteMarque(1)).toBe(1);
+  });
+
+  it('grand écran : le colis est à droite des titres puis revient au centre', () => {
+    expect(decalageHorizontal(0)).toBeGreaterThan(0);
+    expect(decalageHorizontal(0.3)).toBeGreaterThan(0);
+    expect(decalageHorizontal(1)).toBe(0);
   });
 
   it("le titre a disparu avant que les produits ne s'écartent (0,15)", () => {

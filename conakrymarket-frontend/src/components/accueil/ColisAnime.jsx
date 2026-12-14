@@ -1,4 +1,4 @@
-import React, { Component, Suspense, lazy, useCallback, useRef, useState } from 'react';
+import React, { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
 import { motion, transform, useScroll, useTransform } from 'framer-motion';
@@ -226,12 +226,49 @@ const decalageTitre = transform([0, 0.06, FIN_TITRE], [0, 0, -60]);
 export const opaciteBoutonFinal = transform([0.9, 0.97], [0, 1]);
 const decalageBoutonFinal = transform([0.9, 0.97], [16, 0]);
 
+// Fond de la scène, comme dans la vidéo de référence : sombre au hero, kraft pendant l'éclaté et la mise en
+// carton, de nouveau sombre pour la fermeture et la grande composition de marque.
+export const NUIT = '#161B33';
+export const KRAFT = '#E9DCC6';
+export const fondScene = transform([0, 0.12, 0.2, 0.66, 0.76, 1], [NUIT, NUIT, KRAFT, KRAFT, NUIT, NUIT]);
+// Part de « sombre » du fond (0 = kraft, 1 = nuit) : lueurs décoratives visibles seulement sur fond sombre.
+const partSombre = transform([0, 0.12, 0.2, 0.66, 0.76, 1], [1, 1, 0, 0, 1, 1]);
+
+// Chapitres (grands titres condensés, comme « The stack » dans la référence) : [apparition, disparition].
+export const CHAPITRES = [
+  { titre: ['Votre boutique,', 'couche par couche.'], texte: 'Un catalogue, les commandes sur WhatsApp, le paiement Orange Money.', fenetre: [0.17, 0.22, 0.4, 0.45] },
+  { titre: ['Commande reçue.', 'Colis bouclé.'], texte: 'Vos clients commandent, vous préparez et vous livrez.', fenetre: [0.47, 0.52, 0.66, 0.7] },
+];
+
+// Grande composition de marque, une fois le colis fermé (logo géant derrière le colis, comme la face de la boîte).
+export const opaciteMarque = transform([0.8, 0.9], [0, 1]);
+const echelleMarque = transform([0.8, 0.95], [1.25, 1]);
+
 // Légendes : pendant l'éclaté.
 const opaciteLegende = transform([0.2, 0.28, 0.4, 0.45], [0, 1, 1, 0]);
 
 // Arrivée : le colis est un peu plus bas et plus petit sous le titre, puis prend sa place quand le titre part.
-const decalageArrivee = transform([0, FIN_TITRE], [12, 0]);
-const echelleArrivee = transform([0, FIN_TITRE], [0.86, 1]);
+const decalageArrivee = transform([0, FIN_TITRE], [17, 0]);
+const echelleArrivee = transform([0, FIN_TITRE], [0.8, 1]);
+
+// Grand écran : comme le produit de la référence, le colis se tient à droite des titres (en vw), puis revient au
+// centre pour la composition de marque finale.
+export const decalageHorizontal = transform([0, FIN_TITRE, 0.74, 0.84], [22, 16, 16, 0]);
+const REQUETE_GRAND_ECRAN = '(min-width: 768px)';
+
+function useGrandEcran() {
+  const [grand, setGrand] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && Boolean(window.matchMedia(REQUETE_GRAND_ECRAN)?.matches));
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia(REQUETE_GRAND_ECRAN);
+    if (!mq?.addEventListener) return undefined;
+    const maj = (e) => setGrand(e.matches);
+    mq.addEventListener('change', maj);
+    return () => mq.removeEventListener('change', maj);
+  }, []);
+  return grand;
+}
 
 /* ------------------------------------------------------------------ */
 /* Version dessinée (secours : sans WebGL et pendant le chargement 3D) */
@@ -339,6 +376,28 @@ const Legende = React.forwardRef(function Legende({ p, children }, ref) {
   );
 });
 
+// Titre de chapitre : texte réel (lisible par les lecteurs d'écran), masqué hors de sa fenêtre.
+function Chapitre({ p, chapitre }) {
+  const [a, b, c, d] = chapitre.fenetre;
+  const opacity = useTransform(p, transform([a, b, c, d], [0, 1, 1, 0]));
+  const x = useTransform(p, (v) => `${transform([a, b, c, d], [-40, 0, 0, -40])(v)}px`);
+  const visibility = useTransform(p, (v) => (v > a && v < d ? 'visible' : 'hidden'));
+  return (
+    <motion.div
+      style={{ opacity, x, visibility }}
+      className="absolute z-30 left-0 bottom-0 px-5 pb-10 max-w-[34rem] md:pl-12 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:pl-20 pointer-events-none"
+    >
+      <h2 className="font-affiche text-[2.6rem] leading-[0.95] sm:text-6xl lg:text-7xl text-nuit tracking-tight">
+        {/* Espace en fin de ligne : les lecteurs d'écran lisent « boutique, couche », pas « boutique,couche ». */}
+        {chapitre.titre.map((ligne, i) => (
+          <span key={ligne} className="block">{i < chapitre.titre.length - 1 ? `${ligne} ` : ligne}</span>
+        ))}
+      </h2>
+      <p className="mt-3 text-sm sm:text-base font-semibold text-nuit/80 max-w-xs">{chapitre.texte}</p>
+    </motion.div>
+  );
+}
+
 function ColisDefilant({ video }) {
   const refSection = useRef(null);
   const refsLegendes = useRef([]);
@@ -359,22 +418,39 @@ function ColisDefilant({ video }) {
   const yFinal = useTransform(p, decalageBoutonFinal);
   const visibiliteFinal = useTransform(p, (v) => (v > 0.9 ? 'visible' : 'hidden'));
 
+  const fond = useTransform(p, fondScene);
+  const opaciteLueurs = useTransform(p, partSombre);
+  const opaciteMarqueGeante = useTransform(p, opaciteMarque);
+  const scaleMarque = useTransform(p, echelleMarque);
+  const visibiliteMarque = useTransform(p, (v) => (v > 0.8 ? 'visible' : 'hidden'));
+
+  const grandEcran = useGrandEcran();
+  const xScene = useTransform(p, (v) => (grandEcran ? `${decalageHorizontal(v)}vw` : '0vw'));
   const yArrivee = useTransform(p, (v) => `${decalageArrivee(v)}svh`);
   const scaleArrivee = useTransform(p, echelleArrivee);
 
   const dessin = <SceneDessinee p={p} />;
 
   return (
-    <section ref={refSection} data-testid="colis-anime" className="relative h-[300svh] bg-gray-900">
-      <div data-testid="scene-colis" className="sticky top-0 h-[100svh] overflow-hidden">
-        {/* Lueurs de fond : dégradés statiques, sans filtre coûteux. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+    <section ref={refSection} data-testid="colis-anime" className="relative h-[400svh] bg-nuit">
+      <motion.div data-testid="scene-colis" style={{ backgroundColor: fond }} className="sticky top-0 h-[100svh] overflow-hidden">
+        {/* Lueurs de fond : dégradés statiques, sans filtre coûteux ; seulement sur fond sombre. */}
+        <motion.div aria-hidden="true" style={{ opacity: opaciteLueurs }} className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+
+        {/* Marque géante derrière le colis fermé (la face de la boîte dans la référence). */}
+        <motion.p
+          aria-hidden="true"
+          style={{ opacity: opaciteMarqueGeante, scale: scaleMarque, visibility: visibiliteMarque }}
+          className="absolute inset-x-0 top-[74%] md:top-[70%] text-center font-affiche text-kraft/90 leading-none whitespace-nowrap text-[13vw] tracking-tight select-none"
+        >
+          Conakry<span className="text-primary">★</span>Market
+        </motion.p>
 
         {/* Colis : vidéo si fournie, sinon 3D si possible, sinon (et pendant le chargement) version dessinée. */}
         {modeVideo ? (
           <ColisVideo progression={p} src={video.src} poster={video.poster} surEchec={quitterLaVideo} />
         ) : (
-        <motion.div aria-hidden="true" style={{ y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
+        <motion.div aria-hidden="true" style={{ x: xScene, y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
           {mode3D ? (
             <RepliSurErreur repli={dessin}>
               <Suspense fallback={dessin}>
@@ -385,9 +461,11 @@ function ColisDefilant({ video }) {
         </motion.div>
         )}
 
+        {CHAPITRES.map((c) => <Chapitre key={c.titre[0]} p={p} chapitre={c} />)}
+
         {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). */}
-        <div
-          style={{ paddingTop: `calc(50svh - ${LARGEUR_CARTON} * 0.62)` }}
+        <motion.div
+          style={{ x: xScene, paddingTop: `calc(50svh - ${LARGEUR_CARTON} * 0.62)` }}
           className="absolute inset-0 z-30 pointer-events-none flex justify-center [@media(max-height:480px)]:pl-[50%]"
         >
           <div style={{ maxWidth: `calc(${LARGEUR_CARTON} * 1.3)` }} className="grid grid-cols-3 gap-2 px-3 w-full h-max">
@@ -395,21 +473,20 @@ function ColisDefilant({ video }) {
               <Legende key={l} p={p} ref={(el) => { refsLegendes.current[i] = el; }}>{l}</Legende>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         <motion.div
           style={{ opacity: opaciteBlocTitre, y: yTitre, visibility: visibiliteTitre }}
-          className={`absolute inset-x-0 top-0 z-40 px-4 sm:px-6 pt-16 sm:pt-24 pb-10 text-center bg-gradient-to-b from-gray-900 via-gray-900/80 to-transparent [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
+          className={`absolute inset-x-0 top-0 z-40 px-5 sm:px-6 md:pl-12 lg:pl-20 pt-16 sm:pt-24 pb-10 text-center md:text-left bg-gradient-to-b from-nuit via-nuit/80 to-transparent md:bg-none md:bottom-0 md:flex md:items-center [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
         >
-          <div className={`max-w-3xl mx-auto [@media(max-height:480px)]:mx-0`}>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-3 sm:mb-4 leading-tight">
-              Créez votre boutique en ligne <br className="hidden md:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
+          <div className={`max-w-3xl mx-auto md:mx-0 md:max-w-[min(46vw,40rem)] [@media(max-height:480px)]:mx-0`}>
+            <h1 className="font-affiche text-[2.75rem] sm:text-6xl lg:text-[5.5rem] text-white tracking-tight mb-3 sm:mb-5 leading-[0.95]">
+              Créez votre boutique en ligne en 5 minutes
             </h1>
-            <p className={`text-sm sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium [@media(max-height:480px)]:hidden`}>
+            <p className={`text-sm sm:text-lg text-gray-200 max-w-xl mx-auto md:mx-0 mb-4 sm:mb-8 leading-relaxed font-medium [@media(max-height:480px)]:hidden`}>
               {TAGLINE}
             </p>
-            <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center items-center [@media(max-height:480px)]:justify-start`}>
+            <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center md:justify-start items-center [@media(max-height:480px)]:justify-start`}>
               <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
                 Créer ma boutique <FiArrowRight aria-hidden="true" />
               </Link>
@@ -421,13 +498,14 @@ function ColisDefilant({ video }) {
         {/* Bouton de fin de parcours */}
         <motion.div
           style={{ opacity: opaciteFinal, y: yFinal, visibility: visibiliteFinal }}
-          className={`absolute inset-x-0 top-[16%] z-40 flex justify-center px-4 [@media(max-height:480px)]:right-1/2`}
+          className={`absolute inset-x-0 top-[12%] z-40 flex flex-col items-center gap-4 px-4 text-center [@media(max-height:480px)]:right-1/2`}
         >
+          <p className="font-affiche text-white text-3xl sm:text-5xl leading-none">14 jours d'essai, sans engagement</p>
           <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>
             Créer ma boutique <FiArrowRight aria-hidden="true" />
           </Link>
         </motion.div>
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -438,12 +516,11 @@ function ColisDefilant({ video }) {
 
 function ColisStatique() {
   return (
-    <section data-testid="colis-anime" className="relative bg-gray-900 overflow-hidden px-4 sm:px-6 pt-24 pb-16 text-center">
+    <section data-testid="colis-anime" className="relative bg-nuit overflow-hidden px-4 sm:px-6 pt-24 pb-16 text-center">
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
       <div className="relative max-w-3xl mx-auto">
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-4 leading-tight">
-          Créez votre boutique en ligne <br className="hidden md:block" />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-secondary">en 5 minutes</span>
+        <h1 className="font-affiche text-[2.75rem] sm:text-6xl lg:text-[5.5rem] text-white tracking-tight mb-5 leading-[0.95]">
+          Créez votre boutique en ligne en 5 minutes
         </h1>
         <p className="text-base sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-8 leading-relaxed font-medium">{TAGLINE}</p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-12">

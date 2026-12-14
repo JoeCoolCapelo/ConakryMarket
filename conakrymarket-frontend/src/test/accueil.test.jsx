@@ -77,19 +77,24 @@ describe("page d'accueil", () => {
     expect(screen.getByText('Jusqu\'à 20 produits')).toBeInTheDocument();
   });
 
-  it('masque la section des boutiques vitrines quand la liste est vide', async () => {
+  it('vitrine vide : aucune boutique inventée, une invitation à créer la sienne', async () => {
     reponses({ boutiques: [] });
     monter();
     await screen.findByText('Démarrage');
-    expect(screen.queryByRole('heading', { name: /Ils vendent déjà/ })).not.toBeInTheDocument();
+    const vitrine = screen.getByTestId('lineup');
+    expect(within(vitrine).getByRole('heading', { name: 'La vitrine', level: 2 })).toBeInTheDocument();
+    expect(within(vitrine).queryByRole('link', { name: /Visiter la boutique/ })).not.toBeInTheDocument();
+    expect(within(vitrine).getByRole('link', { name: /Créer ma boutique/ })).toHaveAttribute('href', '/inscription');
   });
 
-  it('affiche les boutiques vitrines avec un lien vers leur vitrine', async () => {
+  it('vitrine : chaque boutique mise en avant mène à sa boutique', async () => {
     reponses({ boutiques: [{ nom: 'Chez Fanta', slug: 'chez-fanta', logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: 'Mode', ville: 'Conakry' }] });
     monter();
-    const titre = await screen.findByRole('heading', { name: /Ils vendent déjà/ });
-    expect(titre).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Chez Fanta/ })).toHaveAttribute('href', '/b/chez-fanta');
+    const vitrine = screen.getByTestId('lineup');
+    const lien = await within(vitrine).findByRole('link', { name: /Chez Fanta/ });
+    expect(lien).toHaveAttribute('href', '/b/chez-fanta');
+    expect(within(lien).getByRole('heading', { name: 'Chez Fanta', level: 3 })).toBeInTheDocument();
+    expect(within(vitrine).queryByRole('link', { name: /Créer ma boutique/ })).not.toBeInTheDocument();
   });
 
   it('affiche les chiffres de la plateforme', async () => {
