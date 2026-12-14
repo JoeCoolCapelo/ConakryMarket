@@ -16,18 +16,18 @@ export const classeBoutonAuth =
 /** Panneau photo : grande image biseautée sur la droite (en bas sur téléphone). */
 function Panneau({ lien }) {
   return (
-    <div className="relative overflow-hidden rounded-[1.6rem] bg-nuit h-56 sm:h-72 lg:h-auto lg:min-h-[36rem] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] lg:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]">
+    <div className="relative overflow-hidden rounded-[1.6rem] bg-nuit h-60 sm:h-80 md:h-96 lg:h-auto lg:min-h-[34rem] 2xl:min-h-[42rem] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] lg:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]">
       <img
         src={`${PHOTO}&w=900`}
         srcSet={`${PHOTO}&w=600 600w, ${PHOTO}&w=900 900w, ${PHOTO}&w=1300 1300w`}
         sizes="(min-width: 1024px) 45vw, 100vw"
         alt="Homme portant un pull bordeaux"
-        className="absolute inset-0 h-full w-full object-cover object-[50%_6%] lg:object-[50%_22%]"
+        className="absolute inset-0 h-full w-full object-cover object-[50%_8%] sm:object-[50%_12%] lg:object-[50%_25%]"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-nuit/55 via-transparent to-nuit/75" aria-hidden="true" />
 
-      <div className="relative flex items-center justify-between gap-3 p-5 sm:p-7">
-        <p className="text-sm font-bold text-white">Boutiques en ligne</p>
+      <div className="relative flex items-center justify-end sm:justify-between gap-3 p-4 sm:p-7">
+        <p className="hidden sm:block text-sm font-bold text-white">Boutiques en ligne</p>
         {lien && (
           <Link to={lien.to} className="whitespace-nowrap rounded-full border border-white/80 px-4 py-1.5 text-xs font-bold text-white hover:bg-white hover:text-nuit transition">
             {lien.libelle}
@@ -53,11 +53,11 @@ function Panneau({ lien }) {
  */
 export default function CadreAuth({ titre, sousTitre, lienPanneau, large = false, children }) {
   return (
-    <div className="min-h-[calc(100svh-4rem)] bg-[#EFEBE7] px-3 py-4 sm:px-6 sm:py-8 flex items-center justify-center">
-      <div className={`w-full ${large ? 'max-w-6xl' : 'max-w-5xl'} grid lg:grid-cols-[1fr_1.08fr] bg-white rounded-[2rem] p-2.5 sm:p-3 shadow-[0_30px_80px_-30px_rgba(23,10,14,0.35)]`}>
+    <div className="min-h-[calc(100svh-4rem)] bg-[#EFEBE7] px-3 py-4 sm:px-6 sm:py-6 lg:py-5 flex items-center justify-center">
+      <div className={`w-full ${large ? 'max-w-6xl 2xl:max-w-7xl' : 'max-w-5xl 2xl:max-w-6xl'} grid lg:grid-cols-[1fr_1.08fr] bg-white rounded-[2rem] p-2.5 sm:p-3 shadow-[0_30px_80px_-30px_rgba(23,10,14,0.35)]`}>
         <Panneau lien={lienPanneau} />
 
-        <div className="flex flex-col px-3 pt-6 pb-4 sm:px-10 sm:pt-8 lg:px-12">
+        <div className="flex flex-col px-3 pt-6 pb-4 sm:px-10 sm:pt-7 lg:px-12 lg:pt-6">
           <div className="flex items-center justify-between gap-3">
             <Link to="/" className="text-lg font-black tracking-tight text-nuit">
               Conakry<span className="text-primary">Market</span>
@@ -67,11 +67,11 @@ export default function CadreAuth({ titre, sousTitre, lienPanneau, large = false
             </Link>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center py-8 lg:py-12">
+          <div className={`flex-1 flex flex-col justify-center py-8 ${large ? 'lg:py-5' : 'lg:py-10'}`}>
             <div className={`w-full mx-auto ${large ? 'max-w-lg' : 'max-w-sm'}`}>
-              <h1 className="text-center text-4xl sm:text-5xl font-black tracking-tight text-nuit">{titre}</h1>
+              <h1 className={`text-center text-4xl font-black tracking-tight text-nuit ${large ? 'sm:text-[2.6rem]' : 'sm:text-5xl'}`}>{titre}</h1>
               <p className="mt-2 text-center text-sm text-stone-500">{sousTitre}</p>
-              <div className="mt-8">{children}</div>
+              <div className={large ? 'mt-6' : 'mt-8'}>{children}</div>
             </div>
           </div>
         </div>

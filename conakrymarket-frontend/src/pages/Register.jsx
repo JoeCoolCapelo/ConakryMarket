@@ -84,7 +84,7 @@ const Register = () => {
 
   return (
     <CadreAuth large titre="Créez votre boutique" sousTitre="Votre compte et votre boutique, prêts en 5 minutes." lienPanneau={{ to: '/connexion', libelle: 'Se connecter' }}>
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {erreurGenerale && (
           <p role="alert" className="text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{erreurGenerale}</p>
         )}
@@ -135,7 +135,7 @@ const Register = () => {
           </FormField>
         </div>
 
-        <div className="pt-5 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="pt-4 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField id="boutique_nom" label="Nom de la boutique" erreur={erreurs.boutique_nom}>
             <input
               id="boutique_nom" type="text" name="boutique_nom" required
@@ -184,7 +184,7 @@ const Register = () => {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-stone-500">
+      <p className="mt-5 text-center text-sm text-stone-500">
         Déjà inscrit ?{' '}
         <Link to="/connexion" className="font-bold text-primary hover:text-primary-dark">Se connecter</Link>
       </p>
