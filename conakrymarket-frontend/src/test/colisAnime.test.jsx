@@ -28,7 +28,7 @@ const simulerMouvementReduit = (reduit) => vi.stubGlobal('matchMedia', vi.fn().m
   matches: reduit, addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 
-const monter = () => render(<MemoryRouter><ColisAnime /></MemoryRouter>);
+const monter = (props = {}) => render(<MemoryRouter><ColisAnime {...props} /></MemoryRouter>);
 
 beforeEach(() => {
   webglDisponible.mockClear();
@@ -124,6 +124,31 @@ describe('ColisAnime', () => {
     expect(screen.queryByTestId('canvas-colis')).toBeNull();
     expect(screen.queryByTestId('scene-colis')).toBeNull();
     expect(webglDisponible).not.toHaveBeenCalled();
+  });
+
+  it('avec une vidéo fournie : la vidéo remplace la 3D et le dessin, légendes et boutons restent', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    webglDisponible.mockReturnValue(true);
+    simulerMouvementReduit(false); monter({ video: { src: '/accueil/colis.mp4', poster: '/accueil/colis.jpg' } });
+    expect(screen.getByTestId('colis-video')).toBeInTheDocument();
+    expect(screen.queryByTestId('canvas-colis')).toBeNull();
+    expect(screen.queryByTestId('colis-dessine')).toBeNull();
+    for (const l of LEGENDES_COLIS) expect(screen.getAllByText(l)).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /Créer ma boutique/ }).length).toBeGreaterThan(0);
+  });
+
+  it('vidéo introuvable : retour au dessin (sans WebGL)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    simulerMouvementReduit(false); monter({ video: { src: '/absente.mp4' } });
+    expect(await screen.findByTestId('colis-dessine')).toBeInTheDocument();
+    expect(screen.queryByTestId('colis-video')).toBeNull();
+  });
+
+  it('mouvement réduit : pas de vidéo, même fournie', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    simulerMouvementReduit(true); monter({ video: { src: '/accueil/colis.mp4' } });
+    expect(screen.queryByTestId('colis-video')).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('le bouton final atteint une opacité de 1 en fin de course', () => {

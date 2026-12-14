@@ -77,6 +77,7 @@ test('CSP compatible avec le frontend', async () => {
   expect(csp).toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
   expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
   expect(csp).toContain("connect-src 'self'");
+  expect(csp).toContain("media-src 'self' blob:");
   expect(csp).toContain("frame-ancestors 'none'");
 });
 

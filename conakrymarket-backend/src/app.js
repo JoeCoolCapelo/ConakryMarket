@@ -31,6 +31,8 @@ function createApp({ extraRoutes } = {}) {
         'font-src': ["'self'", 'https://fonts.gstatic.com'],
         'script-src': ["'self'"],
         'connect-src': ["'self'"],
+        // Vidéo du colis de l'accueil : chargée entière puis lue depuis une URL blob: (défilement fluide).
+        'media-src': ["'self'", 'blob:'],
         'frame-ancestors': ["'none'"],
       },
     },

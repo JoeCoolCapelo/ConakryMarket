@@ -4,6 +4,8 @@ import { FiArrowRight } from 'react-icons/fi';
 import { motion, transform, useScroll, useTransform } from 'framer-motion';
 import useMouvementReduit from '../../hooks/useMouvementReduit';
 import { webglDisponible } from '../../utils/webgl';
+import ColisVideo from './ColisVideo';
+import { VIDEO_COLIS } from './videoColis';
 
 export const LEGENDES_COLIS = [
   'Votre catalogue en ligne',
@@ -337,7 +339,7 @@ const Legende = React.forwardRef(function Legende({ p, children }, ref) {
   );
 });
 
-function ColisDefilant() {
+function ColisDefilant({ video }) {
   const refSection = useRef(null);
   const refsLegendes = useRef([]);
   const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
@@ -345,6 +347,9 @@ function ColisDefilant() {
   // 3D seulement si WebGL est disponible (ce composant n'est monté qu'hors mouvement réduit).
   const [mode3D, setMode3D] = useState(() => webglDisponible());
   const revenirAuDessin = useCallback(() => setMode3D(false), []);
+  // Vidéo réaliste si elle est fournie ; en cas d'échec de chargement, retour à la 3D (ou au dessin).
+  const [modeVideo, setModeVideo] = useState(Boolean(video));
+  const quitterLaVideo = useCallback(() => setModeVideo(false), []);
 
   const opaciteBlocTitre = useTransform(p, opaciteTitre);
   const yTitre = useTransform(p, decalageTitre);
@@ -365,7 +370,10 @@ function ColisDefilant() {
         {/* Lueurs de fond : dégradés statiques, sans filtre coûteux. */}
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
 
-        {/* Colis : 3D si possible, sinon (et pendant le chargement) version dessinée. */}
+        {/* Colis : vidéo si fournie, sinon 3D si possible, sinon (et pendant le chargement) version dessinée. */}
+        {modeVideo ? (
+          <ColisVideo progression={p} src={video.src} poster={video.poster} surEchec={quitterLaVideo} />
+        ) : (
         <motion.div aria-hidden="true" style={{ y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
           {mode3D ? (
             <RepliSurErreur repli={dessin}>
@@ -375,6 +383,7 @@ function ColisDefilant() {
             </RepliSurErreur>
           ) : dessin}
         </motion.div>
+        )}
 
         {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). */}
         <div
@@ -456,7 +465,7 @@ function ColisStatique() {
   );
 }
 
-export default function ColisAnime() {
+export default function ColisAnime({ video = VIDEO_COLIS }) {
   const reduit = useMouvementReduit();
-  return reduit ? <ColisStatique /> : <ColisDefilant />;
+  return reduit ? <ColisStatique /> : <ColisDefilant video={video} />;
 }
