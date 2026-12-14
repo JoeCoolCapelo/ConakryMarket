@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, within, act } from '@testing-library/react';
+import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ColisAnime, {
   CHAPITRES, KRAFT, LEGENDES_COLIS, NUIT, decalageHorizontal, fondScene, opaciteBoutonFinal, opaciteMarque, opaciteTitre,
@@ -30,7 +30,8 @@ const simulerMouvementReduit = (reduit) => vi.stubGlobal('matchMedia', vi.fn().m
   matches: reduit, addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 
-const monter = (props = {}) => render(<MemoryRouter><ColisAnime {...props} /></MemoryRouter>);
+// Par défaut sans photos : ces tests couvrent la 3D et le dessin ; les photos ont leurs propres tests.
+const monter = (props = {}) => render(<MemoryRouter><ColisAnime photos={null} {...props} /></MemoryRouter>);
 
 beforeEach(() => {
   webglDisponible.mockClear();
@@ -152,6 +153,30 @@ describe('ColisAnime', () => {
     simulerMouvementReduit(true); monter({ video: { src: '/accueil/colis.mp4' } });
     expect(screen.queryByTestId('colis-video')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('avec photos : la scène photo remplace la 3D, sans canvas', () => {
+    webglDisponible.mockReturnValue(true);
+    simulerMouvementReduit(false); monter({ photos: { produits: '/p.webp', colis: '/c.webp' } });
+    const scene = screen.getByTestId('colis-photos');
+    expect([...scene.querySelectorAll('img')].map((i) => i.getAttribute('src')).sort()).toEqual(['/c.webp', '/p.webp']);
+    expect(screen.queryByTestId('canvas-colis')).toBeNull();
+    for (const l of LEGENDES_COLIS) expect(screen.getAllByText(l)).toHaveLength(1);
+  });
+
+  it('avec photos : une image introuvable ramène au dessin (sans WebGL)', () => {
+    simulerMouvementReduit(false); monter({ photos: { produits: '/p.webp', colis: '/absente.webp' } });
+    const boite = [...screen.getByTestId('colis-photos').querySelectorAll('img')].find((i) => i.getAttribute('src') === '/absente.webp');
+    fireEvent.error(boite);
+    expect(screen.queryByTestId('colis-photos')).toBeNull();
+    expect(screen.getByTestId('colis-dessine')).toBeInTheDocument();
+  });
+
+  it('avec photos et mouvement réduit : la photo de la boîte, décorative', () => {
+    simulerMouvementReduit(true); monter({ photos: { produits: '/p.webp', colis: '/c.webp' } });
+    const img = screen.getByTestId('colis-anime').querySelector('img');
+    expect(img).toHaveAttribute('src', '/c.webp');
+    expect(img).toHaveAttribute('alt', '');
   });
 
   it('le bouton final atteint une opacité de 1 en fin de course', () => {

@@ -6,6 +6,8 @@ import useMouvementReduit from '../../hooks/useMouvementReduit';
 import { webglDisponible } from '../../utils/webgl';
 import ColisVideo from './ColisVideo';
 import { VIDEO_COLIS } from './videoColis';
+import ScenePhotos from './ScenePhotos';
+import { PHOTOS_COLIS } from './photosColis';
 
 export const LEGENDES_COLIS = [
   'Votre catalogue en ligne',
@@ -398,7 +400,7 @@ function Chapitre({ p, chapitre }) {
   );
 }
 
-function ColisDefilant({ video }) {
+function ColisDefilant({ video, photos }) {
   const refSection = useRef(null);
   const refsLegendes = useRef([]);
   const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
@@ -409,6 +411,9 @@ function ColisDefilant({ video }) {
   // Vidéo réaliste si elle est fournie ; en cas d'échec de chargement, retour à la 3D (ou au dessin).
   const [modeVideo, setModeVideo] = useState(Boolean(video));
   const quitterLaVideo = useCallback(() => setModeVideo(false), []);
+  // Photos (produits puis boîte) si fournies : priorité sur la 3D ; si une image manque, retour à la 3D.
+  const [modePhotos, setModePhotos] = useState(Boolean(photos));
+  const quitterLesPhotos = useCallback(() => setModePhotos(false), []);
 
   const opaciteBlocTitre = useTransform(p, opaciteTitre);
   const yTitre = useTransform(p, decalageTitre);
@@ -451,7 +456,9 @@ function ColisDefilant({ video }) {
           <ColisVideo progression={p} src={video.src} poster={video.poster} surEchec={quitterLaVideo} />
         ) : (
         <motion.div aria-hidden="true" style={{ x: xScene, y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
-          {mode3D ? (
+          {modePhotos ? (
+            <ScenePhotos p={p} produits={photos.produits} colis={photos.colis} surEchec={quitterLesPhotos} />
+          ) : mode3D ? (
             <RepliSurErreur repli={dessin}>
               <Suspense fallback={dessin}>
                 <Scene3DColis progression={p} legendesRefs={refsLegendes} surEchec={revenirAuDessin} />
@@ -514,7 +521,7 @@ function ColisDefilant({ video }) {
 /* Version mouvement réduit : hero simple, colis fermé, légendes       */
 /* ------------------------------------------------------------------ */
 
-function ColisStatique() {
+function ColisStatique({ photos }) {
   return (
     <section data-testid="colis-anime" className="relative bg-nuit overflow-hidden px-4 sm:px-6 pt-24 pb-16 text-center">
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
@@ -529,9 +536,13 @@ function ColisStatique() {
           </Link>
           <a href="#comment-ca-marche" className={CLASSE_BOUTON_SECONDAIRE}>Comment ça marche</a>
         </div>
-        <div aria-hidden="true" className="w-[min(70vw,18rem)] mx-auto mb-8">
-          <ColisFerme className="w-full h-auto block" />
-        </div>
+        {photos ? (
+          <img src={photos.colis} alt="" className="w-[min(92vw,34rem)] mx-auto mb-8 rounded-[1.75rem] shadow-2xl" />
+        ) : (
+          <div aria-hidden="true" className="w-[min(70vw,18rem)] mx-auto mb-8">
+            <ColisFerme className="w-full h-auto block" />
+          </div>
+        )}
         <ul className="grid gap-3 sm:grid-cols-3 text-sm sm:text-base font-semibold text-white">
           {LEGENDES_COLIS.map((l) => (
             <li key={l} className="rounded-xl bg-white/10 border border-white/15 px-4 py-3">{l}</li>
@@ -542,7 +553,7 @@ function ColisStatique() {
   );
 }
 
-export default function ColisAnime({ video = VIDEO_COLIS }) {
+export default function ColisAnime({ video = VIDEO_COLIS, photos = PHOTOS_COLIS }) {
   const reduit = useMouvementReduit();
-  return reduit ? <ColisStatique /> : <ColisDefilant video={video} />;
+  return reduit ? <ColisStatique photos={photos} /> : <ColisDefilant video={video} photos={photos} />;
 }
