@@ -30,8 +30,8 @@ const simulerMouvementReduit = (reduit) => vi.stubGlobal('matchMedia', vi.fn().m
   matches: reduit, addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 
-// Par défaut sans photos : ces tests couvrent la 3D et le dessin ; les photos ont leurs propres tests.
-const monter = (props = {}) => render(<MemoryRouter><ColisAnime photos={null} {...props} /></MemoryRouter>);
+// Par défaut sans la scène d'emballage : ces tests couvrent la 3D et le dessin ; l'emballage a ses propres tests.
+const monter = (props = {}) => render(<MemoryRouter><ColisAnime emballage={false} {...props} /></MemoryRouter>);
 
 beforeEach(() => {
   webglDisponible.mockClear();
@@ -155,28 +155,19 @@ describe('ColisAnime', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('avec photos : la scène photo remplace la 3D, sans canvas', () => {
+  it('avec emballage : la scène GSAP remplace la 3D, sans canvas ni légendes flottantes', () => {
     webglDisponible.mockReturnValue(true);
-    simulerMouvementReduit(false); monter({ photos: { produits: '/p.webp', colis: '/c.webp' } });
-    const scene = screen.getByTestId('colis-photos');
-    expect([...scene.querySelectorAll('img')].map((i) => i.getAttribute('src')).sort()).toEqual(['/c.webp', '/p.webp']);
+    simulerMouvementReduit(false); monter({ emballage: true });
+    const scene = screen.getByTestId('scene-emballage');
+    expect(scene.querySelectorAll('[data-produit]')).toHaveLength(8);
     expect(screen.queryByTestId('canvas-colis')).toBeNull();
-    for (const l of LEGENDES_COLIS) expect(screen.getAllByText(l)).toHaveLength(1);
+    for (const l of LEGENDES_COLIS) expect(screen.queryByText(l)).toBeNull();
   });
 
-  it('avec photos : une image introuvable ramène au dessin (sans WebGL)', () => {
-    simulerMouvementReduit(false); monter({ photos: { produits: '/p.webp', colis: '/absente.webp' } });
-    const boite = [...screen.getByTestId('colis-photos').querySelectorAll('img')].find((i) => i.getAttribute('src') === '/absente.webp');
-    fireEvent.error(boite);
-    expect(screen.queryByTestId('colis-photos')).toBeNull();
-    expect(screen.getByTestId('colis-dessine')).toBeInTheDocument();
-  });
-
-  it('avec photos et mouvement réduit : la photo de la boîte, décorative', () => {
-    simulerMouvementReduit(true); monter({ photos: { produits: '/p.webp', colis: '/c.webp' } });
-    const img = screen.getByTestId('colis-anime').querySelector('img');
-    expect(img).toHaveAttribute('src', '/c.webp');
-    expect(img).toHaveAttribute('alt', '');
+  it('avec emballage et mouvement réduit : boîte fermée immobile, sans scène animée', () => {
+    simulerMouvementReduit(true); monter({ emballage: true });
+    expect(screen.queryByTestId('scene-emballage')).toBeNull();
+    expect(screen.getByTestId('colis-anime').querySelector('svg')).not.toBeNull();
   });
 
   it('le bouton final atteint une opacité de 1 en fin de course', () => {

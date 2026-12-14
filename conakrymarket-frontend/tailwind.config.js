@@ -18,9 +18,11 @@ export default {
           DEFAULT: '#FFFBEB',
           alt: '#FEF3C7',
         },
-        // Accueil : nuit indigo (pagnes teints) et kraft (le carton).
-        nuit: '#161B33',
-        kraft: '#E9DCC6',
+        // Accueil : noir bordeaux, blanc cassé, bordeaux satiné et or discret (l'emballage).
+        nuit: '#170A0E',
+        kraft: '#F2EBE3',
+        bordeaux: '#7A1426',
+        or: '#C9A45C',
         accent: {
           dark: '#1C1917',
           light: '#292524',

@@ -6,8 +6,7 @@ import useMouvementReduit from '../../hooks/useMouvementReduit';
 import { webglDisponible } from '../../utils/webgl';
 import ColisVideo from './ColisVideo';
 import { VIDEO_COLIS } from './videoColis';
-import ScenePhotos from './ScenePhotos';
-import { PHOTOS_COLIS } from './photosColis';
+import SceneEmballage, { EmballageFerme } from './SceneEmballage';
 
 export const LEGENDES_COLIS = [
   'Votre catalogue en ligne',
@@ -230,16 +229,16 @@ const decalageBoutonFinal = transform([0.9, 0.97], [16, 0]);
 
 // Fond de la scène, comme dans la vidéo de référence : sombre au hero, kraft pendant l'éclaté et la mise en
 // carton, de nouveau sombre pour la fermeture et la grande composition de marque.
-export const NUIT = '#161B33';
-export const KRAFT = '#E9DCC6';
+export const NUIT = '#170A0E';
+export const KRAFT = '#F2EBE3';
 export const fondScene = transform([0, 0.12, 0.2, 0.66, 0.76, 1], [NUIT, NUIT, KRAFT, KRAFT, NUIT, NUIT]);
 // Part de « sombre » du fond (0 = kraft, 1 = nuit) : lueurs décoratives visibles seulement sur fond sombre.
 const partSombre = transform([0, 0.12, 0.2, 0.66, 0.76, 1], [1, 1, 0, 0, 1, 1]);
 
 // Chapitres (grands titres condensés, comme « The stack » dans la référence) : [apparition, disparition].
 export const CHAPITRES = [
-  { titre: ['Votre boutique,', 'couche par couche.'], texte: 'Un catalogue, les commandes sur WhatsApp, le paiement Orange Money.', fenetre: [0.17, 0.22, 0.4, 0.45] },
-  { titre: ['Commande reçue.', 'Colis bouclé.'], texte: 'Vos clients commandent, vous préparez et vous livrez.', fenetre: [0.47, 0.52, 0.66, 0.7] },
+  { titre: ['La mode,', 'pièce par pièce.'], texte: 'Sweat, t-shirt, baskets, casquette : votre catalogue en ligne, prêt à être commandé.', fenetre: [0.17, 0.22, 0.4, 0.45] },
+  { titre: ['Le high-tech,', 'emballé avec soin.'], texte: 'Vos clients commandent sur WhatsApp, vous préparez et vous livrez.', fenetre: [0.47, 0.52, 0.66, 0.7] },
 ];
 
 // Grande composition de marque, une fois le colis fermé (logo géant derrière le colis, comme la face de la boîte).
@@ -400,7 +399,7 @@ function Chapitre({ p, chapitre }) {
   );
 }
 
-function ColisDefilant({ video, photos }) {
+function ColisDefilant({ video, emballage }) {
   const refSection = useRef(null);
   const refsLegendes = useRef([]);
   const { scrollYProgress: p } = useScroll({ target: refSection, offset: ['start start', 'end end'] });
@@ -411,9 +410,7 @@ function ColisDefilant({ video, photos }) {
   // Vidéo réaliste si elle est fournie ; en cas d'échec de chargement, retour à la 3D (ou au dessin).
   const [modeVideo, setModeVideo] = useState(Boolean(video));
   const quitterLaVideo = useCallback(() => setModeVideo(false), []);
-  // Photos (produits puis boîte) si fournies : priorité sur la 3D ; si une image manque, retour à la 3D.
-  const [modePhotos, setModePhotos] = useState(Boolean(photos));
-  const quitterLesPhotos = useCallback(() => setModePhotos(false), []);
+  // Scène d'emballage (GSAP) par défaut ; la 3D et le dessin restent disponibles (emballage={false}).
 
   const opaciteBlocTitre = useTransform(p, opaciteTitre);
   const yTitre = useTransform(p, decalageTitre);
@@ -440,13 +437,13 @@ function ColisDefilant({ video, photos }) {
     <section ref={refSection} data-testid="colis-anime" className="relative h-[400svh] bg-nuit">
       <motion.div data-testid="scene-colis" style={{ backgroundColor: fond }} className="sticky top-0 h-[100svh] overflow-hidden">
         {/* Lueurs de fond : dégradés statiques, sans filtre coûteux ; seulement sur fond sombre. */}
-        <motion.div aria-hidden="true" style={{ opacity: opaciteLueurs }} className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+        <motion.div aria-hidden="true" style={{ opacity: opaciteLueurs }} className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(122,20,38,0.55),transparent_50%),radial-gradient(circle_at_10%_100%,rgba(201,164,92,0.16),transparent_45%)]" />
 
         {/* Marque géante derrière le colis fermé (la face de la boîte dans la référence). */}
         <motion.p
           aria-hidden="true"
           style={{ opacity: opaciteMarqueGeante, scale: scaleMarque, visibility: visibiliteMarque }}
-          className="absolute inset-x-0 top-[74%] md:top-[70%] text-center font-affiche text-kraft/90 leading-none whitespace-nowrap text-[13vw] tracking-tight select-none"
+          className="absolute inset-x-0 top-[74%] md:top-[77%] text-center font-affiche text-kraft/90 leading-none whitespace-nowrap text-[13vw] md:text-[10vw] tracking-tight select-none"
         >
           Conakry<span className="text-primary">★</span>Market
         </motion.p>
@@ -456,8 +453,8 @@ function ColisDefilant({ video, photos }) {
           <ColisVideo progression={p} src={video.src} poster={video.poster} surEchec={quitterLaVideo} />
         ) : (
         <motion.div aria-hidden="true" style={{ x: xScene, y: yArrivee, scale: scaleArrivee }} className="absolute inset-0">
-          {modePhotos ? (
-            <ScenePhotos p={p} produits={photos.produits} colis={photos.colis} surEchec={quitterLesPhotos} />
+          {emballage ? (
+            <SceneEmballage declencheur={refSection} />
           ) : mode3D ? (
             <RepliSurErreur repli={dessin}>
               <Suspense fallback={dessin}>
@@ -470,7 +467,9 @@ function ColisDefilant({ video, photos }) {
 
         {CHAPITRES.map((c) => <Chapitre key={c.titre[0]} p={p} chapitre={c} />)}
 
-        {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). */}
+        {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). Pas avec l'emballage : les
+            produits passent à cet endroit, et les chapitres portent déjà le message. */}
+        {!emballage && (
         <motion.div
           style={{ x: xScene, paddingTop: `calc(50svh - ${LARGEUR_CARTON} * 0.62)` }}
           className="absolute inset-0 z-30 pointer-events-none flex justify-center [@media(max-height:480px)]:pl-[50%]"
@@ -481,6 +480,7 @@ function ColisDefilant({ video, photos }) {
             ))}
           </div>
         </motion.div>
+        )}
 
         <motion.div
           style={{ opacity: opaciteBlocTitre, y: yTitre, visibility: visibiliteTitre }}
@@ -521,10 +521,10 @@ function ColisDefilant({ video, photos }) {
 /* Version mouvement réduit : hero simple, colis fermé, légendes       */
 /* ------------------------------------------------------------------ */
 
-function ColisStatique({ photos }) {
+function ColisStatique({ emballage }) {
   return (
     <section data-testid="colis-anime" className="relative bg-nuit overflow-hidden px-4 sm:px-6 pt-24 pb-16 text-center">
-      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(234,88,12,0.3),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(4,120,87,0.3),transparent_45%)]" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(122,20,38,0.55),transparent_50%),radial-gradient(circle_at_10%_100%,rgba(201,164,92,0.16),transparent_45%)]" />
       <div className="relative max-w-3xl mx-auto">
         <h1 className="font-affiche text-[2.75rem] sm:text-6xl lg:text-[5.5rem] text-white tracking-tight mb-5 leading-[0.95]">
           Créez votre boutique en ligne en 5 minutes
@@ -536,8 +536,8 @@ function ColisStatique({ photos }) {
           </Link>
           <a href="#comment-ca-marche" className={CLASSE_BOUTON_SECONDAIRE}>Comment ça marche</a>
         </div>
-        {photos ? (
-          <img src={photos.colis} alt="" className="w-[min(92vw,34rem)] mx-auto mb-8 rounded-[1.75rem] shadow-2xl" />
+        {emballage ? (
+          <EmballageFerme className="w-[min(80vw,22rem)] mx-auto mb-8" />
         ) : (
           <div aria-hidden="true" className="w-[min(70vw,18rem)] mx-auto mb-8">
             <ColisFerme className="w-full h-auto block" />
@@ -553,7 +553,7 @@ function ColisStatique({ photos }) {
   );
 }
 
-export default function ColisAnime({ video = VIDEO_COLIS, photos = PHOTOS_COLIS }) {
+export default function ColisAnime({ video = VIDEO_COLIS, emballage = true }) {
   const reduit = useMouvementReduit();
-  return reduit ? <ColisStatique photos={photos} /> : <ColisDefilant video={video} photos={photos} />;
+  return reduit ? <ColisStatique emballage={emballage} /> : <ColisDefilant video={video} emballage={emballage} />;
 }
