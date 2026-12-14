@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import SceneEmballage, { PRODUITS_EMBALLAGE, DUREE_APPROCHE, DUREE_DEPOSE, POSE_A_PLAT, pivoter, bordCouvercle, TAILLE } from '../components/accueil/SceneEmballage';
+import SceneEmballage, { PRODUITS_EMBALLAGE, DUREE_APPROCHE, DUREE_DEPOSE, POSE_A_PLAT, pivoter, bordCouvercle, rebordsCouvercle, TAILLE } from '../components/accueil/SceneEmballage';
 
 function Banc() {
   const ref = useRef(null);
@@ -54,6 +54,14 @@ describe('SceneEmballage', () => {
     bordCouvercle(1).forEach((c, i) => expect(c).toBeCloseTo([-192, 142][i], 6));
     // À mi-course, le bord reste loin de la charnière : il décrit un arc, il ne passe pas par elle (il raccourcit seulement quand il fait face à l’œil).
     for (const t of [0.25, 0.5, 0.75]) expect(Math.hypot(...bordCouvercle(t))).toBeGreaterThan(120);
+  });
+
+  it('rabats du couvercle : une fois fermé, le rabat avant pend sous le bord avant de la boîte', () => {
+    const pts = rebordsCouvercle(1).rabat.split(' ').map((c) => c.split(',').map(Number));
+    // Les deux premiers points sont sur le bord avant ; les deux derniers, plus bas à l'écran.
+    expect(pts[3][1]).toBeGreaterThan(pts[0][1] + 20);
+    expect(pts[2][1]).toBeGreaterThan(pts[1][1] + 20);
+    expect(rebordsCouvercle(0.8).oreille).toMatch(/^M[\d.,-]+ L/);
   });
 
   it('pose à plat : rotation + inclinaison + échelle redonnent la base (charnière, profondeur) de la boîte', () => {
