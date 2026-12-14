@@ -53,7 +53,7 @@ function Panneau({ lien }) {
  */
 export default function CadreAuth({ titre, sousTitre, lienPanneau, large = false, children }) {
   return (
-    <div className="min-h-[calc(100svh-4rem)] bg-[#EFEBE7] px-3 py-4 sm:px-6 sm:py-6 lg:py-5 flex items-center justify-center">
+    <div className="min-h-[100svh] bg-[#EFEBE7] px-3 py-4 sm:px-6 sm:py-6 lg:py-5 flex items-center justify-center">
       <div className={`w-full ${large ? 'max-w-6xl 2xl:max-w-7xl' : 'max-w-5xl 2xl:max-w-6xl'} grid lg:grid-cols-[1fr_1.08fr] bg-white rounded-[2rem] p-2.5 sm:p-3 shadow-[0_30px_80px_-30px_rgba(23,10,14,0.35)]`}>
         <Panneau lien={lienPanneau} />
 
