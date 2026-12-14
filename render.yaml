@@ -24,7 +24,7 @@ services:
       # Supabase : pooler en mode transaction (…:6543/postgres?pgbouncer=true&connection_limit=5)
       - key: DATABASE_URL
         sync: false
-      # Supabase : connexion directe (…:5432/postgres), utilisée par les migrations
+      # Supabase : Session pooler (…pooler.supabase.com:5432/postgres), utilisé par les migrations (pas la connexion directe, IPv6 seulement)
       - key: DIRECT_URL
         sync: false
       # URL publique du service, sans / final (ex. https://conakrymarket.onrender.com)

@@ -7,11 +7,14 @@ Variables d'environnement : voir `conakrymarket-backend/.env.example` (la plupar
 ## 1. Supabase
 
 1. Créer un projet dans une région **Europe (Francfort)**, comme Render.
-2. Dans *Project Settings > Database*, relever :
-   - **`DATABASE_URL`** : le pooler en **mode transaction** (port 6543), avec les paramètres `?pgbouncer=true&connection_limit=5`.
-     Exemple : `postgresql://postgres.<ref>:<mot-de-passe>@<hote>:6543/postgres?pgbouncer=true&connection_limit=5`
-   - **`DIRECT_URL`** : la connexion directe (port 5432), utilisée par `prisma migrate deploy`.
-     Exemple : `postgresql://postgres.<ref>:<mot-de-passe>@<hote>:5432/postgres`
+2. Bouton **Connect** (en haut du tableau de bord), onglet *Connection string*, type *URI*. Relever :
+   - **`DATABASE_URL`** : **Transaction pooler** (port 6543), en ajoutant `?pgbouncer=true&connection_limit=5` à la fin.
+     Exemple : `postgresql://postgres.<ref>:<mot-de-passe>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=5`
+   - **`DIRECT_URL`** : **Session pooler** (port 5432), utilisé par `prisma migrate deploy`.
+     Exemple : `postgresql://postgres.<ref>:<mot-de-passe>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`
+     Ne pas prendre la *Direct connection* (`db.<ref>.supabase.co`) : elle n'est joignable qu'en IPv6, que Render ne gère pas.
+   - Remplacer `[YOUR-PASSWORD]` par le mot de passe de la base (*Project Settings > Database > Reset database password* si vous l'avez perdu).
+     S'il contient des caractères spéciaux (`@ : / ? # % &`), les encoder (`@` → `%40`, `#` → `%23`…) ou choisir un mot de passe sans ces caractères.
 3. La migration RLS (`rls`) retire tous les droits aux rôles `anon` et `authenticated` : l'API Supabase directe ne peut donc rien lire. Après le premier déploiement, vérifier dans le *SQL Editor* :
    ```sql
    SELECT grantee, table_name, privilege_type
@@ -79,7 +82,7 @@ cd conakrymarket-backend
 export NODE_ENV=production                      # toute la session suit les règles de production
 export JWT_SECRET="$(openssl rand -hex 32)"     # sert seulement à charger la configuration (32 caractères au moins)
 export FRONTEND_URL='https://<service>.onrender.com'
-export DATABASE_URL='<url-directe-supabase>' DIRECT_URL='<url-directe-supabase>'   # connexion directe, port 5432
+export DATABASE_URL='<url-session-pooler-supabase>' DIRECT_URL='<url-session-pooler-supabase>'   # Session pooler, port 5432
 npm run db:seed                                 # formules et réglages (aucune démo : NODE_ENV=production)
 read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD   # saisie masquée, 8 caractères au moins
 node scripts/createAdmin.js --email admin@exemple.com --nom "Admin"
