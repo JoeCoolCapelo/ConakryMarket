@@ -84,30 +84,7 @@ const VT = norme(V_DESSUS);
 // Repère du texte : x le long de la charnière, y vers l'avant de la boîte.
 const MATRICE_TEXTE = `matrix(${U[0]} ${U[1]} ${VT[0]} ${VT[1]} ${CENTRE_DESSUS[0]} ${CENTRE_DESSUS[1]})`;
 
-// Rabats du couvercle : rabat avant (le long du bord libre) et oreille du côté droit (le seul côté visible).
-// Ils sont perpendiculaires au couvercle ; leur hauteur est une fraction de sa longueur.
-const HAUTEUR_RABAT = 0.2;
-const plus = (...vs) => vs.reduce((s, v) => [s[0] + v[0], s[1] + v[1]], [0, 0]);
-const fois = (k, v) => [k * v[0], k * v[1]];
-const pt = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-
-/** Rabat avant et oreille quand le couvercle a tourné de `t` × 90° (formes SVG en coordonnées de la boîte). */
-export function rebordsCouvercle(t) {
-  const a = (t * Math.PI) / 2;
-  const w = bordCouvercle(t);
-  // Normale au couvercle, vers l'intérieur de la boîte : elle tourne avec lui, un quart de tour en avance.
-  const n = fois(HAUTEUR_RABAT, [Math.cos(a) * V_DESSUS[0] - Math.sin(a) * V_COUVERCLE[0], Math.cos(a) * V_DESSUS[1] - Math.sin(a) * V_COUVERCLE[1]]);
-  const aw = plus(A, w); const bw = plus(B, w);
-  const rabat = [aw, bw, plus(bw, n), plus(aw, n)].map(pt).join(' ');
-  // Oreille : collée au côté droit, pleine hauteur vers l'avant, arrondie vers la charnière.
-  const p1 = plus(B, fois(0.06, w)); const p2 = bw; const p3 = plus(bw, n); const p4 = plus(B, fois(0.3, w), n);
-  const coin = plus(B, fois(0.1, w), fois(0.9, n));
-  const oreille = `M${pt(p1)} L${pt(p2)} L${pt(p3)} L${pt(p4)} Q${pt(coin)} ${pt(p1)} Z`;
-  return { rabat, oreille };
-}
-const REBORDS_FERMES = rebordsCouvercle(1);
-
-function Dessus({ refGroupe, refPlateau, refRabat, refOreille, refTexte, cache = false }) {
+function Dessus({ refGroupe, refTexte, cache = false }) {
   return (
     <svg viewBox={`0 0 ${TAILLE} ${TAILLE}`} className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true" focusable="false">
       <defs>
@@ -117,15 +94,11 @@ function Dessus({ refGroupe, refPlateau, refRabat, refOreille, refTexte, cache =
         </linearGradient>
       </defs>
       <g ref={refGroupe} style={cache ? { visibility: 'hidden' } : undefined}>
-        <path ref={refOreille} d={REBORDS_FERMES.oreille} fill="#E6E7E3" stroke="#C3C4BF" strokeWidth="1.5" strokeLinejoin="round" />
-        <polygon ref={refRabat} points={REBORDS_FERMES.rabat} fill="#EDEEEA" stroke="#C3C4BF" strokeWidth="1.5" strokeLinejoin="round" />
-        <g ref={refPlateau}>
         <polygon points={DESSUS.map((p) => p.join(',')).join(' ')} fill="url(#se-dessus)" stroke="#C9CAC5" strokeWidth="1.5" strokeLinejoin="round" />
         <g ref={refTexte} transform={MATRICE_TEXTE}>
           <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fontFamily="Georgia, 'Times New Roman', serif" fontSize="44" fill="#5A1A1F" letterSpacing="1">
             Conakry Market
           </text>
-        </g>
         </g>
       </g>
     </svg>
@@ -142,7 +115,7 @@ export function EmballageFerme({ className = '' }) {
     <div aria-hidden="true" className={`relative aspect-square ${className}`}>
       <Calque src={`${DOSSIER}plateau.webp`} />
       <Calque src={`${DOSSIER}parois.webp`} />
-      <Dessus />
+      <Dessus refGroupe={null} refTexte={null} />
     </div>
   );
 }
@@ -185,9 +158,6 @@ export default function SceneEmballage({ declencheur }) {
   const refCouvercle = useRef(null);
   const refBoite = useRef(null);
   const refDessus = useRef(null);
-  const refPlateau = useRef(null);
-  const refRabat = useRef(null);
-  const refOreille = useRef(null);
   const refTexte = useRef(null);
   const refLueur = useRef(null);
   const refsProduits = useRef([]);
@@ -222,10 +192,7 @@ export default function SceneEmballage({ declencheur }) {
         couvercle.style.transform = `matrix(${m[0]}, ${m[1]}, ${m[2]}, ${m[3]}, ${m[4] * kk}, ${m[5] * kk})`;
         couvercle.style.visibility = interieur ? 'visible' : 'hidden';
         const t = pivoter(A, CHARNIERE, V_DESSUS, w);
-        refPlateau.current.setAttribute('transform', `matrix(${t.join(' ')})`);
-        const r = rebordsCouvercle(etat.angle);
-        refRabat.current.setAttribute('points', r.rabat);
-        refOreille.current.setAttribute('d', r.oreille);
+        dessus.setAttribute('transform', `matrix(${t.join(' ')})`);
         dessus.style.visibility = interieur ? 'hidden' : 'visible';
       };
       appliquer();
@@ -314,7 +281,7 @@ export default function SceneEmballage({ declencheur }) {
           <Calque src={`${DOSSIER}parois.webp`} className="z-30 pointer-events-none" />
           <div className="absolute inset-0 z-50 pointer-events-none">
             {/* Caché tant que la boîte est ouverte (la chronologie l'affiche à la fermeture). */}
-            <Dessus refGroupe={refDessus} refPlateau={refPlateau} refRabat={refRabat} refOreille={refOreille} refTexte={refTexte} cache />
+            <Dessus refGroupe={refDessus} refTexte={refTexte} cache />
           </div>
         </div>
       </div>
