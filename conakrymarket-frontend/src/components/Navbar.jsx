@@ -20,6 +20,7 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const espace = espaceDuRole(utilisateur?.role);
+  const surFondSombre = !scrolled && location.pathname === '/';
   const maBoutique = useMaBoutique();
 
   useEffect(() => {
@@ -51,19 +52,19 @@ const Navbar = () => {
               >
                 <img src="/logo.jpg" alt="ConakryMarket Logo" className="w-full h-full object-cover" />
               </motion.div>
-              <span className="font-black text-xl tracking-tight text-gray-900 hidden sm:block group-hover:text-primary transition-colors">
+              <span className={`font-black text-xl tracking-tight hidden sm:block group-hover:text-primary transition-colors ${surFondSombre ? 'text-white' : 'text-gray-900'}`}>
                 Conakry<span className="text-primary">Market</span>
               </span>
             </Link>
           </div>
 
-          <div className="hidden md:flex items-center space-x-6">
+          <div className="hidden lg:flex items-center space-x-6">
             {LIENS.map((lien) => (
               <a key={lien.href} href={lien.href} className="text-gray-600 hover:text-primary transition-colors font-bold text-xs tracking-wide uppercase">{lien.libelle}</a>
             ))}
           </div>
 
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center space-x-4">
             {isAuthenticated ? (
               <>
                 {maBoutique && (
@@ -96,7 +97,7 @@ const Navbar = () => {
             )}
           </div>
 
-          <div className="md:hidden flex items-center gap-4">
+          <div className="lg:hidden flex items-center gap-4">
             <button onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} className="p-2 text-gray-900 focus:outline-none bg-gray-100 rounded-full">
               {isMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
             </button>
@@ -110,7 +111,7 @@ const Navbar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white/95 backdrop-blur-xl border-t border-gray-100 overflow-hidden"
+            className="lg:hidden bg-white/95 backdrop-blur-xl border-t border-gray-100 overflow-hidden"
           >
             <div className="px-4 pt-4 pb-8 space-y-2">
               {LIENS.map((lien) => (

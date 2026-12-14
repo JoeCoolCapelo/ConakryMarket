@@ -1,7 +1,7 @@
 import React, { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
-import { motion, transform, useScroll, useTransform } from 'framer-motion';
+import { motion, transform, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
 import useMouvementReduit from '../../hooks/useMouvementReduit';
 import { webglDisponible } from '../../utils/webgl';
 import ColisVideo from './ColisVideo';
@@ -252,10 +252,31 @@ const opaciteLegende = transform([0.2, 0.28, 0.4, 0.45], [0, 1, 1, 0]);
 const decalageArrivee = transform([0, FIN_TITRE], [17, 0]);
 const echelleArrivee = transform([0, FIN_TITRE], [0.8, 1]);
 
+/**
+ * Téléphone : place la boîte dans l'espace laissé libre par les textes, quelle que soit la hauteur de l'écran.
+ * La scène (carré de côté `cote`, centré dans une hauteur `hauteur`) est mise à l'échelle autour du centre de
+ * l'écran puis décalée verticalement. `boite` : partie du carré occupée par la boîte, en fractions [haut, bas].
+ * Rend { echelle, decalage } (px) pour que cette partie tienne dans la zone [haut, bas] de l'écran.
+ */
+export function placerDansZone({ hauteur, cote, zone: [haut, bas], boite: [f1, f2], echelleMax = 1 }) {
+  const dispo = Math.max(bas - haut, 0);
+  const echelle = Math.max(Math.min(echelleMax, dispo / ((f2 - f1) * cote)), 0.35);
+  const centreBoite = hauteur / 2 + echelle * ((f1 + f2) / 2 - 0.5) * cote;
+  return { echelle, decalage: (haut + bas) / 2 - centreBoite };
+}
+
+// Partie du carré de la scène occupée par la boîte ouverte (couvercle debout) et par la boîte fermée.
+const BOITE_OUVERTE = [0.01, 0.995];
+const BOITE_FERMEE = [0.47, 0.995];
+// Hauteur de la barre de navigation une fois la page défilée (fixe, au-dessus de la scène), et marge.
+const HAUTEUR_BARRE = 76;
+const MARGE = 10;
+
 // Grand écran : comme le produit de la référence, le colis se tient à droite des titres (en vw), puis revient au
 // centre pour la composition de marque finale.
 export const decalageHorizontal = transform([0, FIN_TITRE, 0.74, 0.84], [22, 16, 16, 0]);
-const REQUETE_GRAND_ECRAN = '(min-width: 768px)';
+// Tablette en portrait comprise : en dessous de 1024 px, la boîte se place sous les textes (placerDansZone).
+const REQUETE_GRAND_ECRAN = '(min-width: 1024px)';
 
 function useGrandEcran() {
   const [grand, setGrand] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -378,13 +399,14 @@ const Legende = React.forwardRef(function Legende({ p, children }, ref) {
 });
 
 // Titre de chapitre : texte réel (lisible par les lecteurs d'écran), masqué hors de sa fenêtre.
-function Chapitre({ p, chapitre }) {
+const Chapitre = React.forwardRef(function Chapitre({ p, chapitre }, ref) {
   const [a, b, c, d] = chapitre.fenetre;
   const opacity = useTransform(p, transform([a, b, c, d], [0, 1, 1, 0]));
   const x = useTransform(p, (v) => `${transform([a, b, c, d], [-40, 0, 0, -40])(v)}px`);
   const visibility = useTransform(p, (v) => (v > a && v < d ? 'visible' : 'hidden'));
   return (
     <motion.div
+      ref={ref}
       style={{ opacity, x, visibility }}
       className="absolute z-30 left-0 bottom-0 px-5 pb-10 max-w-[34rem] md:pl-12 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:pl-20 pointer-events-none"
     >
@@ -397,7 +419,7 @@ function Chapitre({ p, chapitre }) {
       <p className="mt-3 text-sm sm:text-base font-semibold text-nuit/80 max-w-xs">{chapitre.texte}</p>
     </motion.div>
   );
-}
+});
 
 function ColisDefilant({ video, emballage }) {
   const refSection = useRef(null);
@@ -428,19 +450,84 @@ function ColisDefilant({ video, emballage }) {
 
   const grandEcran = useGrandEcran();
   const xScene = useTransform(p, (v) => (grandEcran ? `${decalageHorizontal(v)}vw` : '0vw'));
-  const yArrivee = useTransform(p, (v) => `${decalageArrivee(v)}svh`);
-  const scaleArrivee = useTransform(p, echelleArrivee);
+  // Position de la boîte. Grand écran : arrivée fixe (en svh). Téléphone : mesurée d'après les textes affichés,
+  // pour que la boîte ne passe jamais sous le titre, un chapitre, le bouton final ou la marque géante.
+  const refScene = useRef(null);
+  const refTitre = useRef(null);
+  const refsChapitres = useRef([]);
+  const refFinal = useRef(null);
+  const refMarque = useRef(null);
+  const zones = useRef(null);
+  const yArrivee = useMotionValue('0px');
+  const scaleArrivee = useMotionValue(1);
+  const placer = useCallback((v) => {
+    const z = zones.current;
+    if (grandEcran || !z) {
+      yArrivee.set(`${decalageArrivee(v)}svh`);
+      scaleArrivee.set(echelleArrivee(v));
+      return;
+    }
+    const { hauteur, cote } = z;
+    const pose = (zone, boite) => placerDansZone({ hauteur, cote, zone, boite });
+    const hero = pose(z.hero, BOITE_OUVERTE);
+    const chapitres = pose(z.chapitres, BOITE_OUVERTE);
+    const fin = pose(z.fin, BOITE_FERMEE);
+    const cles = [0, 0.06, FIN_TITRE, 0.7, 0.8, 1];
+    yArrivee.set(`${transform(cles, [hero.decalage, hero.decalage, chapitres.decalage, chapitres.decalage, fin.decalage, fin.decalage])(v)}px`);
+    scaleArrivee.set(transform(cles, [hero.echelle, hero.echelle, chapitres.echelle, chapitres.echelle, fin.echelle, fin.echelle])(v));
+  }, [grandEcran, yArrivee, scaleArrivee]);
+  useMotionValueEvent(p, 'change', placer);
+
+  useEffect(() => {
+    const scene = refScene.current;
+    if (!scene) return undefined;
+    const mesurer = () => {
+      const hauteur = scene.offsetHeight;
+      const largeur = scene.offsetWidth;
+      // Même formule que la scène d'emballage : min(94vw, 36rem, 62svh).
+      const cote = Math.min(0.94 * largeur, 576, 0.62 * hauteur);
+      const titre = refTitre.current;
+      const basTitre = titre ? (titre.offsetParent?.offsetTop ?? 0) + titre.offsetTop + titre.offsetHeight : hauteur / 2;
+      const hautsChapitres = refsChapitres.current.filter(Boolean).map((c) => c.offsetTop + 8);
+      const final = refFinal.current;
+      const marque = refMarque.current;
+      zones.current = {
+        hauteur,
+        cote,
+        // En bas, marge double : la rotation de présentation (perspective) agrandit un peu la boîte.
+        hero: [basTitre + MARGE, hauteur - 2 * MARGE],
+        chapitres: [HAUTEUR_BARRE + MARGE, (hautsChapitres.length ? Math.min(...hautsChapitres) : hauteur) - MARGE],
+        fin: [(final ? final.offsetTop + final.offsetHeight : HAUTEUR_BARRE) + MARGE, (marque ? marque.offsetTop : hauteur) - MARGE],
+      };
+      placer(p.get());
+    };
+    mesurer();
+    const observateur = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
+    // Les textes changent de hauteur quand la police d'affiche arrive : on les observe aussi.
+    [scene, refTitre.current, refFinal.current, ...refsChapitres.current].filter(Boolean).forEach((el) => observateur?.observe(el));
+    window.addEventListener('resize', mesurer);
+    document.fonts?.ready?.then(mesurer).catch(() => {});
+    document.fonts?.addEventListener?.('loadingdone', mesurer);
+    return () => {
+      observateur?.disconnect();
+      window.removeEventListener('resize', mesurer);
+      document.fonts?.removeEventListener?.('loadingdone', mesurer);
+    };
+  }, [placer, p]);
 
   const dessin = <SceneDessinee p={p} />;
 
+  // -mt-16 : la scène passe sous la barre de navigation (transparente en haut de l'accueil) ; sans cela, le
+  // bas de la scène sortirait de l'écran au chargement.
   return (
-    <section ref={refSection} data-testid="colis-anime" className="relative h-[400svh] bg-nuit">
-      <motion.div data-testid="scene-colis" style={{ backgroundColor: fond }} className="sticky top-0 h-[100svh] overflow-hidden">
+    <section ref={refSection} data-testid="colis-anime" className="relative -mt-16 h-[400svh] bg-nuit">
+      <motion.div ref={refScene} data-testid="scene-colis" style={{ backgroundColor: fond }} className="sticky top-0 h-[100svh] overflow-hidden">
         {/* Lueurs de fond : dégradés statiques, sans filtre coûteux ; seulement sur fond sombre. */}
         <motion.div aria-hidden="true" style={{ opacity: opaciteLueurs }} className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(122,20,38,0.55),transparent_50%),radial-gradient(circle_at_10%_100%,rgba(201,164,92,0.16),transparent_45%)]" />
 
         {/* Marque géante derrière le colis fermé (la face de la boîte dans la référence). */}
         <motion.p
+          ref={refMarque}
           aria-hidden="true"
           style={{ opacity: opaciteMarqueGeante, scale: scaleMarque, visibility: visibiliteMarque }}
           className="absolute inset-x-0 top-[74%] md:top-[77%] text-center font-affiche text-kraft/90 leading-none whitespace-nowrap text-[13vw] md:text-[10vw] tracking-tight select-none"
@@ -465,7 +552,7 @@ function ColisDefilant({ video, emballage }) {
         </motion.div>
         )}
 
-        {CHAPITRES.map((c) => <Chapitre key={c.titre[0]} p={p} chapitre={c} />)}
+        {CHAPITRES.map((c, i) => <Chapitre key={c.titre[0]} ref={(el) => { refsChapitres.current[i] = el; }} p={p} chapitre={c} />)}
 
         {/* Légendes (une seule copie, hors du calque masqué aux lecteurs d'écran). Pas avec l'emballage : les
             produits passent à cet endroit, et les chapitres portent déjà le message. */}
@@ -484,13 +571,13 @@ function ColisDefilant({ video, emballage }) {
 
         <motion.div
           style={{ opacity: opaciteBlocTitre, y: yTitre, visibility: visibiliteTitre }}
-          className={`absolute inset-x-0 top-0 z-40 px-5 sm:px-6 md:pl-12 lg:pl-20 pt-16 sm:pt-24 pb-10 text-center md:text-left bg-gradient-to-b from-nuit via-nuit/80 to-transparent md:bg-none md:bottom-0 md:flex md:items-center [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
+          className={`absolute inset-x-0 top-0 z-40 px-5 sm:px-6 md:pl-12 lg:pl-20 pt-24 pb-10 text-center md:text-left bg-gradient-to-b from-nuit via-nuit/80 to-transparent md:bg-none md:bottom-0 md:flex md:items-center [@media(max-height:480px)]:pt-14 [@media(max-height:480px)]:text-left [@media(max-height:480px)]:pr-[50%]`}
         >
-          <div className={`max-w-3xl mx-auto md:mx-0 md:max-w-[min(46vw,40rem)] [@media(max-height:480px)]:mx-0`}>
+          <div ref={refTitre} className={`max-w-3xl mx-auto md:mx-0 md:max-w-[min(46vw,40rem)] [@media(max-height:480px)]:mx-0`}>
             <h1 className="font-affiche text-[2.75rem] sm:text-6xl lg:text-[5.5rem] text-white tracking-tight mb-3 sm:mb-5 leading-[0.95]">
               Créez votre boutique en ligne en 5 minutes
             </h1>
-            <p className={`text-sm sm:text-lg text-gray-200 max-w-xl mx-auto md:mx-0 mb-4 sm:mb-8 leading-relaxed font-medium [@media(max-height:480px)]:hidden`}>
+            <p className={`text-sm sm:text-lg text-gray-200 max-w-xl mx-auto md:mx-0 mb-4 sm:mb-8 leading-relaxed font-medium [@media(max-height:480px)]:hidden [@media(max-width:767px)_and_(max-height:700px)]:hidden`}>
               {TAGLINE}
             </p>
             <div className={`flex flex-row flex-wrap gap-2 sm:gap-3 justify-center md:justify-start items-center [@media(max-height:480px)]:justify-start`}>
@@ -504,8 +591,9 @@ function ColisDefilant({ video, emballage }) {
 
         {/* Bouton de fin de parcours */}
         <motion.div
+          ref={refFinal}
           style={{ opacity: opaciteFinal, y: yFinal, visibility: visibiliteFinal }}
-          className={`absolute inset-x-0 top-[12%] z-40 flex flex-col items-center gap-4 px-4 text-center [@media(max-height:480px)]:right-1/2`}
+          className={`absolute inset-x-0 top-[max(12%,5.5rem)] z-40 flex flex-col items-center gap-4 px-4 text-center [@media(max-height:480px)]:right-1/2`}
         >
           <p className="font-affiche text-white text-3xl sm:text-5xl leading-none">14 jours d'essai, sans engagement</p>
           <Link to="/inscription" className={CLASSE_BOUTON_PRINCIPAL}>

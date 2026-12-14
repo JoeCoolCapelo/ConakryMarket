@@ -126,7 +126,7 @@ const Login = () => {
       </div>
 
       {/* ══════ FORM COLUMN ══════ */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-8 sm:p-12 lg:p-24 relative">
+      <div className="w-full lg:w-1/2 flex items-center justify-center px-6 pt-16 pb-8 sm:p-12 sm:pt-20 lg:p-24 relative">
         <Link to="/" className="absolute top-6 right-6 sm:top-8 sm:right-8 text-sm font-bold text-gray-400 hover:text-primary transition-colors">
           Retour à l'accueil
         </Link>

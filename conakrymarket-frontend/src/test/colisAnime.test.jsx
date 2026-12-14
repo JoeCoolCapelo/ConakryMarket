@@ -213,3 +213,17 @@ describe('ColisAnime', () => {
     expect(opaciteTitre(0.15)).toBe(0);
   });
 });
+
+describe('placerDansZone (téléphone)', () => {
+  it('la boîte tient exactement dans la zone libre, sans dépasser', async () => {
+    const { placerDansZone } = await import('../components/accueil/ColisAnime');
+    const hauteur = 640; const cote = 338;
+    for (const [zone, boite] of [[[350, 630], [0.01, 0.995]], [[86, 430], [0.01, 0.995]], [[225, 465], [0.47, 0.995]]]) {
+      const { echelle, decalage } = placerDansZone({ hauteur, cote, zone, boite });
+      const y = (f) => hauteur / 2 + echelle * (f - 0.5) * cote + decalage;
+      expect(y(boite[0])).toBeGreaterThanOrEqual(zone[0] - 0.5);
+      expect(y(boite[1])).toBeLessThanOrEqual(zone[1] + 0.5);
+      expect(echelle).toBeLessThanOrEqual(1);
+    }
+  });
+});

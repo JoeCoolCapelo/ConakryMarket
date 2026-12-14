@@ -84,7 +84,7 @@ export default function LineupBoutiques({ boutiques }) {
         La vitrine
       </motion.h2>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <p className="mt-4 sm:mt-6 max-w-xl text-base sm:text-lg font-semibold text-nuit/80">
+        <p className="mt-6 sm:mt-8 max-w-xl text-base sm:text-lg font-semibold text-nuit/80">
           {boutiques.length > 0
             ? 'Des commerçants de Guinée vendent déjà sur ConakryMarket. Entrez dans leur boutique.'
             : 'Les boutiques des commerçants de Guinée apparaîtront ici.'}
