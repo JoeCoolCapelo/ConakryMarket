@@ -1,12 +1,20 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
-import { loadFont as chargerAnton } from '@remotion/google-fonts/Anton';
-import { loadFont as chargerInter } from '@remotion/google-fonts/Inter';
+import { continueRender, delayRender } from 'remotion';
+// Polices embarquées dans le projet : le rendu ne dépend pas d'Internet.
+import '@fontsource/anton/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/inter/latin-800.css';
 import { C, E, lerp, prog } from './motion';
 import layout from './layout.json';
 
-export const ANTON = chargerAnton('normal', { subsets: ['latin'] }).fontFamily;
-export const INTER = chargerInter('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily;
+export const ANTON = 'Anton';
+export const INTER = 'Inter';
+const attentePolices = delayRender('Chargement des polices');
+Promise.all(['400 40px Anton', '500 40px Inter', '600 40px Inter', '700 40px Inter', '800 40px Inter'].map((p) => document.fonts.load(p)))
+  .then(() => continueRender(attentePolices));
 
 // ---------------------------------------------------------------------------
 // Fond : crème du site + anneaux concentriques orange qui respirent (radial-ripple-phone-chips)
