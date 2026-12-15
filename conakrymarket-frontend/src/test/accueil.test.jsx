@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -24,11 +24,14 @@ const FORMULES = [
   { id: 'f2', nom: 'Pro', prix_mensuel: 150000, prix_annuel: 1500000, max_produits: null, retirer_mention: true },
 ];
 
-const reponses = ({ boutiques = [], total = boutiques.length } = {}) => {
+const reponses = ({ vitrine } = {}) => {
   api.get.mockImplementation(async (url) => {
     if (url === '/public/formules') return { data: { formules: FORMULES } };
     if (url === '/public/chiffres') return { data: { boutiques: 42, produits: 1234, commandes: 567 } };
-    if (url === '/public/boutiques-vitrines') return { data: { boutiques, total } };
+    if (url.startsWith('/vitrine/')) {
+      if (!vitrine) throw Object.assign(new Error('introuvable'), { response: { status: 404 } });
+      return { data: vitrine };
+    }
     throw new Error(`URL inattendue ${url}`);
   });
 };
@@ -45,7 +48,7 @@ const monter = () => {
 };
 
 describe("page d'accueil", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 
   it('affiche le hero avec le bouton vers /inscription', async () => {
     reponses();
@@ -77,35 +80,32 @@ describe("page d'accueil", () => {
     expect(screen.getByText('Jusqu\'à 20 produits')).toBeInTheDocument();
   });
 
-  it('vitrine vide : aucune boutique inventée, une invitation à créer la sienne', async () => {
-    reponses({ boutiques: [] });
+  it('visiteur sans boutique visitée : aucune boutique affichée, aucune liste demandée', async () => {
+    reponses();
     monter();
     await screen.findByText('Démarrage');
-    const vitrine = screen.getByTestId('lineup');
-    expect(within(vitrine).getByRole('heading', { name: 'La vitrine', level: 2 })).toBeInTheDocument();
-    expect(within(vitrine).queryByRole('link', { name: /Visiter la boutique/ })).not.toBeInTheDocument();
-    expect(within(vitrine).getByRole('link', { name: /Créer ma boutique/ })).toHaveAttribute('href', '/inscription');
+    expect(screen.queryByTestId('lineup')).not.toBeInTheDocument();
+    expect(api.get.mock.calls.map(([url]) => url)).toEqual(expect.not.arrayContaining([expect.stringMatching(/boutiques/)]));
   });
 
-  it('vitrine : chaque boutique mise en avant mène à sa boutique', async () => {
-    reponses({ boutiques: [{ nom: 'Chez Fanta', slug: 'chez-fanta', logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: 'Mode', ville: 'Conakry' }] });
+  it('visiteur venu d\'une boutique : seule cette boutique est rappelée', async () => {
+    localStorage.setItem('cm:derniere-boutique', 'chez-fanta');
+    reponses({ vitrine: { disponible: true, boutique: { nom: 'Chez Fanta', slug: 'chez-fanta', logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: 'Mode', ville: 'Conakry' } } });
     monter();
-    const vitrine = screen.getByTestId('lineup');
-    const lien = await within(vitrine).findByRole('link', { name: /Chez Fanta/ });
-    expect(lien).toHaveAttribute('href', '/b/chez-fanta');
-    expect(within(lien).getByRole('heading', { name: 'Chez Fanta', level: 3 })).toBeInTheDocument();
-    expect(within(vitrine).queryByRole('link', { name: /Créer ma boutique/ })).not.toBeInTheDocument();
-    expect(within(vitrine).queryByRole('link', { name: /Voir toutes les boutiques/ })).not.toBeInTheDocument();
+    const vitrine = await screen.findByTestId('lineup');
+    const liens = within(vitrine).getAllByRole('link');
+    expect(liens).toHaveLength(1);
+    expect(liens[0]).toHaveAttribute('href', '/b/chez-fanta');
+    expect(api.get).toHaveBeenCalledWith('/vitrine/chez-fanta', { silencieux: true });
   });
 
-  it('vitrine : plus de trois boutiques → bouton « Voir toutes les boutiques » vers la liste', async () => {
-    const b = (n) => ({ nom: `Boutique ${n}`, slug: `b${n}`, logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: null, ville: 'Conakry' });
-    reponses({ boutiques: [b(1), b(2), b(3)], total: 7 });
+  it('boutique visitée devenue indisponible ou supprimée : rien affiché, et elle est oubliée', async () => {
+    localStorage.setItem('cm:derniere-boutique', 'disparue');
+    reponses();
     monter();
-    const vitrine = screen.getByTestId('lineup');
-    const bouton = await within(vitrine).findByRole('link', { name: /Voir toutes les boutiques \(7\)/ });
-    expect(bouton).toHaveAttribute('href', '/boutiques');
-    expect(within(vitrine).getAllByRole('link', { name: /Visiter la boutique/ })).toHaveLength(3);
+    await screen.findByText('Démarrage');
+    await waitFor(() => expect(localStorage.getItem('cm:derniere-boutique')).toBeNull());
+    expect(screen.queryByTestId('lineup')).not.toBeInTheDocument();
   });
 
   it('affiche les chiffres de la plateforme', async () => {

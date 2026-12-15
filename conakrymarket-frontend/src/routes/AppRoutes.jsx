@@ -17,7 +17,6 @@ const NotFound = lazy(() => import('../pages/NotFound'));
 const Home = lazy(() => import('../pages/Home'));
 const Register = lazy(() => import('../pages/Register'));
 const Login = lazy(() => import('../pages/Login'));
-const BoutiquesPubliques = lazy(() => import('../pages/Boutiques'));
 const MotDePasseOublie = lazy(() => import('../pages/MotDePasseOublie'));
 const ReinitialiserMotDePasse = lazy(() => import('../pages/ReinitialiserMotDePasse'));
 const DashboardLayout = lazy(() => import('../layouts/DashboardLayout'));
@@ -50,7 +49,6 @@ const AppRoutes = () => (
     <Routes>
       <Route element={<PlateformeLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/boutiques" element={<BoutiquesPubliques />} />
         <Route path="/inscription" element={<Register />} />
         <Route path="/connexion" element={<Login />} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />

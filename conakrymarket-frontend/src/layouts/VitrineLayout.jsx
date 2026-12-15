@@ -12,6 +12,7 @@ import { BoutiqueContext } from '../hooks/useBoutique';
 import { texteSurCouleur, couleurTexteSurClair } from '../utils/contraste';
 import * as vitrine from '../services/vitrine';
 import { imageOptimisee } from '../utils/imageCloudinary';
+import { retenirBoutique } from '../utils/derniereBoutique';
 
 const COULEUR_PAR_DEFAUT = '#EA580C';
 
@@ -32,7 +33,10 @@ const VitrineLayout = () => {
 
   const charger = useCallback(async () => {
     try {
-      setInfos(await vitrine.infosBoutique(slug, { silencieux: true }));
+      const donnees = await vitrine.infosBoutique(slug, { silencieux: true });
+      setInfos(donnees);
+      // Retenue pour l'accueil public, qui ne montrera que cette boutique.
+      if (donnees?.disponible) retenirBoutique(slug);
       setErreur(null);
     } catch (e) {
       setErreur(e?.response?.status === 404 ? 'introuvable' : 'autre');

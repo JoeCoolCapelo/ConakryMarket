@@ -1,15 +1,15 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { FiArrowRight, FiMapPin, FiShoppingBag } from 'react-icons/fi';
+import { FiArrowRight, FiMapPin } from 'react-icons/fi';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 import useMouvementReduit from '../../hooks/useMouvementReduit';
 
 // « Lineup » de la vidéo de référence : très grand titre qui glisse depuis la droite au défilement, puis la
-// grille des trois premières boutiques arrivées, et un bouton vers toutes les boutiques. Jamais de données
-// inventées : sans boutique, une carte invite à créer la sienne.
+// carte de la boutique d'où vient le visiteur. Aucune liste publique : un acheteur arrive par le lien d'une
+// boutique, et l'accueil ne rappelle que celle-là.
 
-export function CarteBoutique({ b }) {
+function CarteBoutique({ b }) {
   return (
     <Link
       to={`/b/${b.slug}`}
@@ -52,25 +52,7 @@ export function CarteBoutique({ b }) {
   );
 }
 
-function CarteInvitation() {
-  return (
-    <div className="flex flex-col items-center text-center justify-between gap-6 h-full rounded-2xl border-2 border-dashed border-nuit/25 p-6">
-      <div className="flex flex-col items-center">
-        <FiShoppingBag size={28} className="text-primary" aria-hidden="true" />
-        <p className="mt-4 font-affiche text-3xl leading-none text-nuit">Votre boutique peut être la première ici.</p>
-        <p className="mt-3 text-sm text-nuit/75">Elle est en ligne dès l'inscription, avec son propre lien à partager.</p>
-      </div>
-      <Link
-        to="/inscription"
-        className="inline-flex items-center gap-2 self-center rounded-full bg-primary text-white px-5 py-2.5 text-sm font-bold hover:bg-primary-dark transition-colors"
-      >
-        Créer ma boutique <FiArrowRight aria-hidden="true" />
-      </Link>
-    </div>
-  );
-}
-
-export default function LineupBoutiques({ boutiques, total = boutiques.length }) {
+export default function LineupBoutiques({ boutique }) {
   const ref = useRef(null);
   const reduit = useMouvementReduit();
   // Le titre arrive de la droite pendant que la section entre dans l'écran, et se pose quand elle atteint le haut.
@@ -88,26 +70,11 @@ export default function LineupBoutiques({ boutiques, total = boutiques.length })
       </motion.h2>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <p className="mt-6 sm:mt-8 max-w-xl text-base sm:text-lg font-semibold text-nuit/80">
-          {boutiques.length > 0
-            ? 'Des commerçants de Guinée vendent déjà sur ConakryMarket. Entrez dans leur boutique.'
-            : 'Les boutiques des commerçants de Guinée apparaîtront ici.'}
+          La boutique que vous visitiez vous attend.
         </p>
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {boutiques.map((b) => (
-            <li key={b.slug}><CarteBoutique b={b} /></li>
-          ))}
-          {boutiques.length === 0 && <li><CarteInvitation /></li>}
-        </ul>
-        {total > boutiques.length && (
-          <div className="mt-10 flex justify-center">
-            <Link
-              to="/boutiques"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-nuit text-white px-6 py-3 text-sm font-bold leading-none hover:bg-primary transition-colors"
-            >
-              Voir toutes les boutiques ({total}) <FiArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        )}
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <CarteBoutique b={boutique} />
+        </div>
       </div>
     </section>
   );

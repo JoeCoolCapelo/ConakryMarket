@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within, fireEvent, waitFor } from '@testing-library/react';
+import { screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import api from '../services/api';
 import { infosBoutique, monter, repondre, erreurApi, suiviFixture, article } from './vitrineHelpers';
 
@@ -27,6 +27,19 @@ describe('VitrineLayout', () => {
     repondre({ '/vitrine/x': infosBoutique() });
     monter('/b/x');
     expect(await screen.findByText(/Propulsé par ConakryMarket/)).toBeInTheDocument();
+  });
+
+  it('retient la boutique visitée pour l\'accueil public ; une boutique indisponible n\'est pas retenue', async () => {
+    localStorage.clear();
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    expect(localStorage.getItem('cm:derniere-boutique')).toBe('x');
+    cleanup();
+    repondre({ '/vitrine/y': infosBoutique({ disponible: false }) });
+    monter('/b/y');
+    await screen.findByText(/temporairement indisponible/i);
+    expect(localStorage.getItem('cm:derniere-boutique')).toBe('x');
   });
 
   it('boutique indisponible : page Indisponible sauf pour le suivi', async () => {

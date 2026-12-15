@@ -14,12 +14,10 @@ const simulerMouvementReduit = (reduit) => vi.stubGlobal('matchMedia', vi.fn().m
   matches: reduit, addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 
-const BOUTIQUES = [
-  { nom: 'Mode Fanta', slug: 'mode-fanta', logo_url: null, banniere_url: 'https://images.unsplash.com/photo-1?w=1600', couleur_principale: '#D9480F', description: 'Boubous et wax.', ville: 'Conakry' },
-  { nom: 'Tech Kaloum', slug: 'tech-kaloum', logo_url: null, banniere_url: null, couleur_principale: null, description: null, ville: null },
-];
+const FANTA = { nom: 'Mode Fanta', slug: 'mode-fanta', logo_url: null, banniere_url: 'https://images.unsplash.com/photo-1?w=1600', couleur_principale: '#D9480F', description: 'Boubous et wax.', ville: 'Conakry' };
+const NUE = { nom: 'Tech Kaloum', slug: 'tech-kaloum', logo_url: null, banniere_url: null, couleur_principale: null, description: null, ville: null };
 
-const monter = (boutiques) => render(<MemoryRouter><LineupBoutiques boutiques={boutiques} /></MemoryRouter>);
+const monter = (boutique) => render(<MemoryRouter><LineupBoutiques boutique={boutique} /></MemoryRouter>);
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', Observateur);
@@ -30,38 +28,31 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('LineupBoutiques', () => {
-  it('une carte par boutique, dans l\'ordre, chacune menant à sa boutique', () => {
-    monter(BOUTIQUES);
-    const cartes = screen.getAllByRole('listitem');
-    expect(cartes).toHaveLength(2);
-    expect(within(cartes[0]).getByRole('link')).toHaveAttribute('href', '/b/mode-fanta');
-    expect(within(cartes[1]).getByRole('link')).toHaveAttribute('href', '/b/tech-kaloum');
-    expect(within(cartes[0]).getByText('Conakry')).toBeInTheDocument();
-    expect(within(cartes[0]).getByText('Boubous et wax.')).toBeInTheDocument();
+  it('une seule carte : la boutique visitée, menant à sa boutique', () => {
+    monter(FANTA);
+    const liens = screen.getAllByRole('link');
+    expect(liens).toHaveLength(1);
+    expect(liens[0]).toHaveAttribute('href', '/b/mode-fanta');
+    expect(within(liens[0]).getByText('Conakry')).toBeInTheDocument();
+    expect(within(liens[0]).getByText('Boubous et wax.')).toBeInTheDocument();
+    expect(screen.getByText('La boutique que vous visitiez vous attend.')).toBeInTheDocument();
   });
 
   it('sans bannière ni description : la carte reste complète', () => {
-    monter([BOUTIQUES[1]]);
-    const carte = screen.getByRole('listitem');
-    expect(within(carte).getByRole('heading', { name: 'Tech Kaloum' })).toBeInTheDocument();
-    expect(carte.querySelector('img')).toBeNull();
+    monter(NUE);
+    const lien = screen.getByRole('link');
+    expect(within(lien).getByRole('heading', { name: 'Tech Kaloum' })).toBeInTheDocument();
+    expect(lien.querySelector('img')).toBeNull();
   });
 
   it('les images sont décoratives (le nom de la boutique est dans le lien)', () => {
-    monter([BOUTIQUES[0]]);
-    for (const img of screen.getByRole('listitem').querySelectorAll('img')) expect(img).toHaveAttribute('alt', '');
-  });
-
-  it('liste vide : une invitation, aucune boutique inventée', () => {
-    monter([]);
-    expect(screen.getByText('Votre boutique peut être la première ici.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Créer ma boutique/ })).toHaveAttribute('href', '/inscription');
-    expect(screen.queryByText(/vendent déjà/)).toBeNull();
+    monter(FANTA);
+    for (const img of screen.getByRole('link').querySelectorAll('img')) expect(img).toHaveAttribute('alt', '');
   });
 
   it('mouvement réduit : le titre ne glisse pas', () => {
     simulerMouvementReduit(true);
-    monter(BOUTIQUES);
+    monter(FANTA);
     expect(screen.getByRole('heading', { name: 'La vitrine', level: 2 }).style.transform).toBe('');
   });
 });

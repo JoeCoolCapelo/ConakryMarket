@@ -183,9 +183,6 @@ describe('seed de démonstration', () => {
     const vitrine = await request(app).get('/api/vitrine/mode-fanta');
     expect(vitrine.status).toBe(200);
     expect(vitrine.body.disponible).toBe(true);
-    const accueil = await request(app).get('/api/public/boutiques-vitrines');
-    expect(accueil.status).toBe(200);
-    expect(accueil.body.boutiques).toHaveLength(3);
   });
 
   test('stock = stock initial moins les quantités des commandes non annulées', async () => {
