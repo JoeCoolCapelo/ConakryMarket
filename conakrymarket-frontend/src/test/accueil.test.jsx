@@ -24,11 +24,11 @@ const FORMULES = [
   { id: 'f2', nom: 'Pro', prix_mensuel: 150000, prix_annuel: 1500000, max_produits: null, retirer_mention: true },
 ];
 
-const reponses = ({ boutiques = [] } = {}) => {
+const reponses = ({ boutiques = [], total = boutiques.length } = {}) => {
   api.get.mockImplementation(async (url) => {
     if (url === '/public/formules') return { data: { formules: FORMULES } };
     if (url === '/public/chiffres') return { data: { boutiques: 42, produits: 1234, commandes: 567 } };
-    if (url === '/public/boutiques-vitrines') return { data: { boutiques } };
+    if (url === '/public/boutiques-vitrines') return { data: { boutiques, total } };
     throw new Error(`URL inattendue ${url}`);
   });
 };
@@ -95,6 +95,17 @@ describe("page d'accueil", () => {
     expect(lien).toHaveAttribute('href', '/b/chez-fanta');
     expect(within(lien).getByRole('heading', { name: 'Chez Fanta', level: 3 })).toBeInTheDocument();
     expect(within(vitrine).queryByRole('link', { name: /Créer ma boutique/ })).not.toBeInTheDocument();
+    expect(within(vitrine).queryByRole('link', { name: /Voir toutes les boutiques/ })).not.toBeInTheDocument();
+  });
+
+  it('vitrine : plus de trois boutiques → bouton « Voir toutes les boutiques » vers la liste', async () => {
+    const b = (n) => ({ nom: `Boutique ${n}`, slug: `b${n}`, logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: null, ville: 'Conakry' });
+    reponses({ boutiques: [b(1), b(2), b(3)], total: 7 });
+    monter();
+    const vitrine = screen.getByTestId('lineup');
+    const bouton = await within(vitrine).findByRole('link', { name: /Voir toutes les boutiques \(7\)/ });
+    expect(bouton).toHaveAttribute('href', '/boutiques');
+    expect(within(vitrine).getAllByRole('link', { name: /Visiter la boutique/ })).toHaveLength(3);
   });
 
   it('affiche les chiffres de la plateforme', async () => {

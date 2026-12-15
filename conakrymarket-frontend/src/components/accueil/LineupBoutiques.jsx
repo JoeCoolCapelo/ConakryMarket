@@ -6,10 +6,10 @@ import { imageOptimisee } from '../../utils/imageCloudinary';
 import useMouvementReduit from '../../hooks/useMouvementReduit';
 
 // « Lineup » de la vidéo de référence : très grand titre qui glisse depuis la droite au défilement, puis la
-// grille des vraies boutiques vitrines (choisies par l'admin). Jamais de données inventées : sans boutique,
-// une carte invite à créer la sienne.
+// grille des trois premières boutiques arrivées, et un bouton vers toutes les boutiques. Jamais de données
+// inventées : sans boutique, une carte invite à créer la sienne.
 
-function CarteBoutique({ b }) {
+export function CarteBoutique({ b }) {
   return (
     <Link
       to={`/b/${b.slug}`}
@@ -70,7 +70,7 @@ function CarteInvitation() {
   );
 }
 
-export default function LineupBoutiques({ boutiques }) {
+export default function LineupBoutiques({ boutiques, total = boutiques.length }) {
   const ref = useRef(null);
   const reduit = useMouvementReduit();
   // Le titre arrive de la droite pendant que la section entre dans l'écran, et se pose quand elle atteint le haut.
@@ -98,6 +98,16 @@ export default function LineupBoutiques({ boutiques }) {
           ))}
           {boutiques.length === 0 && <li><CarteInvitation /></li>}
         </ul>
+        {total > boutiques.length && (
+          <div className="mt-10 flex justify-center">
+            <Link
+              to="/boutiques"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-nuit text-white px-6 py-3 text-sm font-bold leading-none hover:bg-primary transition-colors"
+            >
+              Voir toutes les boutiques ({total}) <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

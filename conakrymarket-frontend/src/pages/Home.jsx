@@ -51,7 +51,7 @@ const FAQ = [
 
 const Home = () => {
   const [formules, setFormules] = useState(null); // null : chargement ; [] : échec ou aucune formule
-  const [boutiques, setBoutiques] = useState([]);
+  const [boutiques, setBoutiques] = useState({ liste: [], total: 0 });
   const [chiffres, setChiffres] = useState({ boutiques: 0, produits: 0, commandes: 0 });
   const [statsVisible, setStatsVisible] = useState(false);
   const statsRef = useRef(null);
@@ -61,7 +61,7 @@ const Home = () => {
     // Chaque bloc se charge seul : l'échec d'un appel ne vide pas les autres sections.
     plateforme.formules().then((d) => actif && setFormules(d.formules || [])).catch(() => actif && setFormules([]));
     plateforme.chiffres().then((d) => actif && setChiffres(d)).catch(() => {});
-    plateforme.boutiquesVitrines().then((d) => actif && setBoutiques(d.boutiques || [])).catch(() => {});
+    plateforme.boutiquesVitrines().then((d) => actif && setBoutiques({ liste: d.boutiques || [], total: d.total || 0 })).catch(() => {});
     return () => { actif = false; };
   }, []);
 
@@ -109,8 +109,8 @@ const Home = () => {
       {/* Ouverture : colis animé au défilement */}
       <ColisAnime />
 
-      {/* La vitrine : les boutiques mises en avant (le « lineup » de la vidéo de référence) */}
-      <LineupBoutiques boutiques={boutiques} />
+      {/* La vitrine : les premières boutiques arrivées, et un lien vers toutes les autres */}
+      <LineupBoutiques boutiques={boutiques.liste} total={boutiques.total} />
 
       {/* Avantages */}
       <section className="py-16 bg-[#FDFDFD] relative z-20 rounded-t-3xl shadow-sm">
