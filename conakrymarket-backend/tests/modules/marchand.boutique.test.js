@@ -166,6 +166,71 @@ describe('PATCH /api/marchand/boutique : images', () => {
   });
 });
 
+describe('PATCH /api/marchand/boutique : personnalisation de la vitrine', () => {
+  const urlDe = (id, n = 'x') => `https://res.cloudinary.com/cm-test/image/upload/v1/conakrymarket/boutiques/${id}/${n}.jpg`;
+
+  test('réseaux, email, textes de l’accueil et infos pratiques : normalisés et persistés', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const res = await patch(auth, {
+      facebook_url: 'facebook.com/chezawa', instagram_url: '@chez.awa', tiktok_url: 'chezawa',
+      email_contact: ' Contact@ChezAwa.GN ', titre_accueil: 'La mode de Kaloum', sous_titre_accueil: 'Wax et bazin',
+      texte_bouton_accueil: 'Découvrir', cadrage_accueil: 'haut', assombrissement_accueil: 'fort',
+      horaires: 'Lun–Sam 9h–19h', infos_livraison: 'Conakry : 24 h',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.boutique).toMatchObject({
+      facebook_url: 'https://facebook.com/chezawa', instagram_url: 'https://www.instagram.com/chez.awa',
+      tiktok_url: 'https://www.tiktok.com/@chezawa', email_contact: 'contact@chezawa.gn',
+      titre_accueil: 'La mode de Kaloum', cadrage_accueil: 'haut', assombrissement_accueil: 'fort',
+    });
+    const bd = await prismaAdmin.boutique.findUnique({ where: { id: boutique.id } });
+    expect(bd).toMatchObject({ horaires: 'Lun–Sam 9h–19h', infos_livraison: 'Conakry : 24 h', texte_bouton_accueil: 'Découvrir' });
+
+    const efface = await patch(auth, { facebook_url: '', titre_accueil: null });
+    expect(efface.body.boutique).toMatchObject({ facebook_url: null, titre_accueil: null, instagram_url: 'https://www.instagram.com/chez.awa' });
+  });
+
+  test.each([
+    { facebook_url: 'https://pirate.gn/x' }, { instagram_url: 'javascript:alert(1)' }, { email_contact: 'pas-un-email' },
+    { cadrage_accueil: 'gauche' }, { assombrissement_accueil: 'noir' }, { titre_accueil: 'x'.repeat(121) },
+    { texte_bouton_accueil: 'x'.repeat(41) }, { photos_accueil: 'une' }, { photos_accueil: [''] },
+  ])('valeur invalide %p → 400 VALIDATION', async (body) => {
+    const { auth } = await marchandAvecBoutique();
+    const res = await patch(auth, body);
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+
+  test('photos de l’accueil : la première devient la bannière ; liste vide efface les deux', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const photos = [urlDe(boutique.id, 'a'), urlDe(boutique.id, 'b')];
+    const res = await patch(auth, { photos_accueil: photos });
+    expect(res.status).toBe(200);
+    expect(res.body.boutique).toMatchObject({ photos_accueil: photos, banniere_url: photos[0] });
+
+    const vide = await patch(auth, { photos_accueil: [] });
+    expect(vide.body.boutique).toMatchObject({ photos_accueil: [], banniere_url: null });
+  });
+
+  test('ancienne bannière seule : elle devient l’unique photo de l’accueil', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const res = await patch(auth, { banniere_url: urlDe(boutique.id) });
+    expect(res.body.boutique.photos_accueil).toEqual([urlDe(boutique.id)]);
+  });
+
+  test('plus de 5 photos, doublon, ou photo d’une autre boutique → refusé', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const autre = await marchandAvecBoutique();
+    const six = [1, 2, 3, 4, 5, 6].map((n) => urlDe(boutique.id, n));
+    expect((await patch(auth, { photos_accueil: six })).status).toBe(400);
+    expect((await patch(auth, { photos_accueil: [urlDe(boutique.id), urlDe(boutique.id)] })).status).toBe(400);
+    const res = await patch(auth, { photos_accueil: [urlDe(boutique.id), urlDe(autre.boutique.id)] });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('IMAGE_INVALIDE');
+    expect((await prismaAdmin.boutique.findUnique({ where: { id: boutique.id } })).photos_accueil).toEqual([]);
+  });
+});
+
 describe('PATCH /api/marchand/boutique/slug', () => {
   test('rogne, met en minuscules ; l’ancien slug disparaît de la vitrine', async () => {
     const { boutique, auth } = await marchandAvecBoutique();

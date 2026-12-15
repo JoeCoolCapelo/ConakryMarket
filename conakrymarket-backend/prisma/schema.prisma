@@ -24,6 +24,18 @@ enum StatutBoutique {
   suspendue
 }
 
+enum CadrageAccueil {
+  haut
+  centre
+  bas
+}
+
+enum AssombrissementAccueil {
+  leger
+  moyen
+  fort
+}
+
 enum TypePaiement {
   especes_livraison
   orange_money
@@ -135,29 +147,43 @@ model Notification {
 // ---------------------------------------------------------------------------
 
 model Boutique {
-  id                       String         @id @default(uuid()) @db.Uuid
-  slug                     String         @unique
+  id                       String                 @id @default(uuid()) @db.Uuid
+  slug                     String                 @unique
   nom                      String
-  proprietaire_id          String         @db.Uuid
+  proprietaire_id          String                 @db.Uuid
   logo_url                 String?
   banniere_url             String?
-  couleur_principale       String         @default("#F97316")
+  couleur_principale       String                 @default("#F97316")
   description              String?
   telephone                String?
   whatsapp                 String?
   adresse                  String?
   ville                    String?
-  statut                   StatutBoutique @default(essai)
-  bloquee_par_admin        Boolean        @default(false)
+  // Personnalisation de la vitrine par le marchand.
+  email_contact            String?
+  facebook_url             String?
+  instagram_url            String?
+  tiktok_url               String?
+  titre_accueil            String?
+  sous_titre_accueil       String?
+  texte_bouton_accueil     String?
+  // Photos de l'accueil (défilement) ; banniere_url reste la première, pour les pages qui n'en montrent qu'une.
+  photos_accueil           String[]               @default([])
+  cadrage_accueil          CadrageAccueil         @default(centre)
+  assombrissement_accueil  AssombrissementAccueil @default(moyen)
+  horaires                 String?
+  infos_livraison          String?
+  statut                   StatutBoutique         @default(essai)
+  bloquee_par_admin        Boolean                @default(false)
   motif_blocage            String?
-  bloquee_le               DateTime?      @db.Timestamptz(6)
-  formule_id               String?        @db.Uuid
-  date_fin_essai           DateTime?      @db.Timestamptz(6)
-  date_fin_abonnement      DateTime?      @db.Timestamptz(6)
-  reactivee_le             DateTime?      @db.Timestamptz(6)
-  prochain_numero_commande Int            @default(1)
-  cree_le                  DateTime       @default(now()) @db.Timestamptz(6)
-  modifie_le               DateTime       @updatedAt @db.Timestamptz(6)
+  bloquee_le               DateTime?              @db.Timestamptz(6)
+  formule_id               String?                @db.Uuid
+  date_fin_essai           DateTime?              @db.Timestamptz(6)
+  date_fin_abonnement      DateTime?              @db.Timestamptz(6)
+  reactivee_le             DateTime?              @db.Timestamptz(6)
+  prochain_numero_commande Int                    @default(1)
+  cree_le                  DateTime               @default(now()) @db.Timestamptz(6)
+  modifie_le               DateTime               @updatedAt @db.Timestamptz(6)
 
   proprietaire Utilisateur @relation(fields: [proprietaire_id], references: [id])
   formule      Formule?    @relation(fields: [formule_id], references: [id])

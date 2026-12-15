@@ -4,6 +4,9 @@ const { withBoutique } = require('../../core/db/tenant');
 const CHAMPS_PUBLICS = [
   'slug', 'nom', 'logo_url', 'banniere_url', 'couleur_principale',
   'description', 'telephone', 'whatsapp', 'adresse', 'ville',
+  'email_contact', 'facebook_url', 'instagram_url', 'tiktok_url',
+  'titre_accueil', 'sous_titre_accueil', 'texte_bouton_accueil',
+  'photos_accueil', 'cadrage_accueil', 'assombrissement_accueil', 'horaires', 'infos_livraison',
 ];
 
 async function lireInfosPubliques(boutique, disponible) {

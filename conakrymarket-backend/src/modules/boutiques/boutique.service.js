@@ -7,6 +7,9 @@ const { validerSlug } = require('./slug');
 const CHAMPS = [
   'slug', 'nom', 'logo_url', 'banniere_url', 'couleur_principale',
   'description', 'telephone', 'whatsapp', 'adresse', 'ville',
+  'email_contact', 'facebook_url', 'instagram_url', 'tiktok_url',
+  'titre_accueil', 'sous_titre_accueil', 'texte_bouton_accueil',
+  'photos_accueil', 'cadrage_accueil', 'assombrissement_accueil', 'horaires', 'infos_livraison',
   'statut', 'date_fin_essai', 'date_fin_abonnement',
 ];
 
@@ -31,9 +34,17 @@ async function lireDansTx(tx, boutiqueId) {
 
 const lireBoutique = (boutique) => withBoutique(boutique.id, (tx) => lireDansTx(tx, boutique.id));
 
-async function modifierBoutique(boutique, donnees) {
-  for (const champ of ['logo_url', 'banniere_url']) {
-    const url = donnees[champ];
+// banniere_url et photos_accueil restent cohérentes : la bannière est la première photo de l'accueil.
+function accorderBanniere(donnees) {
+  if (donnees.photos_accueil !== undefined) return { ...donnees, banniere_url: donnees.photos_accueil[0] ?? null };
+  if (donnees.banniere_url !== undefined) return { ...donnees, photos_accueil: donnees.banniere_url ? [donnees.banniere_url] : [] };
+  return donnees;
+}
+
+async function modifierBoutique(boutique, donneesRecues) {
+  const donnees = accorderBanniere(donneesRecues);
+  const urls = [donnees.logo_url, donnees.banniere_url, ...(donnees.photos_accueil || [])];
+  for (const url of urls) {
     if (url && !images.estImageDeLaBoutique(url, boutique.id)) {
       throw new AppError('Image invalide : utilisez une image téléversée pour cette boutique.', 400, 'IMAGE_INVALIDE');
     }

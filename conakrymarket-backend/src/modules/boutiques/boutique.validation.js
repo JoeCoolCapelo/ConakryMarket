@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { normaliserTelephone } = require('../../core/telephone');
 const { nullable } = require('../../core/validation');
+const { normaliserLienReseau } = require('./reseaux');
 
 const telephone = z
   .string()
@@ -9,6 +10,14 @@ const telephone = z
 
 // Forme seulement : l'appartenance à la boutique (estImageDeLaBoutique) est vérifiée par le service.
 const urlImage = nullable(z.string().max(2048));
+const MAX_PHOTOS_ACCUEIL = 5;
+
+const NOMS_RESEAUX = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+const lienReseau = (reseau) => nullable(
+  z.string()
+    .transform((v) => normaliserLienReseau(reseau, v))
+    .refine((v) => v !== null, `Lien ${NOMS_RESEAUX[reseau]} invalide : collez l'adresse de votre page ou votre pseudo.`)
+);
 
 const majBoutiqueBody = z
   .object({
@@ -21,6 +30,21 @@ const majBoutiqueBody = z
     ville: nullable(z.string().max(100)),
     logo_url: urlImage,
     banniere_url: urlImage,
+    email_contact: nullable(z.string().max(200).email('Adresse email invalide.').transform((v) => v.toLowerCase())),
+    facebook_url: lienReseau('facebook'),
+    instagram_url: lienReseau('instagram'),
+    tiktok_url: lienReseau('tiktok'),
+    titre_accueil: nullable(z.string().max(120)),
+    sous_titre_accueil: nullable(z.string().max(300)),
+    texte_bouton_accueil: nullable(z.string().max(40)),
+    photos_accueil: z.array(z.string().trim().min(1).max(2048))
+      .max(MAX_PHOTOS_ACCUEIL, `${MAX_PHOTOS_ACCUEIL} photos au maximum.`)
+      .refine((l) => new Set(l).size === l.length, 'La même photo apparaît deux fois.')
+      .optional(),
+    cadrage_accueil: z.enum(['haut', 'centre', 'bas']).optional(),
+    assombrissement_accueil: z.enum(['leger', 'moyen', 'fort']).optional(),
+    horaires: nullable(z.string().max(500)),
+    infos_livraison: nullable(z.string().max(1000)),
   })
   .strict();
 
@@ -61,4 +85,4 @@ const moyensPaiementBody = z
   })
   .strict();
 
-module.exports = { majBoutiqueBody, slugBody, moyensPaiementBody };
+module.exports = { MAX_PHOTOS_ACCUEIL, majBoutiqueBody, slugBody, moyensPaiementBody };

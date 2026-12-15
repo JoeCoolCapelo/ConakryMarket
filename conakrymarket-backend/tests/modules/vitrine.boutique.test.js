@@ -40,6 +40,19 @@ describe('GET /api/vitrine/:slug', () => {
     }
   });
 
+  test('expose la personnalisation de la vitrine', async () => {
+    const b = await creerBoutique({
+      facebook_url: 'https://www.facebook.com/chezawa', titre_accueil: 'Bienvenue', photos_accueil: ['https://x.test/a.jpg'],
+      cadrage_accueil: 'bas', horaires: '9h–19h', infos_livraison: 'Partout à Conakry', email_contact: 'a@b.gn',
+    });
+    const res = await get(b.slug);
+    expect(res.body.boutique).toMatchObject({
+      facebook_url: 'https://www.facebook.com/chezawa', instagram_url: null, titre_accueil: 'Bienvenue',
+      photos_accueil: ['https://x.test/a.jpg'], cadrage_accueil: 'bas', assombrissement_accueil: 'moyen',
+      horaires: '9h–19h', infos_livraison: 'Partout à Conakry', email_contact: 'a@b.gn',
+    });
+  });
+
   test('seuls les moyens de paiement actifs sont exposés', async () => {
     const b = await creerBoutique();
     await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620000001' });
