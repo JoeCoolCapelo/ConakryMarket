@@ -55,6 +55,6 @@ Les textes sont dans `src/scenes.tsx`. Le minutage et les bruitages sont dans `s
 | switch-tap.mp3 | On or off light switch tap | https://assets.mixkit.co/active_storage/sfx/2585/2585-preview.mp3 |
 | ui-message-pop.mp3 | Message pop alert | https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3 |
 
-Les photos de produits sont celles des boutiques de démonstration (Unsplash).
+Les photos de produits sont celles des boutiques de démonstration (Unsplash). Les polices Inter et Anton (licence SIL Open Font) sont copiées dans `public/fonts`.
 
 Remotion est gratuit pour un particulier ou une petite équipe. Une entreprise plus grande peut avoir besoin d'une licence : voir https://github.com/remotion-dev/remotion/blob/main/LICENSE.md
