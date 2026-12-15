@@ -15,6 +15,9 @@ const boutique = () => boutiqueApi({
   boutique: {
     slug: 'chez-fanta', nom: 'Chez Fanta', logo_url: null, banniere_url: null, couleur_principale: '#EA580C',
     description: 'Mode', telephone: '+224620000000', whatsapp: null, adresse: null, ville: 'Conakry',
+    photos_accueil: [], cadrage_accueil: 'centre', assombrissement_accueil: 'moyen',
+    titre_accueil: null, sous_titre_accueil: null, texte_bouton_accueil: null,
+    facebook_url: null, instagram_url: null, tiktok_url: null, email_contact: null, horaires: null, infos_livraison: null,
   },
   moyens_paiement: [{ type: 'especes_livraison', numero: null, actif: true }, { type: 'orange_money', numero: '+224620111111', actif: false }],
 });
@@ -98,5 +101,71 @@ describe('Reglages', () => {
     expect(screen.getByLabelText('Couleur principale')).toHaveValue('#112233');
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer l\'apparence' }));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/marchand/boutique', expect.objectContaining({ couleur_principale: '#112233' }), { silencieux: true }));
+  });
+
+  it('enregistre l’accueil : photos, cadrage, assombrissement et textes', async () => {
+    api.patch.mockResolvedValue({ data: boutique() });
+    monterDashboard('/dashboard/reglages', pages);
+    fireEvent.change(await screen.findByLabelText("Titre d'accroche"), { target: { value: 'La mode de Kaloum' } });
+    fireEvent.change(screen.getByLabelText('Texte du bouton'), { target: { value: 'Découvrir' } });
+    fireEvent.click(screen.getByLabelText('Haut'));
+    fireEvent.click(screen.getByLabelText('Fort'));
+    fireEvent.click(screen.getByRole('button', { name: "Enregistrer l'accueil" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    expect(api.patch.mock.calls[0][1]).toEqual({
+      titre_accueil: 'La mode de Kaloum', sous_titre_accueil: '', texte_bouton_accueil: 'Découvrir',
+      photos_accueil: [], cadrage_accueil: 'haut', assombrissement_accueil: 'fort',
+    });
+  });
+
+  it('une ancienne bannière apparaît comme première photo de l’accueil', async () => {
+    const b = boutique();
+    b.boutique.banniere_url = 'https://res.cloudinary.com/x/a.jpg';
+    repondreGet(api, { '/marchand/boutique': b });
+    monterDashboard('/dashboard/reglages', pages);
+    expect(await screen.findByAltText('Image 1')).toBeInTheDocument();
+    expect(screen.queryByAltText('Image 2')).not.toBeInTheDocument();
+  });
+
+  it('les flèches changent l’ordre des photos de l’accueil', async () => {
+    const b = boutique();
+    b.boutique.photos_accueil = ['https://res.cloudinary.com/x/a.jpg', 'https://res.cloudinary.com/x/b.jpg'];
+    repondreGet(api, { '/marchand/boutique': b });
+    api.patch.mockResolvedValue({ data: b });
+    monterDashboard('/dashboard/reglages', pages);
+    const reculer = await screen.findByRole('button', { name: "Reculer l'image 1" });
+    expect(screen.queryByRole('button', { name: "Avancer l'image 1" })).not.toBeInTheDocument();
+    fireEvent.click(reculer);
+    fireEvent.click(screen.getByRole('button', { name: "Enregistrer l'accueil" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    expect(api.patch.mock.calls[0][1].photos_accueil).toEqual(['https://res.cloudinary.com/x/b.jpg', 'https://res.cloudinary.com/x/a.jpg']);
+  });
+
+  it('les réseaux reviennent normalisés par le serveur et s’affichent tels quels', async () => {
+    const normalisee = boutique();
+    normalisee.boutique.instagram_url = 'https://www.instagram.com/chez.fanta';
+    api.patch.mockResolvedValue({ data: normalisee });
+    monterDashboard('/dashboard/reglages', pages);
+    fireEvent.change(await screen.findByLabelText('Instagram'), { target: { value: '@chez.fanta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réseaux' }));
+    await waitFor(() => expect(screen.getByLabelText('Instagram')).toHaveValue('https://www.instagram.com/chez.fanta'));
+    expect(api.patch.mock.calls[0][1]).toEqual({ facebook_url: '', instagram_url: '@chez.fanta', tiktok_url: '', email_contact: '' });
+  });
+
+  it('un lien refusé affiche l’erreur sous le champ', async () => {
+    api.patch.mockRejectedValue(erreurApi(400, { code: 'VALIDATION', erreurs: [{ champ: 'facebook_url', message: 'Lien Facebook invalide' }] }));
+    monterDashboard('/dashboard/reglages', pages);
+    fireEvent.change(await screen.findByLabelText('Facebook'), { target: { value: 'https://pirate.gn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réseaux' }));
+    expect(await screen.findByText('Lien Facebook invalide')).toBeInTheDocument();
+  });
+
+  it('enregistre les infos pratiques et propose de voir la vitrine', async () => {
+    api.patch.mockResolvedValue({ data: boutique() });
+    monterDashboard('/dashboard/reglages', pages);
+    expect(await screen.findByRole('link', { name: /Voir ma vitrine/ })).toHaveAttribute('href', '/b/chez-fanta');
+    fireEvent.change(screen.getByLabelText("Horaires d'ouverture"), { target: { value: '9h–19h' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les infos pratiques' }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/marchand/boutique', { horaires: '9h–19h', infos_livraison: '' }, { silencieux: true }));
   });
 });

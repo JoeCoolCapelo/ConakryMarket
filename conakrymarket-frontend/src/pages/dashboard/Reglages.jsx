@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FiExternalLink } from 'react-icons/fi';
 import { useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { modifierBoutique, changerSlug, remplacerMoyensPaiement } from '../../services/marchand';
@@ -18,6 +19,25 @@ const CHAMPS_INFO = [
   { nom: 'adresse', libelle: 'Adresse' },
   { nom: 'ville', libelle: 'Ville' },
 ];
+const CHAMPS_ACCUEIL = [
+  { nom: 'titre_accueil', libelle: "Titre d'accroche", max: 120, aide: 'Le grand texte sur la photo. Vide : le nom de la boutique.' },
+  { nom: 'sous_titre_accueil', libelle: 'Sous-titre', max: 300, multiligne: true },
+  { nom: 'texte_bouton_accueil', libelle: 'Texte du bouton', max: 40, aide: 'Vide : « Voir la collection ».' },
+];
+const CHAMPS_RESEAUX = [
+  { nom: 'facebook_url', libelle: 'Facebook', aide: 'Adresse de votre page ou votre pseudo.', exemple: 'facebook.com/ma-boutique' },
+  { nom: 'instagram_url', libelle: 'Instagram', exemple: '@ma.boutique' },
+  { nom: 'tiktok_url', libelle: 'TikTok', exemple: '@maboutique' },
+  { nom: 'email_contact', libelle: 'Email de contact', type: 'email', exemple: 'contact@maboutique.gn' },
+];
+const CHAMPS_PRATIQUES = [
+  { nom: 'horaires', libelle: "Horaires d'ouverture", max: 500, multiligne: true, exemple: 'Lundi au samedi, 9 h – 19 h' },
+  { nom: 'infos_livraison', libelle: 'Livraison', max: 1000, multiligne: true, exemple: 'Conakry : livré en 24 h. Intérieur du pays : 2 à 4 jours.' },
+];
+const CADRAGES = [['haut', 'Haut'], ['centre', 'Centre'], ['bas', 'Bas']];
+const ASSOMBRISSEMENTS = [['leger', 'Léger'], ['moyen', 'Moyen'], ['fort', 'Fort']];
+const MAX_PHOTOS_ACCUEIL = 5;
+const valeursDe = (boutique, champs) => Object.fromEntries(champs.map(({ nom }) => [nom, boutique[nom] ?? '']));
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const CHAMP = 'w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary';
 const BOUTON = 'bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold disabled:opacity-60';
@@ -28,6 +48,21 @@ const Bloc = ({ titre, description, children }) => (
     {description && <p className="text-sm text-gray-500 mb-4">{description}</p>}
     <div className={description ? '' : 'mt-4'}>{children}</div>
   </section>
+);
+
+// Choix parmi quelques options, en pastilles (cadrage, assombrissement).
+const Pastilles = ({ legende, options, valeur, onChange }) => (
+  <fieldset>
+    <legend className="block text-sm font-bold text-gray-700 mb-2">{legende}</legend>
+    <div className="flex flex-wrap gap-2">
+      {options.map(([v, libelle]) => (
+        <label key={v} className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-bold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${valeur === v ? 'bg-primary border-primary text-white' : 'bg-white border-gray-200 text-gray-700 hover:border-primary'}`}>
+          <input type="radio" name={legende} value={v} checked={valeur === v} onChange={() => onChange(v)} className="sr-only" />
+          {libelle}
+        </label>
+      ))}
+    </div>
+  </fieldset>
 );
 
 const Alerte = ({ texte }) => (texte ? <p role="alert" className="mb-3 bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl px-4 py-3">{texte}</p> : null);
@@ -43,7 +78,16 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
   const { boutique } = donnees;
 
   const [info, setInfo] = useState(() => Object.fromEntries(CHAMPS_INFO.map(({ nom }) => [nom, boutique[nom] ?? ''])));
-  const [apparence, setApparence] = useState({ logo_url: boutique.logo_url || null, banniere_url: boutique.banniere_url || null, couleur_principale: boutique.couleur_principale || '#EA580C' });
+  const [apparence, setApparence] = useState({ logo_url: boutique.logo_url || null, couleur_principale: boutique.couleur_principale || '#EA580C' });
+  const [accueil, setAccueil] = useState(() => ({
+    ...valeursDe(boutique, CHAMPS_ACCUEIL),
+    // Boutiques d'avant le défilement : leur bannière est la première photo.
+    photos_accueil: boutique.photos_accueil?.length ? boutique.photos_accueil : (boutique.banniere_url ? [boutique.banniere_url] : []),
+    cadrage_accueil: boutique.cadrage_accueil || 'centre',
+    assombrissement_accueil: boutique.assombrissement_accueil || 'moyen',
+  }));
+  const [reseaux, setReseaux] = useState(() => valeursDe(boutique, CHAMPS_RESEAUX));
+  const [pratiques, setPratiques] = useState(() => valeursDe(boutique, CHAMPS_PRATIQUES));
   const [slug, setSlug] = useState(boutique.slug);
   const [moyens, setMoyens] = useState(() => Object.fromEntries(MOYENS.map((type) => {
     const m = (donnees.moyens_paiement || []).find((x) => x.type === type);
@@ -80,6 +124,16 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
     return enregistrer('apparence', apparence, 'Apparence enregistrée');
   };
 
+  // Les liens reviennent normalisés par le serveur (pseudo → adresse complète) : on les affiche tels quels.
+  const enregistrerSimple = (bloc, valeurs, setter, champs, succes) => (e) => {
+    e.preventDefault();
+    return executer(bloc, async () => {
+      const d = await modifierBoutique(valeurs, SILENCIEUX);
+      fusionnerDonnees({ boutique: d.boutique });
+      if (setter) setter((v) => ({ ...v, ...valeursDe(d.boutique, champs) }));
+    }, succes, 'Enregistrement impossible.');
+  };
+
   const changerAdresse = (e) => {
     e.preventDefault();
     const nouveau = slug.trim().toLowerCase();
@@ -108,6 +162,19 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
     }, 'Moyens de paiement enregistrés', 'Enregistrement impossible.');
   };
 
+  const champsTexte = (bloc, champs, valeurs, setter) => champs.map(({ nom, libelle, multiligne, max, aide, exemple, type = 'text' }) => (
+    <div key={nom}>
+      <label htmlFor={`${bloc}-${nom}`} className="block text-sm font-bold text-gray-700 mb-1">{libelle}</label>
+      {multiligne ? (
+        <textarea id={`${bloc}-${nom}`} rows={3} maxLength={max} placeholder={exemple} value={valeurs[nom]} onChange={(e) => setter({ ...valeurs, [nom]: e.target.value })} className={CHAMP} />
+      ) : (
+        <input id={`${bloc}-${nom}`} type={type} maxLength={max} placeholder={exemple} value={valeurs[nom]} onChange={(e) => setter({ ...valeurs, [nom]: e.target.value })} className={CHAMP} />
+      )}
+      {aide && <p className="text-xs text-gray-500 mt-1">{aide}</p>}
+      {erreurChamp(bloc, nom) && <p className="text-sm text-red-600 mt-1">{erreurChamp(bloc, nom)}</p>}
+    </div>
+  ));
+
   const majMoyen = (type, partiel) => setMoyens((m) => ({ ...m, [type]: { ...m[type], ...partiel } }));
   const erreurChamp = (bloc, champ) => etat[bloc]?.champs?.[champ];
 
@@ -131,16 +198,46 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
         </form>
       </Bloc>
 
-      <Bloc titre="Apparence" description="Logo, bannière et couleur de votre vitrine.">
+      <Bloc titre="Accueil de la vitrine" description="La première chose que voient vos clients en ouvrant votre lien.">
+        <form onSubmit={enregistrerSimple('accueil', accueil, setAccueil, CHAMPS_ACCUEIL, "Accueil enregistré")} className="space-y-5">
+          <Alerte texte={etat.accueil?.erreur} />
+          <div>
+            <p className="text-sm font-bold text-gray-700 mb-1">Photos de l'accueil</p>
+            <p className="text-xs text-gray-500 mb-2">Jusqu'à {MAX_PHOTOS_ACCUEIL} photos. Avec plusieurs photos, elles défilent toutes seules ; la première s'affiche en premier.</p>
+            <TeleverseurImage
+              id="televerseur-accueil" max={MAX_PHOTOS_ACCUEIL} ordonnable images={accueil.photos_accueil}
+              onChange={(l) => setAccueil({ ...accueil, photos_accueil: l })} erreur={erreurChamp('accueil', 'photos_accueil')}
+            />
+          </div>
+          <Pastilles legende="Cadrage des photos" options={CADRAGES} valeur={accueil.cadrage_accueil} onChange={(v) => setAccueil({ ...accueil, cadrage_accueil: v })} />
+          <Pastilles legende="Assombrissement sous le texte" options={ASSOMBRISSEMENTS} valeur={accueil.assombrissement_accueil} onChange={(v) => setAccueil({ ...accueil, assombrissement_accueil: v })} />
+          {champsTexte('accueil', CHAMPS_ACCUEIL, accueil, setAccueil)}
+          <button type="submit" disabled={occupe === 'accueil'} className={BOUTON}>Enregistrer l'accueil</button>
+        </form>
+      </Bloc>
+
+      <Bloc titre="Réseaux sociaux et contact" description="Affichés en icônes au bas de votre vitrine.">
+        <form onSubmit={enregistrerSimple('reseaux', reseaux, setReseaux, CHAMPS_RESEAUX, 'Réseaux enregistrés')} className="space-y-4">
+          <Alerte texte={etat.reseaux?.erreur} />
+          {champsTexte('reseaux', CHAMPS_RESEAUX, reseaux, setReseaux)}
+          <button type="submit" disabled={occupe === 'reseaux'} className={BOUTON}>Enregistrer les réseaux</button>
+        </form>
+      </Bloc>
+
+      <Bloc titre="Infos pratiques" description="Horaires et livraison, affichés sur l'accueil et au bas de votre vitrine.">
+        <form onSubmit={enregistrerSimple('pratiques', pratiques, setPratiques, CHAMPS_PRATIQUES, 'Infos pratiques enregistrées')} className="space-y-4">
+          <Alerte texte={etat.pratiques?.erreur} />
+          {champsTexte('pratiques', CHAMPS_PRATIQUES, pratiques, setPratiques)}
+          <button type="submit" disabled={occupe === 'pratiques'} className={BOUTON}>Enregistrer les infos pratiques</button>
+        </form>
+      </Bloc>
+
+      <Bloc titre="Apparence" description="Logo et couleur de votre vitrine.">
         <form onSubmit={enregistrerApparence} className="space-y-5">
           <Alerte texte={etat.apparence?.erreur} />
           <div>
             <p className="text-sm font-bold text-gray-700 mb-2">Logo</p>
             <TeleverseurImage id="televerseur-logo" max={1} images={apparence.logo_url ? [apparence.logo_url] : []} onChange={(l) => setApparence({ ...apparence, logo_url: l[0] || null })} erreur={erreurChamp('apparence', 'logo_url')} />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-gray-700 mb-2">Bannière</p>
-            <TeleverseurImage id="televerseur-banniere" max={1} images={apparence.banniere_url ? [apparence.banniere_url] : []} onChange={(l) => setApparence({ ...apparence, banniere_url: l[0] || null })} erreur={erreurChamp('apparence', 'banniere_url')} />
           </div>
           <div>
             <label htmlFor="couleur-selecteur" className="block text-sm font-bold text-gray-700 mb-2">Couleur principale</label>
@@ -220,8 +317,17 @@ const Reglages = () => {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-3xl font-black text-accent-dark mb-2">Réglages</h1>
-      <p className="text-gray-500 mb-8">Personnalisez votre boutique.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-accent-dark mb-2">Réglages</h1>
+          <p className="text-gray-500">Personnalisez votre boutique.</p>
+        </div>
+        {donnees?.boutique?.slug && (
+          <a href={`/b/${donnees.boutique.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 hover:border-primary hover:text-primary">
+            Voir ma vitrine <FiExternalLink aria-hidden="true" />
+          </a>
+        )}
+      </div>
       {pret ? <Formulaires donnees={pret} slugActuel={donnees?.boutique?.slug ?? pret.boutique.slug} fusionnerDonnees={fusionnerDonnees} aPartage={aPartage} /> : <div className="text-center text-gray-500 py-12">Chargement…</div>}
     </div>
   );

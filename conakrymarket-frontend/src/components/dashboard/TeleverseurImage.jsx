@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FiImage, FiX } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronRight, FiImage, FiX } from 'react-icons/fi';
 import { televerserImage } from '../../services/marchand';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 
@@ -11,7 +11,8 @@ const messageErreur = (err) => {
 };
 
 // Liste d'URL d'images (la première est l'image principale) ; chaque fichier choisi est téléversé aussitôt.
-const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur-image' }) => {
+// `ordonnable` : flèches pour changer l'ordre (la première image reste la principale).
+const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur-image', ordonnable = false }) => {
   const [envoi, setEnvoi] = useState(false);
   const [erreurEnvoi, setErreurEnvoi] = useState('');
 
@@ -36,6 +37,14 @@ const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur
   };
 
   const retirer = (index) => onChange(images.filter((_, i) => i !== index));
+  const deplacer = (index, sens) => {
+    const cible = index + sens;
+    if (cible < 0 || cible >= images.length) return;
+    const copie = [...images];
+    [copie[index], copie[cible]] = [copie[cible], copie[index]];
+    onChange(copie);
+  };
+  const FLECHE = 'absolute bottom-6 bg-white/90 rounded-full p-1 text-gray-700 hover:text-primary';
   const message = erreurEnvoi || erreur;
 
   return (
@@ -48,6 +57,16 @@ const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur
             <button type="button" onClick={() => retirer(i)} aria-label={`Retirer l'image ${i + 1}`} className="absolute top-1 right-1 bg-white/90 rounded-full p-1 text-gray-600 hover:text-red-600">
               <FiX size={12} />
             </button>
+            {ordonnable && i > 0 && (
+              <button type="button" onClick={() => deplacer(i, -1)} aria-label={`Avancer l'image ${i + 1}`} className={`${FLECHE} left-1`}>
+                <FiChevronLeft size={12} />
+              </button>
+            )}
+            {ordonnable && i < images.length - 1 && (
+              <button type="button" onClick={() => deplacer(i, 1)} aria-label={`Reculer l'image ${i + 1}`} className={`${FLECHE} right-1`}>
+                <FiChevronRight size={12} />
+              </button>
+            )}
           </div>
         ))}
       </div>
