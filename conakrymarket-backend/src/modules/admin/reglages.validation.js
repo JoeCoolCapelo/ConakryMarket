@@ -12,6 +12,14 @@ const numero = z
     return n;
   });
 
+// '' = ligne masquée dans le pied de page ; sinon un email valide, stocké en minuscules.
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200)
+  .refine((v) => v === '' || z.string().email().safeParse(v).success, { message: 'Adresse email invalide' });
+
 const modifierBody = z
   .object({
     duree_essai_jours: z.number().int().min(1).max(90),
@@ -21,6 +29,9 @@ const modifierBody = z
       .array(z.string().uuid())
       .max(12)
       .refine((a) => new Set(a).size === a.length, { message: 'Doublons interdits' }),
+    contact_adresse: z.string().trim().max(200),
+    contact_telephone: numero,
+    contact_email: email,
   })
   .partial()
   .strict();

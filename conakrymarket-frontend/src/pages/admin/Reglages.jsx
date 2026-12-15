@@ -5,6 +5,14 @@ import { lireReglages, modifierReglages } from '../../services/admin';
 import { erreursParChamp } from '../../utils/erreursChamps';
 import { Alerte, BOUTON, CHAMP, Chargement, SILENCIEUX, texteErreur } from '../../components/admin/commun';
 
+// Contact affiché dans le pied de page du site ConakryMarket (vide = ligne masquée).
+const CHAMPS_CONTACT = [
+  { nom: 'contact_adresse', libelle: 'Adresse', type: 'text', exemple: 'Kaloum, Conakry, République de Guinée', max: 200 },
+  { nom: 'contact_telephone', libelle: 'Téléphone', type: 'tel', exemple: '+224 620 00 00 00' },
+  { nom: 'contact_email', libelle: 'Email', type: 'email', exemple: 'contact@conakrymarket.com', max: 200 },
+];
+const NOMS_CONTACT = CHAMPS_CONTACT.map((c) => c.nom);
+
 const Bloc = ({ titre, description, children }) => (
   <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
     <h2 className="text-lg font-bold text-accent-dark">{titre}</h2>
@@ -29,6 +37,7 @@ const Reglages = () => {
         setValeurs({
           duree_essai_jours: String(r.duree_essai_jours), seuil_alerte_jours: String(r.seuil_alerte_jours),
           numero_orange_money_plateforme: r.numero_orange_money_plateforme || '',
+          ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, r[n] || ''])),
         });
       })
       .catch(() => !annule && setErreurChargement(true));
@@ -45,8 +54,14 @@ const Reglages = () => {
         duree_essai_jours: Number(valeurs.duree_essai_jours),
         seuil_alerte_jours: Number(valeurs.seuil_alerte_jours),
         numero_orange_money_plateforme: valeurs.numero_orange_money_plateforme.trim(),
+        ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, valeurs[n].trim()])),
       }, SILENCIEUX);
-      setValeurs((v) => ({ ...v, numero_orange_money_plateforme: d.reglages.numero_orange_money_plateforme || '' }));
+      // Valeurs normalisées par le serveur (numéros en +224…, email en minuscules).
+      setValeurs((v) => ({
+        ...v,
+        numero_orange_money_plateforme: d.reglages.numero_orange_money_plateforme || '',
+        ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, d.reglages[n] || ''])),
+      }));
       toast.success('Réglages enregistrés');
     } catch (err) {
       setErreur(texteErreur(err, 'Enregistrement impossible.'));
@@ -67,7 +82,7 @@ const Reglages = () => {
         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary"><FiSettings size={24} /></div>
         <div>
           <h1 className="text-3xl font-black text-accent-dark">Réglages de la plateforme</h1>
-          <p className="text-gray-500 mt-0.5 text-sm">Essai, alertes et paiement.</p>
+          <p className="text-gray-500 mt-0.5 text-sm">Essai, alertes, paiement et contact du site.</p>
         </div>
       </div>
 
@@ -92,6 +107,21 @@ const Reglages = () => {
         <label htmlFor="reglage-orange" className="block text-sm font-bold text-gray-700 mb-1">Numéro Orange Money de la plateforme</label>
         <input id="reglage-orange" type="tel" value={valeurs.numero_orange_money_plateforme} onChange={maj('numero_orange_money_plateforme')} className={CHAMP} />
         {champs.numero_orange_money_plateforme && <p className="text-sm text-red-600 mt-1">{champs.numero_orange_money_plateforme}</p>}
+      </Bloc>
+
+      <Bloc titre="Contact du site" description="Affiché dans le pied de page de ConakryMarket. Laissez un champ vide pour le masquer.">
+        <div className="space-y-4">
+          {CHAMPS_CONTACT.map((c) => (
+            <div key={c.nom}>
+              <label htmlFor={`reglage-${c.nom}`} className="block text-sm font-bold text-gray-700 mb-1">{c.libelle}</label>
+              <input
+                id={`reglage-${c.nom}`} type={c.type} maxLength={c.max} placeholder={c.exemple}
+                value={valeurs[c.nom]} onChange={maj(c.nom)} className={CHAMP}
+              />
+              {champs[c.nom] && <p className="text-sm text-red-600 mt-1">{champs[c.nom]}</p>}
+            </div>
+          ))}
+        </div>
       </Bloc>
 
       <button type="submit" disabled={occupe} className={BOUTON}>Enregistrer</button>

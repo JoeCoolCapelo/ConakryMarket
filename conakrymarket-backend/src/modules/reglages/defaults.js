@@ -9,6 +9,10 @@ const REGLAGES = {
   seuil_alerte_jours: 7,
   numero_orange_money_plateforme: '',
   boutiques_vitrines: [],
+  // Contact affiché dans le pied de page de la plateforme ('' = ligne masquée).
+  contact_adresse: '',
+  contact_telephone: '',
+  contact_email: '',
 };
 
 async function appliquerDefauts(prisma) {

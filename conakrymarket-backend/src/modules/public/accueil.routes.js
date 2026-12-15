@@ -24,7 +24,7 @@ function cachePublic(req, res, next) {
   next();
 }
 
-// Monté sur /api/public : chiffres de l'accueil (aucun jeton). Aucune liste de boutiques n'est publique :
+// Monté sur /api/public : chiffres de l'accueil et contact de la plateforme (aucun jeton). Aucune liste de boutiques n'est publique :
 // un acheteur arrive par le lien d'une boutique, seul l'admin voit toutes les boutiques.
 function creerRoutesAccueil() {
   const router = express.Router();
@@ -42,6 +42,15 @@ function creerRoutesAccueil() {
     const valeur = { boutiques: Number(boutiques), produits: Number(produits), commandes: Number(commandes) };
     chiffresMemo = { valeur, expire: Date.now() + CHIFFRES_TTL_MS };
     return valeur;
+  }));
+
+  // Contact de la plateforme (pied de page), réglé par l'admin ; '' quand non renseigné. Pas de cache navigateur :
+  // une modification de l'admin doit apparaître aussitôt (le serveur garde déjà les réglages 60 s, vidés à l'écriture).
+  router.get('/contact', (req, res, next) => { res.set('Cache-Control', 'no-cache'); next(); }, handler(async () => {
+    const [adresse, telephone, email] = await Promise.all(
+      ['contact_adresse', 'contact_telephone', 'contact_email'].map((cle) => lireReglage(cle)),
+    );
+    return { adresse: adresse || '', telephone: telephone || '', email: email || '' };
   }));
 
   return router;

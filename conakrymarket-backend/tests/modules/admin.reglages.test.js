@@ -29,12 +29,38 @@ describe('accès', () => {
   });
 });
 
+describe('contact de la plateforme', () => {
+  test('modifié par l’admin (téléphone normalisé, email en minuscules) puis lu publiquement sans jeton', async () => {
+    const res = await patch({ contact_adresse: '  Kaloum, Conakry ', contact_telephone: '620 11 22 33', contact_email: 'Contact@ConakryMarket.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.reglages).toMatchObject({
+      contact_adresse: 'Kaloum, Conakry', contact_telephone: '+224620112233', contact_email: 'contact@conakrymarket.com',
+    });
+    const pub = await request(app).get('/api/public/contact');
+    expect(pub.status).toBe(200);
+    expect(pub.body).toEqual({ adresse: 'Kaloum, Conakry', telephone: '+224620112233', email: 'contact@conakrymarket.com' });
+    expect(pub.headers['cache-control']).toBe('no-cache');
+  });
+
+  test('non renseigné : chaînes vides ; valeurs vides acceptées', async () => {
+    expect((await request(app).get('/api/public/contact')).body).toEqual({ adresse: '', telephone: '', email: '' });
+    expect((await patch({ contact_adresse: '', contact_telephone: '', contact_email: '' })).status).toBe(200);
+  });
+
+  test('téléphone ou email invalide, adresse trop longue : 400', async () => {
+    expect((await patch({ contact_telephone: '12345' })).status).toBe(400);
+    expect((await patch({ contact_email: 'pas-un-email' })).status).toBe(400);
+    expect((await patch({ contact_adresse: 'x'.repeat(201) })).status).toBe(400);
+  });
+});
+
 describe('réglages', () => {
   test('GET : valeurs par défaut', async () => {
     const res = await lire();
     expect(res.status).toBe(200);
     expect(res.body.reglages).toEqual({
       duree_essai_jours: 14, seuil_alerte_jours: 7, numero_orange_money_plateforme: '', boutiques_vitrines: [],
+      contact_adresse: '', contact_telephone: '', contact_email: '',
     });
   });
 

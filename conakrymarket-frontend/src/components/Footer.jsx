@@ -1,8 +1,24 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import * as plateforme from '../services/plateforme';
 import { Link } from 'react-router-dom';
 import { FiFacebook, FiTwitter, FiInstagram, FiMail, FiPhone, FiMapPin } from 'react-icons/fi';
 
+// « +224620112233 » → « +224 620 11 22 33 » ; tout autre format est affiché tel quel.
+const formaterTelephone = (t) => {
+  const m = /^\+224(\d{3})(\d{2})(\d{2})(\d{2})$/.exec(t);
+  return m ? `+224 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : t;
+};
+
 const Footer = () => {
+  // Contact réglé par l'admin (Réglages → Contact du site) ; une ligne vide est masquée.
+  const [contact, setContact] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    plateforme.contact().then((d) => actif && setContact(d)).catch(() => {});
+    return () => { actif = false; };
+  }, []);
+  const aContact = !!(contact && (contact.adresse || contact.telephone || contact.email));
+
   return (
     <footer className="bg-white border-t border-gray-200 mt-auto pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -49,23 +65,31 @@ const Footer = () => {
           </div>
 
           {/* Contact */}
-          <div>
-            <h3 className="font-bold text-lg text-accent-dark mb-4">Contact</h3>
-            <ul className="space-y-4">
-              <li className="flex items-start gap-3">
-                <FiMapPin className="text-primary mt-1 shrink-0" size={18} />
-                <span className="text-gray-500">Kaloum, Conakry, République de Guinée</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <FiPhone className="text-primary shrink-0" size={18} />
-                <span className="text-gray-500">+224 620 00 00 00</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <FiMail className="text-primary shrink-0" size={18} />
-                <span className="text-gray-500">contact@conakrymarket.com</span>
-              </li>
-            </ul>
-          </div>
+          {aContact && (
+            <div>
+              <h3 className="font-bold text-lg text-accent-dark mb-4">Contact</h3>
+              <ul className="space-y-4">
+                {contact.adresse && (
+                  <li className="flex items-start gap-3">
+                    <FiMapPin className="text-primary mt-1 shrink-0" size={18} aria-hidden="true" />
+                    <span className="text-gray-500">{contact.adresse}</span>
+                  </li>
+                )}
+                {contact.telephone && (
+                  <li className="flex items-center gap-3">
+                    <FiPhone className="text-primary shrink-0" size={18} aria-hidden="true" />
+                    <a href={`tel:${contact.telephone}`} className="text-gray-500 hover:text-primary transition-colors">{formaterTelephone(contact.telephone)}</a>
+                  </li>
+                )}
+                {contact.email && (
+                  <li className="flex items-center gap-3">
+                    <FiMail className="text-primary shrink-0" size={18} aria-hidden="true" />
+                    <a href={`mailto:${contact.email}`} className="text-gray-500 hover:text-primary transition-colors break-all">{contact.email}</a>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-gray-100 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">

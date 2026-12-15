@@ -5,7 +5,10 @@ const { REGLAGES } = require('../reglages/defaults');
 const { viderCacheReglages } = require('../reglages/reglages.service');
 
 const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
-const CLES = ['duree_essai_jours', 'seuil_alerte_jours', 'numero_orange_money_plateforme', 'boutiques_vitrines'];
+const CLES = [
+  'duree_essai_jours', 'seuil_alerte_jours', 'numero_orange_money_plateforme', 'boutiques_vitrines',
+  'contact_adresse', 'contact_telephone', 'contact_email',
+];
 
 async function lireTous(client) {
   const lignes = await client.reglagePlateforme.findMany({ where: { cle: { in: CLES } } });
