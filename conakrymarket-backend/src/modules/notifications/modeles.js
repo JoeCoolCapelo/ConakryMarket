@@ -12,18 +12,45 @@
 //  - boutiqueBloquee : { boutique_nom, motif }
 //  - boutiqueDebloquee : { boutique_nom }
 //  - motDePasseOublie : { nom, jeton }
+//  - motDePasseModifie : { nom }
+//  - bienvenue : { nom, boutique_nom, boutique_slug, date_fin_essai (Date), duree_essai_jours }
 const { echapperHtml: h, ligneSujet, formaterGnf, lienFrontend } = require('./format');
 
 const date = (d) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
 // Assemble un email : `lignes` est une liste de paragraphes (texte brut), `lien` un { libelle, url } optionnel.
-function composer(sujet, lignes, { lien, liste } = {}) {
-  const texteListe = liste ? ['', ...liste.map((l) => `- ${l}`)] : [];
+// Habillage commun : logo et nom de la plateforme en tête, bouton orange pour le lien, pied de page.
+// Styles en ligne et tableaux : seule mise en page fiable dans Gmail, Outlook et les applis mobiles.
+const ORANGE = '#EA580C';
+const POLICE = "font-family:Arial,Helvetica,sans-serif;";
+
+function habiller(contenu) {
+  const logo = h(lienFrontend('/logo.jpg'));
+  return `<div style="margin:0;padding:24px 12px;background:#F5F5F4;${POLICE}">`
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;border:1px solid #E7E5E4;">'
+    + '<tr><td style="padding:24px 28px 8px;">'
+    + `<img src="${logo}" width="48" height="48" alt="ConakryMarket" style="display:inline-block;vertical-align:middle;border-radius:12px;border:0;">`
+    + `<span style="display:inline-block;vertical-align:middle;margin-left:12px;font-size:20px;font-weight:bold;color:#1C1917;">Conakry<span style="color:${ORANGE};">Market</span></span>`
+    + '</td></tr>'
+    + `<tr><td style="padding:8px 28px 24px;font-size:15px;line-height:1.6;color:#292524;">${contenu}</td></tr>`
+    + '<tr><td style="padding:16px 28px;border-top:1px solid #E7E5E4;font-size:12px;line-height:1.5;color:#78716C;">'
+    + 'ConakryMarket, votre boutique en ligne à Conakry.</td></tr>'
+    + '</table></div>';
+}
+
+function composer(sujet, lignes, { lien, liste, listeNumerotee = false } = {}) {
+  const texteListe = liste ? ['', ...liste.map((l, i) => `${listeNumerotee ? `${i + 1}.` : '-'} ${l}`)] : [];
   const texte = [...lignes, ...texteListe, ...(lien ? ['', `${lien.libelle} : ${lien.url}`] : []), '', 'ConakryMarket'].join('\n');
-  const htmlListe = liste ? `<ul>${liste.map((l) => `<li>${h(l)}</li>`).join('')}</ul>` : '';
-  const htmlLien = lien ? `<p><a href="${h(lien.url)}">${h(lien.libelle)}</a><br>${h(lien.url)}</p>` : '';
-  const html = `<div>${lignes.map((l) => `<p>${h(l)}</p>`).join('')}${htmlListe}${htmlLien}<p>ConakryMarket</p></div>`;
-  return { sujet: ligneSujet(sujet), texte, html };
+  const balise = listeNumerotee ? 'ol' : 'ul';
+  const htmlListe = liste
+    ? `<${balise} style="margin:0 0 16px;padding-left:22px;">${liste.map((l) => `<li style="margin:0 0 6px;">${h(l)}</li>`).join('')}</${balise}>`
+    : '';
+  const htmlLien = lien
+    ? `<p style="margin:24px 0 8px;"><a href="${h(lien.url)}" style="display:inline-block;background:${ORANGE};color:#FFFFFF;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px;">${h(lien.libelle)}</a></p>`
+      + `<p style="margin:0;font-size:12px;color:#78716C;word-break:break-all;">${h(lien.url)}</p>`
+    : '';
+  const paragraphes = lignes.map((l) => `<p style="margin:0 0 14px;">${h(l)}</p>`).join('');
+  return { sujet: ligneSujet(sujet), texte, html: habiller(`${paragraphes}${htmlListe}${htmlLien}`) };
 }
 
 const lienSuivi = (c) => lienFrontend(`/b/${encodeURIComponent(c.boutique_slug)}/suivi/${encodeURIComponent(c.jeton_suivi)}`);
@@ -120,7 +147,27 @@ function motDePasseModifie(d) {
   ], { lien: { libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') } });
 }
 
+// Envoyé à la création de la boutique (inscription du vendeur).
+function bienvenue(d) {
+  const vitrine = lienFrontend(`/b/${encodeURIComponent(d.boutique_slug)}`);
+  return composer(`Bienvenue sur ConakryMarket - ${d.boutique_nom}`, [
+    `Bienvenue ${d.nom} ! Votre boutique ${d.boutique_nom} est créée.`,
+    `Son adresse, à partager avec vos clients : ${vitrine}`,
+    `Votre essai gratuit dure ${d.duree_essai_jours} jours, jusqu'au ${date(d.date_fin_essai)}. Profitez-en pour tout essayer.`,
+    'Pour bien démarrer :',
+  ], {
+    liste: [
+      'Ajoutez votre logo, votre couleur et vos photos dans Réglages.',
+      'Mettez en ligne vos premiers produits, avec de belles photos et des prix clairs.',
+      'Partagez l\'adresse de votre boutique sur WhatsApp, Facebook et TikTok.',
+    ],
+    listeNumerotee: true,
+    lien: { libelle: 'Ouvrir mon tableau de bord', url: lienFrontend('/dashboard') },
+  });
+}
+
 module.exports = {
+  bienvenue,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,
   boutiqueBloquee, boutiqueDebloquee, motDePasseOublie, motDePasseModifie,

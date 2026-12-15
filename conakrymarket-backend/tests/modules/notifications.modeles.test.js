@@ -70,7 +70,8 @@ describe('modèles', () => {
     for (const m of [modeles.abonnementRefuse({ boutique_nom: 'B', note_admin: mal }),
       modeles.boutiqueBloquee({ boutique_nom: 'B', motif: mal })]) {
       expect(m.html).toContain('&lt;img');
-      expect(m.html).not.toContain('<img');
+      expect(m.html).not.toContain('<img src=x');
+      expect(m.html.match(/<img/g)).toHaveLength(1); // le logo seulement
     }
   });
 
@@ -104,6 +105,25 @@ describe('modèles', () => {
     expect(m.texte).toContain('http://localhost:5173/mot-de-passe-oublie');
   });
 
+  test('bienvenue : adresse de la boutique, fin de l’essai, étapes numérotées et bouton vers le tableau de bord', () => {
+    const m = modeles.bienvenue({ nom: 'Fanta', boutique_nom: 'Mode <Fanta>', boutique_slug: 'mode-fanta',
+      date_fin_essai: new Date('2027-01-31T00:00:00Z'), duree_essai_jours: 14 });
+    expect(m.sujet).toBe('Bienvenue sur ConakryMarket - Mode <Fanta>');
+    expect(m.texte).toContain('http://localhost:5173/b/mode-fanta');
+    expect(m.texte).toContain('14 jours, jusqu\'au 31 janvier 2027');
+    expect(m.texte).toContain('1. Ajoutez votre logo');
+    expect(m.texte).toContain('Ouvrir mon tableau de bord : http://localhost:5173/dashboard');
+    expect(m.html).toContain('<ol');
+    expect(m.html).toContain('Mode &lt;Fanta&gt;');
+    expect(m.html).not.toContain('Mode <Fanta>');
+  });
+
+  test('habillage : logo de la plateforme (URL absolue) en tête de chaque email', () => {
+    const m = modeles.motDePasseModifie({ nom: 'Fanta' });
+    expect(m.html).toContain('<img src="http://localhost:5173/logo.jpg"');
+    expect(m.html).toContain('alt="ConakryMarket"');
+  });
+
   test('tous les types renvoient { sujet, texte, html } non vides', () => {
     const b = { boutique_nom: 'Chez Fanta', boutique_slug: 'chez-fanta', note_admin: 'n', motif: 'm',
       date_fin: new Date('2027-01-31T00:00:00Z'), echeance: new Date('2027-01-31T00:00:00Z') };
@@ -114,8 +134,9 @@ describe('modèles', () => {
       modeles.abonnementRefuse(b), modeles.abonnementAlerte(b), modeles.abonnementSuspendu(b),
       modeles.boutiqueBloquee(b), modeles.boutiqueDebloquee(b),
       modeles.motDePasseOublie({ nom: 'F', jeton: 't' }), modeles.motDePasseModifie({ nom: 'F' }),
+      modeles.bienvenue({ nom: 'F', boutique_nom: 'B', boutique_slug: 'b', date_fin_essai: new Date('2027-01-31T00:00:00Z'), duree_essai_jours: 14 }),
     ];
-    expect(sorties).toHaveLength(12);
+    expect(sorties).toHaveLength(13);
     for (const s of sorties) {
       expect(s.sujet).toBeTruthy(); expect(s.texte).toBeTruthy(); expect(s.html).toBeTruthy();
     }

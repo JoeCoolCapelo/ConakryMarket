@@ -84,6 +84,7 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
       },
       select: CHAMPS_BOUTIQUE,
     });
+    await evenements.boutiqueCreee(tx, { utilisateur: user, boutique: nouvelleBoutique, duree_essai_jours: dureeEssai });
     return { user, boutique: nouvelleBoutique };
   }, { maxWait: 5000, timeout: 10000 });
 }

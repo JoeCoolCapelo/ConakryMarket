@@ -105,6 +105,18 @@ async function motDePasseOublie(db, { utilisateur_id, nom, jeton }) {
   });
 }
 
+// Bienvenue au vendeur, enfilé dans la transaction d'inscription (rien n'est envoyé si l'inscription échoue).
+async function boutiqueCreee(db, { utilisateur, boutique, duree_essai_jours }) {
+  await enfiler(db, {
+    type: 'boutique.bienvenue', destinataire: { utilisateur_id: utilisateur.id },
+    modele: modeles.bienvenue({
+      nom: utilisateur.nom, boutique_nom: boutique.nom, boutique_slug: boutique.slug,
+      date_fin_essai: boutique.date_fin_essai, duree_essai_jours,
+    }),
+    cle: `boutique.bienvenue:${boutique.id}`,
+  });
+}
+
 async function motDePasseModifie(db, { utilisateur_id, nom }) {
   await enfiler(db, {
     type: 'auth.mot_de_passe_modifie', destinataire: { utilisateur_id },
@@ -113,6 +125,6 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
-  motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  boutiqueCreee, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };
