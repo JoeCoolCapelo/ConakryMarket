@@ -106,11 +106,22 @@ function motDePasseOublie(d) {
   return composer('Réinitialisation de votre mot de passe', [
     `Bonjour ${d.nom}, vous avez demandé la réinitialisation de votre mot de passe.`,
     'Ce lien est valable 1 heure. Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet email.',
-  ], { lien: { libelle: 'Choisir un nouveau mot de passe', url: lienFrontend(`/reinitialiser-mot-de-passe/${encodeURIComponent(d.jeton)}`) } });
+  // Jeton après « # » : jamais envoyé au serveur (absent des journaux HTTP) ni transmis dans l'en-tête Referer.
+  ], { lien: { libelle: 'Choisir un nouveau mot de passe', url: lienFrontend(`/reinitialiser-mot-de-passe#${encodeURIComponent(d.jeton)}`) } });
+}
+
+// Alerte après tout changement de mot de passe (réinitialisation ou depuis le profil) : le titulaire voit
+// tout de suite si quelqu'un d'autre a pris la main sur son compte.
+function motDePasseModifie(d) {
+  return composer('Votre mot de passe a été modifié', [
+    `Bonjour ${d.nom}, le mot de passe de votre compte ConakryMarket vient d'être modifié.`,
+    'Si c\'est bien vous, vous n\'avez rien à faire.',
+    'Si ce n\'est pas vous, choisissez tout de suite un nouveau mot de passe avec le lien ci-dessous : vos autres sessions seront déconnectées.',
+  ], { lien: { libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') } });
 }
 
 module.exports = {
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,
-  boutiqueBloquee, boutiqueDebloquee, motDePasseOublie,
+  boutiqueBloquee, boutiqueDebloquee, motDePasseOublie, motDePasseModifie,
 };

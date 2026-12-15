@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiLock } from 'react-icons/fi';
 import * as authService from '../services/auth';
@@ -7,14 +7,32 @@ import { erreursParChamp } from '../utils/erreursChamps';
 
 const classeChamp = 'w-full pl-11 pr-4 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-gray-900 font-semibold text-sm placeholder:font-normal placeholder:text-gray-400';
 
+const ADRESSE_PROPRE = '/reinitialiser-mot-de-passe';
+
+// Jeton du lien : après « # » (liens actuels, jamais envoyé au serveur) ou dans le chemin (anciens liens).
+const lireJeton = (parametre, ancre) => {
+  if (parametre) return parametre;
+  try { return decodeURIComponent((ancre || '').replace(/^#/, '')); } catch { return ''; }
+};
+
 const ReinitialiserMotDePasse = () => {
-  const { jeton } = useParams();
+  const { jeton: parametre } = useParams();
+  const { hash } = useLocation();
+  // Lu une seule fois : le jeton reste en mémoire, puis l'adresse est nettoyée.
+  const [jeton] = useState(() => lireJeton(parametre, hash));
   const navigate = useNavigate();
   const [motDePasse, setMotDePasse] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [loading, setLoading] = useState(false);
   const [erreurs, setErreurs] = useState({});
-  const [jetonInvalide, setJetonInvalide] = useState(false);
+  const [jetonInvalide, setJetonInvalide] = useState(() => !jeton);
+
+  // Retire le jeton de la barre d'adresse et de l'historique (capture d'écran, retour arrière, ordinateur partagé).
+  useEffect(() => {
+    if (window.location.pathname !== ADRESSE_PROPRE || window.location.hash) {
+      window.history.replaceState(window.history.state, '', ADRESSE_PROPRE);
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

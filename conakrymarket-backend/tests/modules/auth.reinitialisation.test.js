@@ -27,8 +27,8 @@ const demander = (email) => request(app).post('/api/auth/mot-de-passe-oublie').s
 const reinitialiser = (jeton, mot_de_passe = 'nouveaumotdepasse') =>
   request(app).post('/api/auth/reinitialiser-mot-de-passe').send({ jeton, mot_de_passe });
 const moi = (token) => request(app).get('/api/auth/moi').set('Authorization', `Bearer ${token}`);
-const lignes = () => prismaAdmin.notification.findMany();
-const jetonDeLaLigne = (ligne) => ligne.contenu_html.match(/reinitialiser-mot-de-passe\/([A-Za-z0-9_-]+)/)[1];
+const lignes = () => prismaAdmin.notification.findMany({ orderBy: { cree_le: 'asc' } });
+const jetonDeLaLigne = (ligne) => ligne.contenu_html.match(/reinitialiser-mot-de-passe#([A-Za-z0-9_-]+)/)[1];
 const jetonAvecIat = (iat) => jwt.sign({ role: user.role, iat }, config.jwtSecret, { subject: user.id, expiresIn: '1h', algorithm: 'HS256' });
 
 describe('POST /api/auth/mot-de-passe-oublie', () => {
@@ -154,6 +154,29 @@ describe('POST /api/auth/reinitialiser-mot-de-passe', () => {
     expect(again.body.code).toBe('JETON_INVALIDE');
   });
 
+  test('le lien de l\'email porte le jeton après « # » (jamais envoyé au serveur)', async () => {
+    await demander(EMAIL);
+    const l = (await lignes())[0];
+    expect(l.contenu).toMatch(/\/reinitialiser-mot-de-passe#[A-Za-z0-9_-]{43}/);
+    expect(l.contenu).not.toMatch(/\/reinitialiser-mot-de-passe\//);
+  });
+
+  test('après la réinitialisation, une alerte « mot de passe modifié » part au titulaire, sans le jeton', async () => {
+    const jeton = await obtenirJeton();
+    expect((await reinitialiser(jeton)).status).toBe(200);
+    const alertes = (await lignes()).filter((l) => l.type === 'auth.mot_de_passe_modifie');
+    expect(alertes).toHaveLength(1);
+    expect(alertes[0].destinataire_utilisateur_id).toBe(user.id);
+    expect(alertes[0].sujet).toBe('Votre mot de passe a été modifié');
+    expect(alertes[0].contenu).toContain('/mot-de-passe-oublie');
+    expect(alertes[0].contenu).not.toContain(jeton);
+  });
+
+  test('jeton invalide : aucune alerte enfilée', async () => {
+    await reinitialiser('x'.repeat(43));
+    expect((await lignes()).filter((l) => l.type === 'auth.mot_de_passe_modifie')).toHaveLength(0);
+  });
+
   test('deux réinitialisations simultanées : une seule réussit', async () => {
     const jeton = await obtenirJeton();
     const rs = await Promise.all([reinitialiser(jeton, 'premiermotdepasse'), reinitialiser(jeton, 'secondmotdepasse')]);
@@ -229,6 +252,7 @@ describe('invalidation des sessions', () => {
     expect((await moi(r.body.token)).status).toBe(200);
     expect((await moi(ancien)).status).toBe(401);
     expect((await prismaAdmin.utilisateur.findUnique({ where: { id: user.id } })).mot_de_passe_modifie_le).not.toBeNull();
+    expect((await lignes()).filter((l) => l.type === 'auth.mot_de_passe_modifie')).toHaveLength(1);
   });
 
   test('POST /mot-de-passe annule un lien de réinitialisation en attente', async () => {

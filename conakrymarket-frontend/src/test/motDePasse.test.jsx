@@ -14,6 +14,7 @@ const monter = (chemin) => render(
   <MemoryRouter initialEntries={[chemin]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
     <Routes>
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+      <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
       <Route path="/reinitialiser-mot-de-passe/:jeton" element={<ReinitialiserMotDePasse />} />
       <Route path="/connexion" element={<p>page connexion</p>} />
     </Routes>
@@ -68,5 +69,26 @@ describe('réinitialisation du mot de passe', () => {
     await user.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
     expect(await screen.findByText('Lien invalide ou expiré')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /nouveau lien/ })).toHaveAttribute('href', '/mot-de-passe-oublie');
+  });
+
+  it('lien sécurisé : lit le jeton après « # », l\'envoie et le retire de la barre d\'adresse', async () => {
+    window.history.replaceState(null, '', '/reinitialiser-mot-de-passe#jeton_-secret');
+    api.post.mockResolvedValue({ data: { message: 'ok' } });
+    monter('/reinitialiser-mot-de-passe#jeton_-secret');
+    expect(window.location.href).not.toContain('jeton_-secret');
+    expect(window.location.pathname).toBe('/reinitialiser-mot-de-passe');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'motdepasse1');
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'motdepasse1');
+    await user.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
+    expect(await screen.findByText('page connexion')).toBeInTheDocument();
+    expect(api.post.mock.calls[0][1]).toEqual({ jeton: 'jeton_-secret', mot_de_passe: 'motdepasse1' });
+  });
+
+  it('lien sans jeton : « Lien invalide ou expiré » tout de suite, sans formulaire', () => {
+    monter('/reinitialiser-mot-de-passe');
+    expect(screen.getByText('Lien invalide ou expiré')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

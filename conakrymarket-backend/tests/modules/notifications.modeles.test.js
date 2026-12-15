@@ -93,8 +93,15 @@ describe('modèles', () => {
 
   test('mot de passe oublié : lien et validité d’une heure', () => {
     const m = modeles.motDePasseOublie({ nom: 'Fanta', jeton: 'tok_-abc' });
-    expect(m.texte).toContain('http://localhost:5173/reinitialiser-mot-de-passe/tok_-abc');
+    expect(m.texte).toContain('http://localhost:5173/reinitialiser-mot-de-passe#tok_-abc');
     expect(m.texte).toContain('1 heure');
+  });
+
+  test('mot de passe modifié : alerte avec un lien pour sécuriser le compte', () => {
+    const m = modeles.motDePasseModifie({ nom: 'Fanta' });
+    expect(m.sujet).toBe('Votre mot de passe a été modifié');
+    expect(m.texte).toContain('Si ce n\'est pas vous');
+    expect(m.texte).toContain('http://localhost:5173/mot-de-passe-oublie');
   });
 
   test('tous les types renvoient { sujet, texte, html } non vides', () => {
@@ -106,9 +113,9 @@ describe('modèles', () => {
       modeles.abonnementSoumis({ ...b, formule_nom: 'Pro' }), modeles.abonnementValide(b),
       modeles.abonnementRefuse(b), modeles.abonnementAlerte(b), modeles.abonnementSuspendu(b),
       modeles.boutiqueBloquee(b), modeles.boutiqueDebloquee(b),
-      modeles.motDePasseOublie({ nom: 'F', jeton: 't' }),
+      modeles.motDePasseOublie({ nom: 'F', jeton: 't' }), modeles.motDePasseModifie({ nom: 'F' }),
     ];
-    expect(sorties).toHaveLength(11);
+    expect(sorties).toHaveLength(12);
     for (const s of sorties) {
       expect(s.sujet).toBeTruthy(); expect(s.texte).toBeTruthy(); expect(s.html).toBeTruthy();
     }

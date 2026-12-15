@@ -55,6 +55,7 @@ const AppRoutes = () => (
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/conditions-generales" element={<PageLegale page="conditions" />} />
         <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
+        <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
         <Route path="/reinitialiser-mot-de-passe/:jeton" element={<ReinitialiserMotDePasse />} />
       </Route>
 

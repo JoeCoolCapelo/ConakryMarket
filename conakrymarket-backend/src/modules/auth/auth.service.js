@@ -16,6 +16,10 @@ const DELAI_ENTRE_DEMANDES_MS = 2 * 60 * 1000;
 // Plafond d'emails de réinitialisation par compte sur une heure glissante.
 const MAX_REINITIALISATIONS_PAR_HEURE = 5;
 const PLAFOND_ATTEINT = Symbol('plafond_reinitialisation');
+// Durée minimale de la réponse à « mot de passe oublié » : compte existant ou non, la réponse arrive au même
+// moment, donc le temps de réponse ne révèle pas si un email est inscrit. Nulle en test.
+const DUREE_MIN_REPONSE_OUBLI_MS = process.env.NODE_ENV === 'test' ? 0 : 800;
+const patienterJusqua = (instant) => new Promise((r) => setTimeout(r, Math.max(0, instant - Date.now())));
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true };
@@ -151,16 +155,21 @@ async function changerMotDePasse(userId, { actuel, nouveau }) {
   if (!trouve || !(await verifierMotDePasse(actuel, trouve.mot_de_passe_hash))) {
     throw new AppError('Mot de passe actuel incorrect.', 400, 'MOT_DE_PASSE_INCORRECT');
   }
-  const user = await prismaAdmin.utilisateur.update({
-    where: { id: userId },
-    data: {
-      mot_de_passe_hash: await hacherMotDePasse(nouveau),
-      mot_de_passe_modifie_le: new Date(),
-      // Un lien de réinitialisation demandé avant le changement ne doit plus fonctionner.
-      reset_token_hash: null,
-      reset_token_expire: null,
-    },
-    select: { id: true, role: true },
+  const hash = await hacherMotDePasse(nouveau);
+  const user = await prismaAdmin.$transaction(async (tx) => {
+    const modifie = await tx.utilisateur.update({
+      where: { id: userId },
+      data: {
+        mot_de_passe_hash: hash,
+        mot_de_passe_modifie_le: new Date(),
+        // Un lien de réinitialisation demandé avant le changement ne doit plus fonctionner.
+        reset_token_hash: null,
+        reset_token_expire: null,
+      },
+      select: { id: true, role: true, nom: true },
+    });
+    await evenements.motDePasseModifie(tx, { utilisateur_id: modifie.id, nom: modifie.nom });
+    return modifie;
   });
   // Les anciens jetons sont désormais refusés par protect : on renvoie un jeton neuf pour la session courante.
   return { message: 'Mot de passe modifié.', token: signerJeton({ sub: user.id, role: user.role }) };
@@ -171,9 +180,18 @@ const hacherJeton = (jeton) => createHash('sha256').update(jeton).digest('hex');
 
 // Réponse identique que le compte existe ou non. Seul le SHA-256 du jeton est stocké.
 async function demanderReinitialisation({ email }) {
-  const reponse = { message: MESSAGE_LIEN_ENVOYE };
+  const finAuPlusTot = Date.now() + DUREE_MIN_REPONSE_OUBLI_MS;
+  try {
+    await traiterDemandeReinitialisation(email);
+  } finally {
+    await patienterJusqua(finAuPlusTot);
+  }
+  return { message: MESSAGE_LIEN_ENVOYE };
+}
+
+async function traiterDemandeReinitialisation(email) {
   const trouve = await prismaAdmin.utilisateur.findUnique({ where: { email }, select: { id: true, nom: true } });
-  if (!trouve) return reponse;
+  if (!trouve) return;
 
   const jeton = randomBytes(32).toString('base64url');
   const maintenant = Date.now();
@@ -204,17 +222,24 @@ async function demanderReinitialisation({ email }) {
   } catch (err) {
     if (err !== PLAFOND_ATTEINT) throw err;
   }
-  return reponse;
 }
 
 // Usage unique : l'updateMany est gardé par le hash et l'expiration, un second appel ne trouve plus rien.
+// L'alerte « mot de passe modifié » est enfilée dans la même transaction.
 async function reinitialiserMotDePasse({ jeton, mot_de_passe }) {
   const hash = await hacherMotDePasse(mot_de_passe);
-  const { count } = await prismaAdmin.utilisateur.updateMany({
-    where: { reset_token_hash: hacherJeton(jeton), reset_token_expire: { gt: new Date() } },
-    data: { mot_de_passe_hash: hash, reset_token_hash: null, reset_token_expire: null, mot_de_passe_modifie_le: new Date() },
+  const invalide = () => new AppError('Lien de réinitialisation invalide ou expiré.', 400, 'JETON_INVALIDE');
+  await prismaAdmin.$transaction(async (tx) => {
+    const garde = { reset_token_hash: hacherJeton(jeton), reset_token_expire: { gt: new Date() } };
+    const trouve = await tx.utilisateur.findFirst({ where: garde, select: { id: true, nom: true } });
+    if (!trouve) throw invalide();
+    const { count } = await tx.utilisateur.updateMany({
+      where: { id: trouve.id, ...garde },
+      data: { mot_de_passe_hash: hash, reset_token_hash: null, reset_token_expire: null, mot_de_passe_modifie_le: new Date() },
+    });
+    if (count === 0) throw invalide();
+    await evenements.motDePasseModifie(tx, { utilisateur_id: trouve.id, nom: trouve.nom });
   });
-  if (count === 0) throw new AppError('Lien de réinitialisation invalide ou expiré.', 400, 'JETON_INVALIDE');
   return { message: 'Mot de passe modifié. Vous pouvez vous connecter.' };
 }
 

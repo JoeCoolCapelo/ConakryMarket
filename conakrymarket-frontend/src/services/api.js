@@ -24,7 +24,7 @@ export const brancherStore = (store) => { storeApp = store; };
 // Routes publiques : un 401 n'y déclenche ni toast ni redirection (ex. identifiants faux sur /connexion).
 const estRoutePublique = (chemin) =>
   chemin === '/' ||
-  ['/connexion', '/inscription', '/mot-de-passe-oublie'].includes(chemin) ||
+  ['/connexion', '/inscription', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'].includes(chemin) ||
   chemin.startsWith('/reinitialiser-mot-de-passe/') ||
   chemin.startsWith('/b/');
 

@@ -105,7 +105,14 @@ async function motDePasseOublie(db, { utilisateur_id, nom, jeton }) {
   });
 }
 
+async function motDePasseModifie(db, { utilisateur_id, nom }) {
+  await enfiler(db, {
+    type: 'auth.mot_de_passe_modifie', destinataire: { utilisateur_id },
+    modele: modeles.motDePasseModifie({ nom }), cle: null,
+  });
+}
+
 module.exports = {
-  motDePasseOublie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };
