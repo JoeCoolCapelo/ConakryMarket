@@ -142,16 +142,17 @@ describe('POST /api/auth/inscription', () => {
     expect(await prismaAdmin.utilisateur.count()).toBe(0);
   });
 
-  test('aucune formule active → 500 ERREUR_SERVEUR, aucun utilisateur créé', async () => {
+  test('aucune formule active → 503 INSCRIPTIONS_FERMEES (message clair), aucun utilisateur créé', async () => {
     await prismaAdmin.formule.updateMany({ data: { actif: false } });
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const r = await inscrire(p());
-      expect(r.status).toBe(500);
-      expect(r.body.code).toBe('ERREUR_SERVEUR');
+      expect(r.status).toBe(503);
+      expect(r.body.code).toBe('INSCRIPTIONS_FERMEES');
+      expect(r.body.message).toBe('Les inscriptions sont momentanément fermées. Réessayez plus tard.');
       expect(await prismaAdmin.utilisateur.count()).toBe(0);
       expect(await prismaAdmin.boutique.count()).toBe(0);
-      expect(spy).toHaveBeenCalledWith(expect.stringMatching(/formules non initialisées/));
+      expect(spy).toHaveBeenCalledWith(expect.stringMatching(/aucune formule active/));
     } finally {
       spy.mockRestore();
       await prismaAdmin.formule.updateMany({ data: { actif: true } });

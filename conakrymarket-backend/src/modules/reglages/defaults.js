@@ -29,4 +29,19 @@ async function appliquerDefauts(prisma) {
   }
 }
 
-module.exports = { appliquerDefauts, FORMULES, REGLAGES };
+// Au démarrage du serveur : une base neuve (jamais passée par le seed) reçoit les formules par défaut,
+// seulement s'il n'en existe aucune (une formule renommée ou supprimée par l'admin n'est jamais recréée),
+// et chaque réglage manquant reçoit sa valeur par défaut (les valeurs déjà réglées ne sont pas touchées).
+async function initialiserDonneesDeBase(prisma) {
+  let formulesCreees = 0;
+  if ((await prisma.formule.count()) === 0) {
+    const { count } = await prisma.formule.createMany({ data: FORMULES, skipDuplicates: true });
+    formulesCreees = count;
+  }
+  for (const [cle, valeur] of Object.entries(REGLAGES)) {
+    await prisma.reglagePlateforme.upsert({ where: { cle }, create: { cle, valeur }, update: {} });
+  }
+  return { formulesCreees };
+}
+
+module.exports = { appliquerDefauts, initialiserDonneesDeBase, FORMULES, REGLAGES };

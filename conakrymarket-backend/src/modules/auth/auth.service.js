@@ -63,8 +63,8 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
 
     const formule = await tx.formule.findFirst({ where: { actif: true }, orderBy: { ordre: 'asc' }, select: { id: true } });
     if (!formule) {
-      console.error('Inscription impossible : formules non initialisées (aucune formule active). Lancer le seed.');
-      throw new Error('formules non initialisées');
+      console.error('Inscription impossible : aucune formule active (Admin > Formules).');
+      throw new AppError('Les inscriptions sont momentanément fermées. Réessayez plus tard.', 503, 'INSCRIPTIONS_FERMEES');
     }
     const dureeEssai = await lireDureeEssaiJours(tx);
 

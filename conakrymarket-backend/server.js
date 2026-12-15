@@ -4,6 +4,15 @@ const { createApp } = require('./src/app');
 const { demarrerTaches } = require('./src/jobs/planificateur');
 const { prismaAdmin } = require('./src/core/db/admin');
 
+const { initialiserDonneesDeBase } = require('./src/modules/reglages/defaults');
+
+// Formules et réglages par défaut d'une base neuve ; un échec est journalisé sans empêcher le démarrage.
+initialiserDonneesDeBase(prismaAdmin)
+  .then(({ formulesCreees }) => {
+    if (formulesCreees > 0) console.log(`Base neuve : ${formulesCreees} formules par défaut créées.`);
+  })
+  .catch((err) => console.error('Initialisation des données de base impossible :', err));
+
 const serveur = createApp().listen(config.port, () => {
   console.log(`Serveur démarré sur le port ${config.port}`);
 });
