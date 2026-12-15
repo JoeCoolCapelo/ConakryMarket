@@ -48,7 +48,7 @@ Aucune donnée bancaire et aucun code Orange Money ne passent par ConakryMarket 
 ## Pourquoi nous utilisons ces données
 - Faire fonctionner les boutiques et les commandes.
 - Permettre au vendeur de contacter l'acheteur et de suivre ses commandes.
-- Gérer les abonnements des vendeurs et leur envoyer les emails utiles (nouvelles commandes, suivi des abonnements, mot de passe oublié).
+- Gérer les abonnements des vendeurs et leur envoyer les emails utiles (bienvenue, nouvelles commandes, suivi des abonnements, mot de passe).
 - Assurer la sécurité de la plateforme et prévenir les abus.
 
 ## Partage
