@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// Barre latérale des espaces vendeur et admin sur grand écran : affichée par défaut ; le choix « cachée »
-// est mémorisé sur l'appareil, par espace (clé cm:barre-laterale:<espace>).
+// Barre latérale des espaces vendeur et admin sur grand écran : pleine par défaut, ou réduite aux icônes ;
+// le choix « réduite » (valeur stockée « cachee ») est mémorisé sur l'appareil, par espace (clé cm:barre-laterale:<espace>).
 export const useBarreLaterale = (espace) => {
   const cle = `cm:barre-laterale:${espace}`;
   const [visible, setVisible] = useState(() => {

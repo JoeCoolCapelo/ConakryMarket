@@ -7,7 +7,7 @@ import BarreLaterale from '../components/dashboard/BarreLaterale';
 import BandeauAlerte from '../components/dashboard/BandeauAlerte';
 import PartagerLien from '../components/dashboard/PartagerLien';
 import MenuProfil from '../components/MenuProfil';
-import BoutonBarreLaterale from '../components/BoutonBarreLaterale';
+import { BoutonReduire, classeAside } from '../components/BarreReduite';
 import { useBarreLaterale } from '../hooks/useBarreLaterale';
 import { lireBoutique } from '../services/marchand';
 import { boutiqueChargee } from '../store/authSlice';
@@ -86,24 +86,26 @@ const DashboardLayout = () => {
     navigate('/');
   };
 
-  const barre = (
-    <BarreLaterale nomBoutique={donnees?.boutique?.nom} slug={slug} nouvellesCommandes={donnees?.compteurs?.commandes_nouvelles ?? 0} onNavigation={() => setMenuOuvert(false)} onDeconnexion={quitter} />
+  const barre = (reduite) => (
+    <BarreLaterale nomBoutique={donnees?.boutique?.nom} slug={slug} nouvellesCommandes={donnees?.compteurs?.commandes_nouvelles ?? 0} onNavigation={() => setMenuOuvert(false)} onDeconnexion={quitter} reduite={reduite} />
   );
 
   return (
     <div className="min-h-screen bg-background md:flex">
-      <aside id="barre-laterale" className={`hidden ${barreVisible ? 'md:block' : ''} w-64 bg-white border-r border-gray-100 flex-shrink-0 sticky top-0 h-screen`}>{barre}</aside>
+      <aside id="barre-laterale" className={classeAside(!barreVisible)}>
+        {barre(!barreVisible)}
+        <BoutonReduire reduite={!barreVisible} onBasculer={basculerBarre} idBarre="barre-laterale" />
+      </aside>
 
       {menuOuvert && (
         <div className="md:hidden fixed inset-0 z-40 flex">
-          <div className="w-64 bg-white shadow-xl">{barre}</div>
+          <div className="w-64 bg-white shadow-xl">{barre(false)}</div>
           <button type="button" aria-label="Fermer le menu" className="flex-1 bg-black/40" onClick={() => setMenuOuvert(false)} />
         </div>
       )}
 
       <div className="flex-1 min-w-0">
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-100 px-4 md:px-8 py-3 flex items-center justify-between gap-3">
-          <BoutonBarreLaterale visible={barreVisible} onBasculer={basculerBarre} idBarre="barre-laterale" />
           <button type="button" aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'} className="md:hidden p-2 text-gray-600" onClick={() => setMenuOuvert((o) => !o)}>
             {menuOuvert ? <FiX size={22} /> : <FiMenu size={22} />}
           </button>

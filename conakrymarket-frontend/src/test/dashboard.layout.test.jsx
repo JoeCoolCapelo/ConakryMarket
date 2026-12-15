@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import GuideDemarrage from '../components/dashboard/GuideDemarrage';
@@ -84,24 +84,30 @@ describe('DashboardLayout', () => {
     expect(barre.querySelector('a[href="/dashboard/profil"]')).toBeNull();
   });
 
-  it('le menu latéral se cache et se réaffiche ; le choix est retenu sur l\'appareil', async () => {
+  it('le menu latéral se réduit aux icônes et s\'agrandit ; le choix est retenu sur l\'appareil', async () => {
     localStorage.removeItem('cm:barre-laterale:dashboard');
-    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    repondreGet(api, { '/marchand/boutique': boutiqueApi({ compteurs: { commandes_nouvelles: 2, produits: 0 } }) });
     const { unmount } = monterDashboard('/dashboard', accueil);
     await screen.findByText('Page accueil');
     const barre = () => document.getElementById('barre-laterale');
-    expect(barre().className).toContain('md:block');
-    fireEvent.click(screen.getByRole('button', { name: 'Masquer le menu latéral' }));
-    expect(barre().className).not.toContain('md:block');
+    expect(barre().className).toContain('w-64');
+    fireEvent.click(screen.getByRole('button', { name: 'Réduire le menu' }));
+    expect(barre().className).toContain('w-[76px]');
     expect(localStorage.getItem('cm:barre-laterale:dashboard')).toBe('cachee');
+    // Réduit : les onglets restent là (icônes), libellés en info-bulle et pour les lecteurs d'écran, badge conservé.
+    const nav = within(barre()).getByRole('navigation', { name: 'Navigation du dashboard' });
+    const produits = within(nav).getByRole('link', { name: 'Produits' });
+    expect(produits).toHaveAttribute('title', 'Produits');
+    expect(within(produits).getByText('Produits')).toHaveClass('sr-only');
+    expect(within(nav).getByLabelText('2 nouvelles commandes')).toBeInTheDocument();
     unmount();
     monterDashboard('/dashboard', accueil);
     await screen.findByText('Page accueil');
-    expect(barre().className).not.toContain('md:block');
-    const afficher = screen.getByRole('button', { name: 'Afficher le menu latéral' });
-    expect(afficher).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(afficher);
-    expect(barre().className).toContain('md:block');
+    expect(barre().className).toContain('w-[76px]');
+    const agrandir = screen.getByRole('button', { name: 'Agrandir le menu' });
+    expect(agrandir).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(agrandir);
+    expect(barre().className).toContain('w-64');
     expect(localStorage.getItem('cm:barre-laterale:dashboard')).toBeNull();
   });
 
