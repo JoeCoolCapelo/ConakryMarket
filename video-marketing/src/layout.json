@@ -1,0 +1,130 @@
+{
+  "vitrine-fanta": {
+    "pageW": 390,
+    "pageH": 3860,
+    "elements": {
+      "carte-0": {
+        "x": 16,
+        "y": 861.796875,
+        "height": 289.75,
+        "width": 171
+      },
+      "carte-1": {
+        "x": 203,
+        "y": 276.796875,
+        "height": 289.75,
+        "width": 171
+      },
+      "carte-2": {
+        "x": 16,
+        "y": 698.546875,
+        "height": 289.75,
+        "width": 171
+      },
+      "carte-3": {
+        "x": 203,
+        "y": 554.546875,
+        "height": 289.75,
+        "width": 171
+      },
+      "carte-4": {
+        "x": 16,
+        "y": 884.296875,
+        "height": 271.75,
+        "width": 171
+      },
+      "carte-5": {
+        "x": 203,
+        "y": 286.296875,
+        "height": 271.75,
+        "width": 171
+      }
+    }
+  },
+  "vitrine-tech": {
+    "pageW": 390,
+    "pageH": 3501,
+    "elements": {
+      "carte-0": {
+        "x": 16,
+        "y": 861.796875,
+        "height": 311.75,
+        "width": 171
+      },
+      "carte-1": {
+        "x": 203,
+        "y": 265.796875,
+        "height": 311.75,
+        "width": 171
+      },
+      "carte-2": {
+        "x": 16,
+        "y": 709.546875,
+        "height": 311.75,
+        "width": 171
+      },
+      "carte-3": {
+        "x": 203,
+        "y": 532.546875,
+        "height": 311.75,
+        "width": 171
+      },
+      "carte-4": {
+        "x": 16,
+        "y": 884.296875,
+        "height": 271.75,
+        "width": 171
+      },
+      "carte-5": {
+        "x": 203,
+        "y": 286.296875,
+        "height": 271.75,
+        "width": 171
+      }
+    }
+  },
+  "produit-robe": {
+    "pageW": 390,
+    "pageH": 1652,
+    "elements": {}
+  },
+  "inscription": {
+    "pageW": 390,
+    "pageH": 844,
+    "elements": {}
+  },
+  "panier": {
+    "pageW": 390,
+    "pageH": 844,
+    "elements": {
+      "commander": {
+        "x": 41,
+        "y": 598,
+        "width": 308,
+        "height": 52
+      }
+    }
+  },
+  "commande": {
+    "pageW": 390,
+    "pageH": 1879,
+    "elements": {
+      "confirmer": {
+        "x": 41,
+        "y": 1211,
+        "width": 308,
+        "height": 52
+      }
+    }
+  },
+  "dashboard": {
+    "pageW": 390,
+    "pageH": 3261,
+    "elements": {}
+  },
+  "dashboard-commandes": {
+    "pageW": 390,
+    "pageH": 1832,
+    "elements": {}
+  }
+}
