@@ -154,4 +154,26 @@ describe('VitrineLayout', () => {
     expect(nav.querySelector('[data-testid="onglet-actif-bulle"]')).toBeNull();
     expect(within(nav).getByTestId('fond-onglets').style.getPropertyValue('--encoche-x')).toBe('');
   });
+
+  it('pied de page : réseaux sociaux (https seulement), email et horaires', async () => {
+    const base = infosBoutique();
+    repondre({ '/vitrine/b': infosBoutique({ boutique: {
+      ...base.boutique, facebook_url: 'https://www.facebook.com/chezawa', instagram_url: 'javascript:alert(1)',
+      tiktok_url: 'https://www.tiktok.com/@chezawa', email_contact: 'contact@chezawa.gn', horaires: '9h–19h',
+    } }) });
+    monter('/b/b/panier');
+    const reseaux = await screen.findByRole('list', { name: 'Réseaux sociaux' });
+    expect(within(reseaux).getByRole('link', { name: 'Chez Awa sur Facebook' })).toHaveAttribute('href', 'https://www.facebook.com/chezawa');
+    expect(within(reseaux).getByRole('link', { name: 'Chez Awa sur TikTok' })).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(reseaux).queryByRole('link', { name: /Instagram/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'contact@chezawa.gn' })).toHaveAttribute('href', 'mailto:contact@chezawa.gn');
+    expect(screen.getByText('9h–19h')).toBeInTheDocument();
+  });
+
+  it('pied de page sans réseau : pas de liste de réseaux', async () => {
+    repondre({ '/vitrine/b': infosBoutique() });
+    monter('/b/b/panier');
+    await screen.findByText('Propulsé par ConakryMarket');
+    expect(screen.queryByRole('list', { name: 'Réseaux sociaux' })).not.toBeInTheDocument();
+  });
 });

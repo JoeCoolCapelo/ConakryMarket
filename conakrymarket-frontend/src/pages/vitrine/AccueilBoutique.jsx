@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import TroisGestes from '../../components/vitrine/TroisGestes';
+import DiaporamaAccueil from '../../components/vitrine/DiaporamaAccueil';
+import InfosPratiques from '../../components/vitrine/InfosPratiques';
 import { useBoutique } from '../../hooks/useBoutique';
 import { categories as chargerCategories, produits as chargerProduits } from '../../services/vitrine';
-import { imageOptimisee } from '../../utils/imageCloudinary';
 
 // Photo affichée quand la boutique n'a pas encore de bannière : une cliente heureuse, bras ouverts, ses sacs à la main.
 export const BANNIERE_PAR_DEFAUT = 'https://images.unsplash.com/photo-1758525223677-b718f428fc87?w=1600&q=80&fit=crop';
@@ -38,24 +39,26 @@ const AccueilBoutique = () => {
     return () => { annule = true; };
   }, [slug]);
 
-  const titre = boutique.description || boutique.nom || '';
-  const imageBanniere = boutique.banniere_url ? imageOptimisee(boutique.banniere_url, 1600) : BANNIERE_PAR_DEFAUT;
+  const titre = boutique.titre_accueil || boutique.nom || '';
+  const sousTitre = boutique.sous_titre_accueil || boutique.description || '';
+  const photos = boutique.photos_accueil?.length ? boutique.photos_accueil
+    : boutique.banniere_url ? [boutique.banniere_url] : [BANNIERE_PAR_DEFAUT];
   const categoriesVisibles = cats.filter((c) => c.nb_produits > 0);
 
   return (
     <div>
-      <section
-        className="relative flex items-end min-h-[70vh] md:min-h-[520px] bg-boutique text-white"
-        style={{ backgroundImage: `url(${imageBanniere})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+      <DiaporamaAccueil
+        photos={photos} cadrage={boutique.cadrage_accueil} assombrissement={boutique.assombrissement_accueil}
+        className="flex items-end min-h-[70vh] md:min-h-[520px]"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />
-        <div className="relative w-full max-w-7xl mx-auto px-4 pb-12 md:pb-16">
+        <div className="relative w-full max-w-7xl mx-auto px-4 pb-14 md:pb-16">
           <h1 className={`font-titre-vitrine leading-tight max-w-3xl line-clamp-4 ${titre.length > 80 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{titre}</h1>
+          {sousTitre && <p className="mt-4 max-w-2xl text-base md:text-lg text-white/90 line-clamp-3 whitespace-pre-line">{sousTitre}</p>}
           <Link to={`/b/${slug}/produits`} className="inline-block mt-8 bg-white text-stone-900 font-semibold px-8 py-3 rounded-full hover:bg-stone-100 transition-colors">
-            Voir la collection
+            {boutique.texte_bouton_accueil || 'Voir la collection'}
           </Link>
         </div>
-      </section>
+      </DiaporamaAccueil>
 
       {categoriesVisibles.length > 0 && (
         <nav aria-label="Catégories" className="max-w-7xl mx-auto px-4 mt-10">
@@ -76,6 +79,7 @@ const AccueilBoutique = () => {
       <Rangee titre="La sélection" produits={misEnAvant} />
       <Rangee titre="Nouveautés" produits={nouveautes} lien={`/b/${slug}/produits`} />
 
+      <InfosPratiques horaires={boutique.horaires} livraison={boutique.infos_livraison} />
       <TroisGestes moyens={moyens_paiement} whatsapp={boutique.whatsapp} />
     </div>
   );

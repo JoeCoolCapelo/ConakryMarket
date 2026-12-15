@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import api from '../services/api';
 import { infosBoutique, monter, erreurApi, repondre } from './vitrineHelpers';
 import { BANNIERE_PAR_DEFAUT } from '../pages/vitrine/AccueilBoutique';
@@ -120,23 +120,47 @@ describe('catalogue et fiche produit', () => {
       monter('/b/b/accueil');
     };
 
-    it('bannière : image de la boutique avec voile, titre et bouton « Voir la collection »', async () => {
+    it('accueil : photo de la boutique avec voile, nom en titre, description en sous-titre, bouton « Voir la collection »', async () => {
       const base = infosBoutique();
       monterAccueil(infosBoutique({ boutique: { ...base.boutique, banniere_url: 'https://images.unsplash.com/ban.jpg' } }));
-      const titre = await screen.findByRole('heading', { level: 1, name: 'Mode et accessoires' });
-      const banniere = titre.closest('section');
-      expect(banniere.style.backgroundImage).toContain('url(');
-      expect(banniere.querySelector('.bg-gradient-to-t')).not.toBeNull();
+      const titre = await screen.findByRole('heading', { level: 1, name: 'Chez Awa' });
+      const accueil = titre.closest('section');
+      expect(accueil.querySelector('img').getAttribute('src')).toContain('ban.jpg');
+      expect(accueil.querySelector('.bg-gradient-to-t')).not.toBeNull();
+      expect(within(accueil).getByText('Mode et accessoires')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Voir la collection' })).toHaveAttribute('href', '/b/b/produits');
     });
 
-    it('bannière sans image : photo par défaut avec voile, couleur de la boutique en attendant', async () => {
+    it('accueil personnalisé : titre, sous-titre, texte du bouton, cadrage et assombrissement', async () => {
+      const base = infosBoutique();
+      monterAccueil(infosBoutique({ boutique: {
+        ...base.boutique, titre_accueil: 'La mode de Kaloum', sous_titre_accueil: 'Wax et bazin', texte_bouton_accueil: 'Découvrir',
+        photos_accueil: ['https://images.unsplash.com/a.jpg'], cadrage_accueil: 'haut', assombrissement_accueil: 'fort',
+      } }));
+      const titre = await screen.findByRole('heading', { level: 1, name: 'La mode de Kaloum' });
+      const accueil = titre.closest('section');
+      expect(within(accueil).getByText('Wax et bazin')).toBeInTheDocument();
+      expect(accueil.querySelector('img')).toHaveClass('object-top');
+      expect(accueil.querySelector('.bg-gradient-to-t')).toHaveClass('from-black/85');
+      expect(screen.getByRole('link', { name: 'Découvrir' })).toHaveAttribute('href', '/b/b/produits');
+      expect(within(accueil).queryByRole('button', { name: /Photo 1/ })).not.toBeInTheDocument();
+    });
+
+    it('accueil sans photo : photo par défaut avec voile, couleur de la boutique en attendant', async () => {
       monterAccueil(infosBoutique());
       const titre = await screen.findByRole('heading', { level: 1 });
-      const banniere = titre.closest('section');
-      expect(banniere.style.backgroundImage).toContain(BANNIERE_PAR_DEFAUT);
-      expect(banniere.querySelector('.bg-gradient-to-t')).not.toBeNull();
-      expect(banniere).toHaveClass('bg-boutique', 'text-white');
+      const accueil = titre.closest('section');
+      expect(accueil.querySelector('img').getAttribute('src')).toContain(BANNIERE_PAR_DEFAUT.split('?')[0]);
+      expect(accueil.querySelector('.bg-gradient-to-t')).not.toBeNull();
+      expect(accueil).toHaveClass('bg-boutique', 'text-white');
+    });
+
+    it('infos pratiques : horaires et livraison affichés seulement s’ils sont renseignés', async () => {
+      const base = infosBoutique();
+      monterAccueil(infosBoutique({ boutique: { ...base.boutique, horaires: 'Lun–Sam 9h–19h', infos_livraison: null } }));
+      const bloc = await screen.findByRole('region', { name: 'Infos pratiques' });
+      expect(within(bloc).getByText('Lun–Sam 9h–19h')).toBeInTheDocument();
+      expect(within(bloc).queryByRole('heading', { name: 'Livraison' })).not.toBeInTheDocument();
     });
 
     it('sections « La sélection » et « Nouveautés »', async () => {
