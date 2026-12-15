@@ -6,6 +6,8 @@ import { lireBoutique, bloquerBoutique, debloquerBoutique } from '../../services
 import { formatDate } from '../../utils/formatDate';
 import { formatPrice } from '../../utils/formatPrice';
 import { Alerte, Chargement, FenetreSaisie, SILENCIEUX, StatutBoutique, texteErreur } from '../../components/admin/commun';
+import LienTelephone from '../../components/LienTelephone';
+import { lienWhatsApp } from '../../components/vitrine/BoutonWhatsApp';
 
 const STATUT_DEMANDE = { en_attente: 'En attente', valide: 'Validée', refuse: 'Refusée' };
 
@@ -102,8 +104,12 @@ const BoutiqueFiche = () => {
           <dl className="grid grid-cols-2 gap-4">
             <Info libelle="Slug">{boutique.slug}</Info>
             <Info libelle="Ville">{boutique.ville}</Info>
-            <Info libelle="Téléphone">{boutique.telephone}</Info>
-            <Info libelle="WhatsApp">{boutique.whatsapp}</Info>
+            <Info libelle="Téléphone">{boutique.telephone && <LienTelephone numero={boutique.telephone} className="text-primary hover:underline" />}</Info>
+            <Info libelle="WhatsApp">
+              {lienWhatsApp(boutique.whatsapp) ? (
+                <a href={lienWhatsApp(boutique.whatsapp)} target="_blank" rel="noreferrer" className="text-primary hover:underline">{boutique.whatsapp}</a>
+              ) : boutique.whatsapp}
+            </Info>
             <Info libelle="Adresse">{boutique.adresse}</Info>
             <Info libelle="Inscrite le">{formatDate(boutique.cree_le)}</Info>
             <Info libelle="Formule">{boutique.formule?.nom}</Info>
@@ -116,7 +122,7 @@ const BoutiqueFiche = () => {
           <dl className="grid grid-cols-2 gap-4">
             <Info libelle="Nom">{proprietaire?.nom}</Info>
             <Info libelle="Email">{proprietaire?.email}</Info>
-            <Info libelle="Téléphone">{proprietaire?.telephone}</Info>
+            <Info libelle="Téléphone">{proprietaire?.telephone && <LienTelephone numero={proprietaire.telephone} className="text-primary hover:underline" />}</Info>
           </dl>
         </section>
       </div>

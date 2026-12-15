@@ -165,6 +165,13 @@ describe('VitrineLayout', () => {
     expect(nav.querySelector('[data-testid="onglet-actif-pastille"]')).toBeNull();
   });
 
+  it('pied de page : le téléphone de la boutique ouvre le clavier d\'appel', async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Appeler le 622000000' })).toHaveAttribute('href', 'tel:+224622000000');
+  });
+
   it('pied de page : réseaux sociaux (https seulement), email et horaires', async () => {
     const base = infosBoutique();
     repondre({ '/vitrine/b': infosBoutique({ boutique: {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiClock, FiMail, FiMapPin, FiPhone } from 'react-icons/fi';
 import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa';
+import LienTelephone from '../LienTelephone';
 
 const RESEAUX = [
   { cle: 'facebook_url', nom: 'Facebook', Icone: FaFacebookF },
@@ -36,7 +37,9 @@ const PiedBoutique = ({ boutique, afficherMention }) => {
         </div>
         <div className="space-y-3 text-sm">
           {boutique?.telephone && (
-            <p className="flex items-center gap-2"><FiPhone aria-hidden="true" /> {boutique.telephone}</p>
+            <p className="flex items-center gap-2">
+              <FiPhone aria-hidden="true" /> <LienTelephone numero={boutique.telephone} className="hover:text-white underline-offset-4 hover:underline" />
+            </p>
           )}
           {boutique?.email_contact && (
             <p className="flex items-center gap-2">

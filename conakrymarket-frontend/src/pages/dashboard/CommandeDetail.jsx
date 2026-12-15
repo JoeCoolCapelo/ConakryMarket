@@ -8,6 +8,7 @@ import { formatPrice } from '../../utils/formatPrice';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 import StatutCommande, { STATUTS_COMMANDE } from '../../components/dashboard/StatutCommande';
 import { versInternational } from '../../components/vitrine/BoutonWhatsApp';
+import LienTelephone from '../../components/LienTelephone';
 
 // Lien WhatsApp vers le client avec un message déjà rempli qui rappelle la commande.
 export const lienWhatsAppClient = (telephone, nom, reference) => {
@@ -102,7 +103,9 @@ const CommandeDetail = () => {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <h2 className="font-bold text-gray-800 mb-3">Client</h2>
           <p className="font-semibold text-gray-900">{client.nom}</p>
-          <p className="text-sm text-gray-600">{client.telephone}</p>
+          <p className="text-sm text-gray-600">
+            <LienTelephone numero={client.telephone} className="hover:text-primary underline-offset-4 hover:underline" />
+          </p>
           {client.email && <p className="text-sm text-gray-600">{client.email}</p>}
           <div className="flex flex-wrap gap-2 mt-3">
             <a

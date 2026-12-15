@@ -4,6 +4,7 @@ import { FiSearch, FiUsers } from 'react-icons/fi';
 import { listerClients } from '../../services/marchand';
 import { formatPrice } from '../../utils/formatPrice';
 import Pagination from '../../components/dashboard/Pagination';
+import LienTelephone from '../../components/LienTelephone';
 
 const PAR_PAGE = 20;
 
@@ -73,7 +74,9 @@ const Clients = () => {
               {clients.map((c) => (
                 <tr key={c.id}>
                   <td className="px-4 py-3 font-semibold text-gray-800">{c.nom}</td>
-                  <td className="px-4 py-3 text-gray-600">{c.telephone}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    <LienTelephone numero={c.telephone} className="hover:text-primary underline-offset-4 hover:underline" />
+                  </td>
                   <td className="px-4 py-3 text-right">{c.nb_commandes}</td>
                   <td className="px-4 py-3 text-right font-bold text-primary">{formatPrice(c.total_achats)}</td>
                 </tr>
