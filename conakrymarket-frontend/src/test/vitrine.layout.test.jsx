@@ -177,18 +177,20 @@ describe('VitrineLayout', () => {
     expect(screen.queryByRole('list', { name: 'Réseaux sociaux' })).not.toBeInTheDocument();
   });
 
-  it('onglet Rechercher : ouvre le panneau, cherche dans les produits de la boutique et le referme', async () => {
+  it('onglet Rechercher : le champ s’ouvre dans la barre du bas, cherche dans les produits et la barre revient', async () => {
     repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/produits': { produits: [], total: 0, page: 1, par_page: 12 }, '/vitrine/x/categories': { categories: [] } });
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Rechercher' }));
-    const panneau = screen.getByRole('dialog', { name: 'Rechercher dans la boutique' });
-    const champ = within(panneau).getByRole('searchbox', { name: 'Rechercher un produit' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const champ = within(nav).getByRole('searchbox', { name: 'Rechercher un produit' });
     expect(champ).toHaveFocus();
+    expect(within(nav).getByRole('link', { name: /Accueil/ }).parentElement).toHaveClass('hidden');
     fireEvent.change(champ, { target: { value: '  robe wax ' } });
     fireEvent.submit(champ.closest('form'));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Accueil/ }).parentElement).toHaveClass('flex');
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/vitrine/x/produits', expect.objectContaining({ params: expect.objectContaining({ q: 'robe wax' }) })));
   });
 

@@ -113,4 +113,13 @@ describe("page d'accueil", () => {
     const faq = screen.getByRole('heading', { name: 'Questions fréquentes' }).closest('section');
     expect(within(faq).getAllByRole('heading', { level: 3 }).length).toBeGreaterThanOrEqual(5);
   });
+
+  it('« Pour tous les commerces » : Mode, Électronique et Alimentation, sans Agricole', async () => {
+    reponses();
+    monter();
+    const titre = await screen.findByRole('heading', { name: 'Pour tous les commerces' });
+    const section = titre.closest('section');
+    expect(within(section).getByText('Alimentation')).toBeInTheDocument();
+    expect(within(section).queryByText(/agricole/i)).not.toBeInTheDocument();
+  });
 });

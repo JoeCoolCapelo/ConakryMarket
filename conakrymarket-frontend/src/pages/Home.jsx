@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX, FiChevronDown } from 'react-icons/fi';
+import { FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { formatPrice } from '../utils/formatPrice';
 import * as plateforme from '../services/plateforme';
 import ColisAnime from '../components/accueil/ColisAnime';
 import LineupBoutiques from '../components/accueil/LineupBoutiques';
+import QuestionFaq from '../components/accueil/QuestionFaq';
 
 // Hook d'animation de compteur
 const useCounter = (target, duration = 1500, started = false) => {
@@ -82,7 +83,6 @@ const Home = () => {
     { name: 'Mode', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&q=80', color: 'from-pink-400 to-pink-600', shadow: 'shadow-pink-500/20' },
     { name: 'Électronique', image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=400&q=80', color: 'from-blue-400 to-blue-600', shadow: 'shadow-blue-500/20' },
     { name: 'Alimentation', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80', color: 'from-orange-400 to-orange-600', shadow: 'shadow-orange-500/20' },
-    { name: 'Agricole', image: 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=400&q=80', color: 'from-green-400 to-green-600', shadow: 'shadow-green-500/20' },
   ];
 
   const containerVariants = {
@@ -177,7 +177,7 @@ const Home = () => {
             className="text-center mb-12"
           >
             <h2 className="text-4xl font-black text-gray-900 mb-3 tracking-tight">Pour tous les commerces</h2>
-            <p className="text-xl text-gray-500">Mode, électronique, alimentation, agricole : votre boutique a sa place ici</p>
+            <p className="text-xl text-gray-500">Mode, électronique, alimentation : votre boutique a sa place ici</p>
           </motion.div>
           
           <motion.div 
@@ -185,7 +185,7 @@ const Home = () => {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-6"
           >
             {categories.map((cat) => (
               <motion.div key={cat.name} variants={itemVariants} className="flex justify-center">
@@ -315,13 +315,7 @@ const Home = () => {
             className="space-y-3"
           >
             {FAQ.map((item) => (
-              <motion.details key={item.q} variants={itemVariants} className="group bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none">
-                  <h3 className="text-base font-bold text-gray-900">{item.q}</h3>
-                  <FiChevronDown className="shrink-0 text-gray-400 transition-transform group-open:rotate-180" size={18} />
-                </summary>
-                <p className="mt-3 text-sm text-gray-500 font-medium leading-relaxed">{item.r}</p>
-              </motion.details>
+              <QuestionFaq key={item.q} question={item.q} reponse={item.r} variants={itemVariants} />
             ))}
           </motion.div>
         </div>

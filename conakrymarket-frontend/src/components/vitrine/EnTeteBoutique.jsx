@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FiSearch, FiShoppingCart } from 'react-icons/fi';
 import { useCart } from '../../hooks/useCart';
@@ -13,6 +13,7 @@ const EnTeteBoutique = ({ slug, boutique }) => {
   const surProduits = sur(`/b/${slug}/produits`);
   const surPanier = sur(`/b/${slug}/panier`);
   const [recherche, setRecherche] = useState(false);
+  const fermerRecherche = useCallback(() => setRecherche(false), []);
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100 pt-[env(safe-area-inset-top)]">
       <div className="max-w-7xl mx-auto px-4 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
@@ -41,7 +42,7 @@ const EnTeteBoutique = ({ slug, boutique }) => {
           </Link>
         </nav>
       </div>
-      <PanneauRecherche slug={slug} ouvert={recherche} onFermer={() => setRecherche(false)} />
+      <PanneauRecherche slug={slug} ouvert={recherche} onFermer={fermerRecherche} />
     </header>
   );
 };
