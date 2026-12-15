@@ -16,6 +16,7 @@ const remplir = async () => {
   fireEvent.change(screen.getByLabelText(/Téléphone/), { target: { value: '622000000' } });
   fireEvent.change(screen.getByLabelText(/Ville/), { target: { value: 'Conakry' } });
   fireEvent.change(screen.getByLabelText(/Quartier/), { target: { value: 'Kaloum' } });
+  fireEvent.change(screen.getByLabelText(/Où livrer/), { target: { value: 'Près du marché, portail bleu' } });
 };
 const valider = () => fireEvent.click(screen.getByRole('button', { name: /Confirmer la commande/ }));
 
@@ -47,7 +48,6 @@ describe('commande', () => {
     api.post.mockResolvedValue({ data: REPONSE });
     monter('/b/b/commande', { paniers: paniers() });
     await remplir();
-    fireEvent.change(screen.getByLabelText(/Précisions/), { target: { value: 'Près du marché' } });
     valider();
     await screen.findByText('CMD-0042');
     expect(api.post).toHaveBeenCalledTimes(1);
@@ -55,7 +55,7 @@ describe('commande', () => {
     expect(url).toBe('/vitrine/b/commandes');
     expect(corps.articles).toEqual([{ produit_id: UUID_B, quantite: 2 }]);
     expect(corps.mode_paiement).toBe('orange_money');
-    expect(corps.client).toMatchObject({ nom: 'Mariama Diallo', telephone: '622000000', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché' });
+    expect(corps.client).toMatchObject({ nom: 'Mariama Diallo', telephone: '622000000', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu' });
     expect(corps.client).not.toHaveProperty('email');
     expect(config).toMatchObject({ silencieux: true });
     expect(localStorage.getItem('panier:b')).toBeNull();
@@ -63,6 +63,17 @@ describe('commande', () => {
     // Confirmation : instructions avec le numéro Orange Money et le montant formaté
     expect(screen.getByText(/Envoyez 20 000 GNF par Orange Money au 622 11 22 33 en indiquant CMD-0042/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copier/ })).toBeInTheDocument();
+  });
+
+  it('quartier et lieu de livraison obligatoires : rien n\'est envoyé sans eux', async () => {
+    monter('/b/b/commande', { paniers: paniers() });
+    await remplir();
+    fireEvent.change(screen.getByLabelText(/Quartier/), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText(/Où livrer/), { target: { value: 'ici' } });
+    valider();
+    expect(await screen.findByText('Indiquez votre quartier.')).toBeInTheDocument();
+    expect(screen.getByText(/Décrivez où livrer/)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('propose l\'email facultatif avec son explication', async () => {

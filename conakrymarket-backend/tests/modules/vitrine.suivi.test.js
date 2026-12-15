@@ -17,7 +17,7 @@ afterAll(disconnect);
 
 const commander = async (slug, articles, client = {}) => {
   const res = await request(app).post(`/api/vitrine/${slug}/commandes`).send({
-    client: { nom: 'Mariama Diallo', telephone: '621234567', email: 'mariama@example.com', ville: 'Conakry', quartier: 'Kaloum', ...client },
+    client: { nom: 'Mariama Diallo', telephone: '621234567', email: 'mariama@example.com', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu', ...client },
     mode_paiement: 'orange_money',
     articles,
   });

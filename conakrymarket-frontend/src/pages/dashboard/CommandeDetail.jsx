@@ -1,11 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiPhone, FiMapPin } from 'react-icons/fi';
+import { FaWhatsapp } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { lireCommande, changerStatutCommande } from '../../services/marchand';
 import { formatPrice } from '../../utils/formatPrice';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 import StatutCommande, { STATUTS_COMMANDE } from '../../components/dashboard/StatutCommande';
+import { versInternational } from '../../components/vitrine/BoutonWhatsApp';
+
+// Lien WhatsApp vers le client avec un message déjà rempli qui rappelle la commande.
+export const lienWhatsAppClient = (telephone, nom, reference) => {
+  const cible = versInternational(telephone);
+  if (!cible) return '';
+  const message = `Bonjour ${nom}, je vous contacte au sujet de votre commande ${reference}.`;
+  return `https://wa.me/${cible}?text=${encodeURIComponent(message)}`;
+};
 
 const SILENCIEUX = { silencieux: true };
 const ORDRE = { nouvelle: 0, confirmee: 1, payee: 2, livree: 3 };
@@ -94,8 +104,26 @@ const CommandeDetail = () => {
           <p className="font-semibold text-gray-900">{client.nom}</p>
           <p className="text-sm text-gray-600">{client.telephone}</p>
           {client.email && <p className="text-sm text-gray-600">{client.email}</p>}
-          <p className="text-sm text-gray-600 mt-2">{[client.quartier, client.ville].filter(Boolean).join(', ')}</p>
-          {client.details && <p className="text-sm text-gray-500 mt-1">{client.details}</p>}
+          <div className="flex flex-wrap gap-2 mt-3">
+            <a
+              href={`tel:${client.telephone}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-gray-900 text-white px-4 py-2 text-sm font-semibold hover:bg-gray-700"
+            >
+              <FiPhone aria-hidden="true" /> Appeler
+            </a>
+            {lienWhatsAppClient(client.telephone, client.nom, commande.reference) && (
+              <a
+                href={lienWhatsAppClient(client.telephone, client.nom, commande.reference)}
+                target="_blank" rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] text-gray-900 px-4 py-2 text-sm font-semibold hover:brightness-95"
+              >
+                <FaWhatsapp aria-hidden="true" /> WhatsApp
+              </a>
+            )}
+          </div>
+          <h3 className="flex items-center gap-1.5 font-bold text-gray-800 mt-5 mb-1"><FiMapPin aria-hidden="true" className="text-primary" /> Lieu de livraison</h3>
+          <p className="text-sm font-semibold text-gray-800">{[client.quartier, client.ville].filter(Boolean).join(', ') || 'Quartier non indiqué'}</p>
+          {client.details && <p className="text-sm text-gray-600 mt-1 whitespace-pre-line">{client.details}</p>}
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">

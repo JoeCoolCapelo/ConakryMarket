@@ -38,8 +38,11 @@ const commandeBody = z
         telephone,
         email: optionnel(z.string().email('Adresse e-mail invalide')),
         ville: optionnel(z.string().max(100)),
-        quartier: optionnel(z.string().max(100)),
-        details: optionnel(z.string().max(500)),
+        // Le vendeur doit savoir où livrer : quartier et description du lieu obligatoires.
+        quartier: z.string({ required_error: 'Indiquez votre quartier.' }).trim()
+          .min(2, 'Indiquez votre quartier.').max(100),
+        details: z.string({ required_error: 'Décrivez où livrer votre commande.' }).trim()
+          .min(10, 'Décrivez où livrer : un repère, une rue, la couleur du portail…').max(500),
       })
       .strict(),
     mode_paiement: z.enum(['especes_livraison', 'orange_money', 'mtn_momo']),

@@ -86,6 +86,8 @@ const Commande = () => {
     const locales = {};
     if (form.nom.trim().length < 2) locales['client.nom'] = 'Indiquez votre nom.';
     if (!form.telephone.trim()) locales['client.telephone'] = 'Indiquez votre numéro de téléphone.';
+    if (form.quartier.trim().length < 2) locales['client.quartier'] = 'Indiquez votre quartier.';
+    if (form.details.trim().length < 10) locales['client.details'] = 'Décrivez où livrer : un repère, une rue, la couleur du portail…';
     if (Object.keys(locales).length) {
       setErreurs(locales);
       setMessages([]);
@@ -146,12 +148,12 @@ const Commande = () => {
             <Champ id="ville" label="Ville" erreur={erreurs['client.ville']}>
               <input id="ville" className={CHAMP} value={form.ville} onChange={maj('ville')} />
             </Champ>
-            <Champ id="quartier" label="Quartier" erreur={erreurs['client.quartier']}>
-              <input id="quartier" className={CHAMP} value={form.quartier} onChange={maj('quartier')} />
+            <Champ id="quartier" label="Quartier *" erreur={erreurs['client.quartier']}>
+              <input id="quartier" className={CHAMP} value={form.quartier} onChange={maj('quartier')} placeholder="Ex. : Kaloum, Ratoma…" />
             </Champ>
           </div>
-          <Champ id="details" label="Précisions pour la livraison" erreur={erreurs['client.details']}>
-            <textarea id="details" rows={3} className={CHAMP} value={form.details} onChange={maj('details')} />
+          <Champ id="details" label="Où livrer votre commande ? *" aide="Un repère, la rue, la couleur du portail… pour que le livreur vous trouve." erreur={erreurs['client.details']}>
+            <textarea id="details" rows={3} className={CHAMP} value={form.details} onChange={maj('details')} placeholder="Ex. : près de la mosquée de Coronthie, maison au portail bleu" />
           </Champ>
           <Champ id="email" label="Email (facultatif)" aide="pour recevoir le suivi par email" erreur={erreurs['client.email']}>
             <input id="email" type="email" className={CHAMP} value={form.email} onChange={maj('email')} autoComplete="email" />

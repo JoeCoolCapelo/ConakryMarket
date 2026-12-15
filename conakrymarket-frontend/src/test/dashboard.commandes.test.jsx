@@ -17,7 +17,7 @@ const commande = (statut = 'nouvelle') => ({
   commande: {
     id: 'c1', numero: 12, reference: 'CMD-0012', statut, montant_total: 150000, mode_paiement: 'orange_money',
     cree_le: '2026-12-01T10:00:00.000Z', modifie_le: '2026-12-01T10:00:00.000Z',
-    client: { id: 'k1', nom: 'Aïssatou Diallo', telephone: '+224620000000', email: null, ville: 'Conakry', quartier: 'Kaloum', details: null },
+    client: { id: 'k1', nom: 'Aïssatou Diallo', telephone: '+224620000000', email: null, ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu' },
     articles: [{ id: 'a1', produit_id: 'p1', nom: 'Robe wax', prix_unitaire: 75000, quantite: 2, sous_total: 150000 }],
     historique: [{ statut: 'nouvelle', date: '2026-12-01T10:00:00.000Z', par: 'systeme' }],
     lien_suivi: '/b/chez-fanta/suivi/abc',
@@ -34,6 +34,19 @@ describe('CommandeDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
+  });
+
+  it('le vendeur voit où livrer et peut appeler ou écrire au client sur WhatsApp', async () => {
+    api.get.mockResolvedValue({ data: commande() });
+    monterDetail();
+    expect(await screen.findByRole('link', { name: 'Appeler' })).toHaveAttribute('href', 'tel:+224620000000');
+    const wa = screen.getByRole('link', { name: 'WhatsApp' });
+    expect(wa.getAttribute('href')).toBe(
+      `https://wa.me/224620000000?text=${encodeURIComponent('Bonjour Aïssatou Diallo, je vous contacte au sujet de votre commande CMD-0012.')}`
+    );
+    expect(wa).toHaveAttribute('target', '_blank');
+    expect(screen.getByText('Kaloum, Conakry')).toBeInTheDocument();
+    expect(screen.getByText('Près du marché, portail bleu')).toBeInTheDocument();
   });
 
   it('un 409 STATUT_CONFLIT recharge la commande et affiche le statut renvoyé par le rechargement', async () => {

@@ -63,7 +63,7 @@ describe('parcours abonnement', () => {
     // 3. Même état : vitrine indisponible, commande refusée, mais le suivi d'une commande existante reste lisible.
     expect((await request(app).get(`/api/vitrine/${slug}`)).body.disponible).toBe(false);
     const cmd = await request(app).post(`/api/vitrine/${slug}/commandes`).send({
-      client: { nom: 'Mariama Diallo', telephone: '621234567' }, mode_paiement: 'especes_livraison',
+      client: { nom: 'Mariama Diallo', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu' }, mode_paiement: 'especes_livraison',
       articles: [{ produit_id: produit.id, quantite: 1 }],
     });
     expect(cmd.status).toBe(403);

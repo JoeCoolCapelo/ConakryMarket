@@ -41,7 +41,7 @@ describe('commande créée', () => {
     await creerMoyenPaiement(boutique.id);
     const p = await creerProduit(boutique.id, { stock: 5 });
     const res = await commander(boutique.slug, {
-      client: { nom: 'Mariama', telephone: '621234567', email: 'mariama@example.com' },
+      client: { nom: 'Mariama', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu', email: 'mariama@example.com' },
       mode_paiement: 'orange_money', articles: [{ produit_id: p.id, quantite: 1 }],
     });
     expect(res.status).toBe(201);
@@ -60,7 +60,7 @@ describe('commande créée', () => {
     await creerMoyenPaiement(boutique.id);
     const p = await creerProduit(boutique.id, { stock: 5 });
     const res = await commander(boutique.slug, {
-      client: { nom: 'Mariama', telephone: '621234567' }, mode_paiement: 'orange_money', articles: [{ produit_id: p.id, quantite: 1 }],
+      client: { nom: 'Mariama', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu' }, mode_paiement: 'orange_money', articles: [{ produit_id: p.id, quantite: 1 }],
     });
     expect(res.status).toBe(201);
     expect(await notifs()).toHaveLength(1);
@@ -71,7 +71,7 @@ describe('commande créée', () => {
     await creerMoyenPaiement(boutique.id);
     const p = await creerProduit(boutique.id, { stock: 1 });
     const res = await commander(boutique.slug, {
-      client: { nom: 'Mariama', telephone: '621234567', email: 'mariama@example.com' },
+      client: { nom: 'Mariama', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu', email: 'mariama@example.com' },
       mode_paiement: 'orange_money', articles: [{ produit_id: p.id, quantite: 3 }],
     });
     expect(res.status).toBe(409);
@@ -85,7 +85,7 @@ describe('commande créée', () => {
     await creerMoyenPaiement(boutique.id);
     const p = await creerProduit(boutique.id, { stock: 5 });
     const res = await commander(boutique.slug, {
-      client: { nom: 'Mariama', telephone: '621234567', email: 'mariama@example.com' },
+      client: { nom: 'Mariama', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu', email: 'mariama@example.com' },
       mode_paiement: 'orange_money', articles: [{ produit_id: p.id, quantite: 1 }],
     });
     expect(res.status).toBe(201);

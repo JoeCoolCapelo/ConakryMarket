@@ -17,7 +17,7 @@ afterAll(disconnect);
 
 const commander = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send(corps);
 
-const client = (overrides = {}) => ({ nom: 'Mariama Diallo', telephone: '621234567', ...overrides });
+const client = (overrides = {}) => ({ nom: 'Mariama Diallo', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu', ...overrides });
 
 const corps = (articles, overrides = {}) => ({
   client: client(),
@@ -309,6 +309,10 @@ describe('validation du corps', () => {
     ['quantité 0', () => corps([{ produit_id: p.id, quantite: 0 }])],
     ['51 lignes', () => corps(Array.from({ length: 51 }, () => ({ produit_id: p.id, quantite: 1 })))],
     ['email invalide', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ email: 'pas-un-email' }) })],
+    ['quartier absent', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ quartier: undefined }) })],
+    ['quartier vide', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ quartier: '  ' }) })],
+    ['lieu de livraison absent', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ details: undefined }) })],
+    ['lieu de livraison trop vague', () => corps([{ produit_id: p.id, quantite: 1 }], { client: client({ details: 'ici' }) })],
   ])('%s → 400 VALIDATION', async (_nom, fabrique) => {
     const res = await commander(b.slug, fabrique());
     expect(res.status).toBe(400);
@@ -386,16 +390,15 @@ describe('chaînes optionnelles vides', () => {
     await creerMoyenPaiement(b.id);
     const p = await creerProduit(b.id);
     const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }], {
-      client: client({ email: '', ville: '  ', quartier: '', details: ' ' }),
+      client: client({ email: '', ville: '  ' }),
     }));
     expect(res.status).toBe(201);
     const c = await prismaAdmin.commande.findUnique({ where: { jeton_suivi: res.body.commande.jeton_suivi } });
     expect(c.client_email).toBeNull();
     expect(c.client_ville).toBeNull();
-    expect(c.client_quartier).toBeNull();
-    expect(c.client_details).toBeNull();
+    expect(c.client_quartier).toBe('Kaloum');
+    expect(c.client_details).toBe('Près du marché, portail bleu');
     const fiche = await prismaAdmin.clientBoutique.findFirst({ where: { boutique_id: b.id } });
     expect(fiche.email).toBeNull();
-    expect(fiche.adresse).toBeNull();
   });
 });
