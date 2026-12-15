@@ -41,9 +41,12 @@ function CarteBoutique({ b }) {
           </p>
         )}
         {b.description && <p className="mt-3 text-sm text-nuit/75 line-clamp-2">{b.description}</p>}
-        <span className="mt-auto pt-5 inline-flex items-center gap-2 self-center rounded-full bg-nuit text-white px-4 py-2 text-sm font-bold group-hover:bg-primary transition-colors">
-          Visiter la boutique <FiArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-        </span>
+        {/* L'espacement est porté par un conteneur : un padding sur la pastille décentrait son texte. */}
+        <div className="mt-auto pt-5">
+          <span className="inline-flex items-center justify-center gap-2 rounded-full bg-nuit text-white px-5 py-2.5 text-sm font-bold leading-none group-hover:bg-primary transition-colors">
+            Visiter la boutique <FiArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </div>
       </div>
     </Link>
   );

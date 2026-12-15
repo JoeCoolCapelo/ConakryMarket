@@ -22,6 +22,8 @@ const Navbar = () => {
   const espace = espaceDuRole(utilisateur?.role);
   const surFondSombre = !scrolled && location.pathname === '/';
   const maBoutique = useMaBoutique();
+  // Liens texte : clairs sur le fond sombre de l'accueil, gris sur la barre blanche.
+  const couleurLien = surFondSombre ? 'text-white/90 hover:text-white' : 'text-gray-600 hover:text-primary';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,7 +62,7 @@ const Navbar = () => {
 
           <div className="hidden lg:flex items-center space-x-6">
             {LIENS.map((lien) => (
-              <a key={lien.href} href={lien.href} className="text-gray-600 hover:text-primary transition-colors font-bold text-xs tracking-wide uppercase">{lien.libelle}</a>
+              <a key={lien.href} href={lien.href} className={`${couleurLien} transition-colors font-bold text-xs tracking-wide uppercase`}>{lien.libelle}</a>
             ))}
           </div>
 
@@ -68,7 +70,7 @@ const Navbar = () => {
             {isAuthenticated ? (
               <>
                 {maBoutique && (
-                  <Link to={`/b/${maBoutique}`} className="text-gray-600 hover:text-primary transition-colors font-bold text-sm">Ma boutique</Link>
+                  <Link to={`/b/${maBoutique}`} className={`${couleurLien} transition-colors font-bold text-sm`}>Ma boutique</Link>
                 )}
                 <Link to={espace}>
                   <motion.button
@@ -79,16 +81,16 @@ const Navbar = () => {
                     Mon espace
                   </motion.button>
                 </Link>
-                <button onClick={deconnexion} className="text-gray-600 hover:text-red-600 transition-colors font-bold text-sm">Déconnexion</button>
+                <button onClick={deconnexion} className={`${surFondSombre ? 'text-white/90' : 'text-gray-600'} hover:text-red-600 transition-colors font-bold text-sm`}>Déconnexion</button>
               </>
             ) : (
               <>
-                <Link to="/connexion" className="text-gray-600 hover:text-primary transition-colors font-bold text-sm">Connexion</Link>
+                <Link to="/connexion" className={`${couleurLien} transition-colors font-bold text-sm`}>Connexion</Link>
                 <Link to="/inscription">
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className="bg-gray-900 hover:bg-black text-white px-5 py-2 rounded-full font-bold text-sm transition-colors shadow-md"
+                    className={`px-5 py-2 rounded-full font-bold text-sm transition-colors shadow-md ${surFondSombre ? 'bg-white text-gray-900 hover:bg-gray-100' : 'bg-gray-900 hover:bg-black text-white'}`}
                   >
                     Créer ma boutique
                   </motion.button>
