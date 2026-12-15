@@ -145,27 +145,24 @@ describe('VitrineLayout', () => {
     expect(titre.className).toContain('font-titre-vitrine');
   });
 
-  it("l'onglet actif sort de la barre dans une bulle de la couleur de la boutique, logée dans une encoche", async () => {
+  it("l'onglet actif est mis en avant (pastille et couleur de la boutique), les autres restent neutres", async () => {
     repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/produits': { produits: [], total: 0 } });
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
     const accueil = within(nav).getByRole('link', { name: /Accueil/ });
-    const bulle = within(accueil).getByTestId('onglet-actif-bulle');
-    expect(bulle.className).toContain('bg-boutique');
-    expect(bulle.className).toContain('text-sur-boutique');
-    expect(accueil.className).toContain('text-accent-dark');
-    expect(within(nav).getByRole('link', { name: /Produits/ }).querySelector('[data-testid="onglet-actif-bulle"]')).toBeNull();
-    // Encoche centrée sur le 1er des 5 onglets (Accueil, Produits, Rechercher, Panier, WhatsApp).
-    expect(within(nav).getByTestId('fond-onglets').style.getPropertyValue('--encoche-x')).toBe('10%');
+    expect(within(accueil).getByTestId('onglet-actif-pastille')).toBeInTheDocument();
+    expect(accueil.className).toContain('text-boutique');
+    const produits = within(nav).getByRole('link', { name: /Produits/ });
+    expect(produits.querySelector('[data-testid="onglet-actif-pastille"]')).toBeNull();
+    expect(produits.className).toContain('text-stone-500');
   });
 
-  it('pas d\'encoche quand aucun onglet ne correspond à la page', async () => {
+  it('aucun onglet mis en avant quand aucun ne correspond à la page', async () => {
     repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/categories': { categories: [] }, '/vitrine/x/produits': { produits: [], total: 0 } });
     monter('/b/x/accueil');
     const nav = await screen.findByRole('navigation', { name: 'Navigation de la boutique' });
-    expect(nav.querySelector('[data-testid="onglet-actif-bulle"]')).toBeNull();
-    expect(within(nav).getByTestId('fond-onglets').style.getPropertyValue('--encoche-x')).toBe('');
+    expect(nav.querySelector('[data-testid="onglet-actif-pastille"]')).toBeNull();
   });
 
   it('pied de page : réseaux sociaux (https seulement), email et horaires', async () => {
@@ -190,20 +187,19 @@ describe('VitrineLayout', () => {
     expect(screen.queryByRole('list', { name: 'Réseaux sociaux' })).not.toBeInTheDocument();
   });
 
-  it('onglet Rechercher : le champ s’ouvre dans la barre du bas, cherche dans les produits et la barre revient', async () => {
+  it('plus d\'onglet Rechercher en bas : la loupe de l\'en-tête ouvre la recherche et cherche dans les produits', async () => {
     repondre({ '/vitrine/x': infosBoutique(), '/vitrine/x/produits': { produits: [], total: 0, page: 1, par_page: 12 }, '/vitrine/x/categories': { categories: [] } });
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Rechercher' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const champ = within(nav).getByRole('searchbox', { name: 'Rechercher un produit' });
-    expect(champ).toHaveFocus();
-    expect(within(nav).getByRole('link', { name: /Accueil/ }).parentElement).toHaveClass('hidden');
+    expect(within(nav).queryByRole('button', { name: /Rechercher/ })).not.toBeInTheDocument();
+    const loupes = within(screen.getByRole('banner')).getAllByRole('button', { name: 'Rechercher' });
+    expect(loupes).toHaveLength(2); // texte dès md, loupe ronde sur téléphone
+    fireEvent.click(loupes[1]);
+    const dialogue = screen.getByRole('dialog', { name: 'Rechercher dans la boutique' });
+    const champ = within(dialogue).getByRole('searchbox', { name: 'Rechercher un produit' });
     fireEvent.change(champ, { target: { value: '  robe wax ' } });
     fireEvent.submit(champ.closest('form'));
-    expect(within(nav).queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: /Accueil/ }).parentElement).toHaveClass('flex');
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/vitrine/x/produits', expect.objectContaining({ params: expect.objectContaining({ q: 'robe wax' }) })));
   });
 
@@ -211,7 +207,7 @@ describe('VitrineLayout', () => {
     repondre({ '/vitrine/x': infosBoutique() });
     monter('/b/x');
     await screen.findByText('Page accueil');
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Rechercher' }));
+    fireEvent.click(within(screen.getByRole('banner')).getAllByRole('button', { name: 'Rechercher' })[0]);
     expect(screen.getByRole('dialog', { name: 'Rechercher dans la boutique' })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
