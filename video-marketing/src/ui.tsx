@@ -14,14 +14,25 @@ const POLICES: [string, string, string][] = [
   ['Inter', '700', 'inter-latin-700-normal.woff2'],
   ['Inter', '800', 'inter-latin-800-normal.woff2'],
 ];
-const attentePolices = delayRender('Chargement des polices');
-Promise.all(
-  POLICES.map(([famille, graisse, fichier]) =>
-    new FontFace(famille, `url(${staticFile(`fonts/${fichier}`)}) format('woff2')`, { weight: graisse }).load().then((ff) => document.fonts.add(ff)),
-  ),
-)
-  .catch((e) => console.error('polices', e))
-  .finally(() => continueRender(attentePolices));
+let promessePolices: Promise<unknown> | null = null;
+const chargerPolices = () => {
+  if (!promessePolices) {
+    promessePolices = Promise.all(
+      POLICES.map(([famille, graisse, fichier]) =>
+        new FontFace(famille, `url(${staticFile(`fonts/${fichier}`)}) format('woff2')`, { weight: graisse }).load().then((ff) => document.fonts.add(ff)),
+      ),
+    ).catch((e) => console.error('polices', e));
+  }
+  return promessePolices;
+};
+
+/** À monter une fois dans la composition : bloque l'image tant que les polices ne sont pas prêtes. */
+export const usePolices = () => {
+  const [poignee] = React.useState(() => delayRender('Chargement des polices'));
+  React.useEffect(() => {
+    chargerPolices().finally(() => continueRender(poignee));
+  }, [poignee]);
+};
 
 // ---------------------------------------------------------------------------
 // Fond : crème du site + anneaux concentriques orange qui respirent (radial-ripple-phone-chips)

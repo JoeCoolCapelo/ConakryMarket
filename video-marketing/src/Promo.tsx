@@ -1,5 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { usePolices } from './ui';
 import { Accroche, Commande, Etape1, Etape2, Etape3, Fin, Revelation, TableauDeBord, Vitrines } from './scenes';
 
 // Seule source de vérité du minutage (30 images/s).
@@ -60,6 +61,7 @@ export const SFX: { from: number; src: string; volume: number; dur?: number }[] 
 
 export const Promo: React.FC<{ bgm: boolean }> = ({ bgm }) => {
   const f = useCurrentFrame();
+  usePolices();
   return (
     <AbsoluteFill style={{ background: '#FFFBEB' }}>
       {(Object.keys(SCENES) as Nom[]).map((k) => {
