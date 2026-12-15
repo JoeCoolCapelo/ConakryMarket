@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiHome, FiGrid, FiShoppingCart, FiMessageCircle } from 'react-icons/fi';
+import { FiHome, FiGrid, FiSearch, FiShoppingCart, FiMessageCircle } from 'react-icons/fi';
 import { useCart } from '../../hooks/useCart';
 import { lienWhatsApp } from './BoutonWhatsApp';
+import PanneauRecherche from './PanneauRecherche';
 
 // Onglet : icône + libellé. L'onglet actif garde un libellé sombre (lisible sur toute couleur de boutique)
 // et son icône sort de la barre dans une bulle de la couleur de la boutique.
@@ -36,6 +37,7 @@ const styleFond = (encocheX) =>
 const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
   const { pathname } = useLocation();
   const { count } = useCart(slug);
+  const [recherche, setRecherche] = useState(false);
   const base = `/b/${slug}`;
   const lien = lienWhatsApp(whatsapp, nomBoutique);
   const sur = (chemin) => pathname === chemin || pathname.startsWith(`${chemin}/`);
@@ -44,8 +46,9 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
   const surProduits = sur(`${base}/produits`);
   const surPanier = sur(`${base}/panier`);
 
-  const nbOnglets = lien ? 4 : 3;
-  const indexActif = [accueil, surProduits, surPanier].indexOf(true);
+  // Ordre des onglets : Accueil, Produits, Rechercher (ouvre un panneau, jamais « actif »), Panier, WhatsApp.
+  const nbOnglets = lien ? 5 : 4;
+  const indexActif = [accueil, surProduits, false, surPanier].indexOf(true);
   const encocheX = indexActif >= 0 ? `${((indexActif + 0.5) * 100) / nbOnglets}%` : null;
 
   const badge = count > 0 && (
@@ -75,6 +78,10 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
           {surProduits && <span className="h-5" aria-hidden="true" />}
           <span>Produits</span>
         </Link>
+        <button type="button" onClick={() => setRecherche(true)} aria-haspopup="dialog" className={classeOnglet(false)}>
+          <FiSearch size={20} aria-hidden="true" />
+          <span>Rechercher</span>
+        </button>
         <Link to={`${base}/panier`} aria-current={surPanier ? 'page' : undefined} aria-label={count > 0 ? `Panier, ${count} ${count > 1 ? 'articles' : 'article'}` : 'Panier'} className={classeOnglet(surPanier)}>
           <Icone actif={surPanier}>
             <span className="relative">
@@ -91,6 +98,7 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
           </a>
         )}
       </div>
+      <PanneauRecherche slug={slug} ouvert={recherche} onFermer={() => setRecherche(false)} />
     </nav>
   );
 };

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiShoppingCart } from 'react-icons/fi';
+import { FiSearch, FiShoppingCart } from 'react-icons/fi';
 import { useCart } from '../../hooks/useCart';
 import { imageOptimisee } from '../../utils/imageCloudinary';
+import PanneauRecherche from './PanneauRecherche';
 
 // Nom centré (logo rond à sa gauche s'il existe) ; liens Produits et Panier à droite dès md.
 const EnTeteBoutique = ({ slug, boutique }) => {
@@ -11,10 +12,16 @@ const EnTeteBoutique = ({ slug, boutique }) => {
   const sur = (chemin) => pathname === chemin || pathname.startsWith(`${chemin}/`);
   const surProduits = sur(`/b/${slug}/produits`);
   const surPanier = sur(`/b/${slug}/panier`);
+  const [recherche, setRecherche] = useState(false);
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100 pt-[env(safe-area-inset-top)]">
       <div className="max-w-7xl mx-auto px-4 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <span aria-hidden="true" />
+        {/* Loupe dès md ; sur téléphone, la recherche est dans les onglets du bas. */}
+        <div>
+          <button type="button" onClick={() => setRecherche(true)} aria-haspopup="dialog" className="hidden md:flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-boutique transition-colors">
+            <FiSearch size={20} aria-hidden="true" /> <span>Rechercher</span>
+          </button>
+        </div>
         <Link to={`/b/${slug}`} className="font-titre-vitrine flex items-center justify-center gap-3 min-w-0 max-w-[70vw] md:max-w-[40vw]">
           {boutique?.logo_url && (
             <img src={imageOptimisee(boutique.logo_url, 120)} alt="" className="w-9 h-9 rounded-full object-cover border border-gray-100 shrink-0" />
@@ -34,6 +41,7 @@ const EnTeteBoutique = ({ slug, boutique }) => {
           </Link>
         </nav>
       </div>
+      <PanneauRecherche slug={slug} ouvert={recherche} onFermer={() => setRecherche(false)} />
     </header>
   );
 };
