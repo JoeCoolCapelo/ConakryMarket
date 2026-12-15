@@ -17,11 +17,12 @@ function ipSure(ip) {
 // Clé par IP et par boutique : un client ne bloque pas les autres boutiques.
 const cleIpSlug = (req) => `${ipSure(req.ip)}|${req.params.slug}`;
 
-function creerLimiteur(windowMs, limit, keyGenerator) {
+function creerLimiteur(windowMs, limit, keyGenerator, options = {}) {
   return rateLimit({
     windowMs,
     limit,
     ...(keyGenerator ? { keyGenerator } : {}),
+    ...options,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) =>
@@ -31,6 +32,15 @@ function creerLimiteur(windowMs, limit, keyGenerator) {
 
 // Fabriques : chaque app (createApp) instancie ses propres compteurs en mémoire.
 const creerLimiteurConnexion = () => creerLimiteur(config.rateLimit.loginWindowMs, config.rateLimit.loginMax);
+// Échecs de connexion par compte, toutes IP confondues : un attaquant qui change d'adresse IP à chaque essai
+// ne peut pas essayer plus de loginMax mots de passe par fenêtre sur un même compte. Les connexions réussies
+// ne comptent pas.
+const cleCompte = (req) => {
+  const email = req.body && typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  return `compte|${email.slice(0, 254)}`;
+};
+const creerLimiteurConnexionParCompte = () =>
+  creerLimiteur(config.rateLimit.loginWindowMs, config.rateLimit.loginMax, cleCompte, { skipSuccessfulRequests: true });
 const creerLimiteurInscription = () => creerLimiteur(config.rateLimit.registerWindowMs, config.rateLimit.registerMax);
 // À monter au niveau de la route (req.params.slug doit être renseigné).
 const creerLimiteurCommande = () => creerLimiteur(config.rateLimit.commandeWindowMs, config.rateLimit.commandeMax, cleIpSlug);
@@ -43,4 +53,4 @@ const creerLimiteurLectureVitrine = () =>
 const limiteurConnexion = creerLimiteurConnexion();
 const limiteurInscription = creerLimiteurInscription();
 
-module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurInscription, creerLimiteurCommande, creerLimiteurAvis, creerLimiteurLectureVitrine };
+module.exports = { limiteurConnexion, limiteurInscription, creerLimiteurConnexion, creerLimiteurConnexionParCompte, creerLimiteurInscription, creerLimiteurCommande, creerLimiteurAvis, creerLimiteurLectureVitrine };

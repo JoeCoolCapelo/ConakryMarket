@@ -55,6 +55,8 @@ describe('gardes de route', () => {
     expect(cibleApresConnexion('/dashboard/produits', 'marchand')).toBe('/dashboard/produits');
     expect(cibleApresConnexion('/admin/boutiques', 'marchand')).toBe('/dashboard');
     expect(cibleApresConnexion('//evil.com', 'marchand')).toBe('/dashboard');
+    expect(cibleApresConnexion('/dashboard/\\evil.com', 'marchand')).toBe('/dashboard');
+    expect(cibleApresConnexion('/dashboard/\tx', 'marchand')).toBe('/dashboard');
     expect(cibleApresConnexion(null, 'admin')).toBe('/admin');
   });
 });
