@@ -5,6 +5,7 @@ import { MemoryRouter, Route, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import GuideDemarrage from '../components/dashboard/GuideDemarrage';
 import { boutiqueApi, erreurApi, monterDashboard, repondreGet } from './dashboardHelpers';
+import { initiales } from '../components/MenuProfil';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
@@ -57,6 +58,57 @@ describe('DashboardLayout', () => {
     // Rechargement : le store n'est pas persisté, GET /boutique ne renvoie que le slug.
     monterDashboard('/dashboard', pages, null);
     expect(await screen.findByText('partage:oui')).toBeInTheDocument();
+  });
+
+  it('menu Profil en haut : initiales et nom, puis « Mon profil » et « Déconnexion » ; Échap le ferme', async () => {
+    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    monterDashboard('/dashboard', accueil);
+    await screen.findByText('Page accueil');
+    const bouton = screen.getByRole('button', { name: 'Profil de Fanta' });
+    expect(bouton).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(bouton);
+    const menu = screen.getByRole('menu', { name: 'Menu du profil' });
+    expect(screen.getByRole('menuitem', { name: 'Mon profil' })).toHaveAttribute('href', '/dashboard/profil');
+    expect(screen.getByRole('menuitem', { name: 'Déconnexion' })).toBeInTheDocument();
+    expect(menu).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(bouton).toHaveFocus();
+  });
+
+  it('Profil quitte la barre latérale (il est dans le menu du haut)', async () => {
+    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    monterDashboard('/dashboard', accueil);
+    await screen.findByText('Page accueil');
+    const barre = screen.getByRole('navigation', { name: 'Navigation du dashboard' });
+    expect(barre.querySelector('a[href="/dashboard/profil"]')).toBeNull();
+  });
+
+  it('le menu latéral se cache et se réaffiche ; le choix est retenu sur l\'appareil', async () => {
+    localStorage.removeItem('cm:barre-laterale:dashboard');
+    repondreGet(api, { '/marchand/boutique': boutiqueApi() });
+    const { unmount } = monterDashboard('/dashboard', accueil);
+    await screen.findByText('Page accueil');
+    const barre = () => document.getElementById('barre-laterale');
+    expect(barre().className).toContain('md:block');
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer le menu latéral' }));
+    expect(barre().className).not.toContain('md:block');
+    expect(localStorage.getItem('cm:barre-laterale:dashboard')).toBe('cachee');
+    unmount();
+    monterDashboard('/dashboard', accueil);
+    await screen.findByText('Page accueil');
+    expect(barre().className).not.toContain('md:block');
+    const afficher = screen.getByRole('button', { name: 'Afficher le menu latéral' });
+    expect(afficher).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(afficher);
+    expect(barre().className).toContain('md:block');
+    expect(localStorage.getItem('cm:barre-laterale:dashboard')).toBeNull();
+  });
+
+  it('initiales : deux mots -> deux lettres, un mot -> une, vide -> ?', () => {
+    expect(initiales('awa  camara diallo')).toBe('AD');
+    expect(initiales('Fanta')).toBe('F');
+    expect(initiales('')).toBe('?');
   });
 
   it('badge des nouvelles commandes sur le lien Commandes, masqué à 0', async () => {

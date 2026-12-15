@@ -1,8 +1,11 @@
 import React, { Suspense, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { FiBarChart2, FiShoppingBag, FiCreditCard, FiLayers, FiSettings, FiMail, FiUser, FiLogOut, FiMenu, FiX } from 'react-icons/fi';
+import { FiBarChart2, FiShoppingBag, FiCreditCard, FiLayers, FiSettings, FiMail, FiLogOut, FiMenu, FiX } from 'react-icons/fi';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { useAuth } from '../hooks/useAuth';
+import { useBarreLaterale } from '../hooks/useBarreLaterale';
+import MenuProfil from '../components/MenuProfil';
+import BoutonBarreLaterale from '../components/BoutonBarreLaterale';
 
 const LIENS = [
   { to: '/admin', texte: 'Statistiques', icone: FiBarChart2, fin: true },
@@ -11,13 +14,13 @@ const LIENS = [
   { to: '/admin/formules', texte: 'Formules', icone: FiLayers },
   { to: '/admin/reglages', texte: 'Réglages', icone: FiSettings },
   { to: '/admin/emails', texte: 'Emails', icone: FiMail },
-  { to: '/admin/profil', texte: 'Profil', icone: FiUser },
 ];
 
 const AdminLayout = () => {
   const navigate = useNavigate();
   const { deconnexion } = useAuth();
   const [menuOuvert, setMenuOuvert] = useState(false);
+  const [barreVisible, basculerBarre] = useBarreLaterale('admin');
 
   const quitter = () => {
     deconnexion();
@@ -58,7 +61,7 @@ const AdminLayout = () => {
 
   return (
     <div className="min-h-screen bg-background md:flex">
-      <aside className="hidden md:block w-64 bg-white border-r border-gray-100 flex-shrink-0 sticky top-0 h-screen">{barre}</aside>
+      <aside id="barre-laterale" className={`hidden ${barreVisible ? 'md:block' : ''} w-64 bg-white border-r border-gray-100 flex-shrink-0 sticky top-0 h-screen`}>{barre}</aside>
 
       {menuOuvert && (
         <div className="md:hidden fixed inset-0 z-40 flex">
@@ -68,10 +71,13 @@ const AdminLayout = () => {
       )}
 
       <div className="flex-1 min-w-0">
-        <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3">
-          <button type="button" aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'} className="p-2 text-gray-600" onClick={() => setMenuOuvert((o) => !o)}>
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-100 px-4 md:px-8 py-3 flex items-center gap-3">
+          <button type="button" aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'} className="md:hidden p-2 text-gray-600" onClick={() => setMenuOuvert((o) => !o)}>
             {menuOuvert ? <FiX size={22} /> : <FiMenu size={22} />}
           </button>
+          <BoutonBarreLaterale visible={barreVisible} onBasculer={basculerBarre} idBarre="barre-laterale" />
+          <p className="flex-1 text-sm font-semibold text-gray-500">Administration</p>
+          <MenuProfil lienProfil="/admin/profil" onDeconnexion={quitter} />
         </header>
         <main className="p-4 md:p-8">
           <ErrorBoundary>

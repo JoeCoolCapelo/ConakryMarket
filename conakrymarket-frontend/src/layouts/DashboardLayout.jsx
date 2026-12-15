@@ -6,6 +6,9 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import BarreLaterale from '../components/dashboard/BarreLaterale';
 import BandeauAlerte from '../components/dashboard/BandeauAlerte';
 import PartagerLien from '../components/dashboard/PartagerLien';
+import MenuProfil from '../components/MenuProfil';
+import BoutonBarreLaterale from '../components/BoutonBarreLaterale';
+import { useBarreLaterale } from '../hooks/useBarreLaterale';
 import { lireBoutique } from '../services/marchand';
 import { boutiqueChargee } from '../store/authSlice';
 import { useAuth } from '../hooks/useAuth';
@@ -31,6 +34,7 @@ const DashboardLayout = () => {
   const [suspendue, setSuspendue] = useState(false);
   const [erreurChargement, setErreurChargement] = useState(false);
   const [essai, setEssai] = useState(0);
+  const [barreVisible, basculerBarre] = useBarreLaterale('dashboard');
 
   // Rechargé à chaque changement de page : abonnement, compteurs et logo restent à jour.
   // Pas d'appel sur la page « bloquée » : toute route marchand y est refusée et l'intercepteur redirigerait vers elle-même.
@@ -88,7 +92,7 @@ const DashboardLayout = () => {
 
   return (
     <div className="min-h-screen bg-background md:flex">
-      <aside className="hidden md:block w-64 bg-white border-r border-gray-100 flex-shrink-0 sticky top-0 h-screen">{barre}</aside>
+      <aside id="barre-laterale" className={`hidden ${barreVisible ? 'md:block' : ''} w-64 bg-white border-r border-gray-100 flex-shrink-0 sticky top-0 h-screen`}>{barre}</aside>
 
       {menuOuvert && (
         <div className="md:hidden fixed inset-0 z-40 flex">
@@ -98,7 +102,8 @@ const DashboardLayout = () => {
       )}
 
       <div className="flex-1 min-w-0">
-        <header className="bg-white border-b border-gray-100 px-4 md:px-8 py-3 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-100 px-4 md:px-8 py-3 flex items-center justify-between gap-3">
+          <BoutonBarreLaterale visible={barreVisible} onBasculer={basculerBarre} idBarre="barre-laterale" />
           <button type="button" aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'} className="md:hidden p-2 text-gray-600" onClick={() => setMenuOuvert((o) => !o)}>
             {menuOuvert ? <FiX size={22} /> : <FiMenu size={22} />}
           </button>
@@ -113,6 +118,7 @@ const DashboardLayout = () => {
             )}
           </nav>
           {slug && <PartagerLien slug={slug} nom={donnees?.boutique?.nom} onPartage={aPartage} />}
+          <MenuProfil lienProfil="/dashboard/profil" onDeconnexion={quitter} />
         </header>
 
         {/* Emplacement des bandeaux : d'autres bandeaux (boutique suspendue…) s'ajoutent ici. */}

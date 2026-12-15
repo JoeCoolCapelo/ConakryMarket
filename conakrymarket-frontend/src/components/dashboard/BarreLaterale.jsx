@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
-  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiUser, FiLogOut, FiExternalLink, FiArrowLeft,
+  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiLogOut, FiExternalLink, FiArrowLeft,
 } from 'react-icons/fi';
 
 const LIENS = [
@@ -13,7 +13,6 @@ const LIENS = [
   { to: '/dashboard/avis', texte: 'Avis', icone: FiStar },
   { to: '/dashboard/reglages', texte: 'Réglages', icone: FiSettings },
   { to: '/dashboard/abonnement', texte: 'Abonnement', icone: FiCreditCard },
-  { to: '/dashboard/profil', texte: 'Profil', icone: FiUser },
 ];
 
 const BarreLaterale = ({ nomBoutique, slug, nouvellesCommandes = 0, onNavigation, onDeconnexion }) => (
