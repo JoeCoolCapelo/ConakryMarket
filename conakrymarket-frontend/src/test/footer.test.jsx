@@ -18,7 +18,8 @@ describe('pied de page de la plateforme', () => {
     expect(await screen.findByText('Kaloum, Conakry')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+224 620 11 22 33' })).toHaveAttribute('href', 'tel:+224620112233');
     expect(screen.getByRole('link', { name: 'contact@conakrymarket.com' })).toHaveAttribute('href', 'mailto:contact@conakrymarket.com');
-    expect(api.get).toHaveBeenCalledWith('/public/contact');
+    expect(api.get).toHaveBeenCalledWith('/public/contact');    expect(screen.getByRole('link', { name: 'Conditions générales' })).toHaveAttribute('href', '/conditions-generales');
+    expect(screen.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute('href', '/confidentialite');
   });
 
   it('une ligne vide est masquée ; tout vide ou erreur : pas de bloc Contact', async () => {

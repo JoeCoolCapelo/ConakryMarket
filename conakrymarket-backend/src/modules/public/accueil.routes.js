@@ -2,7 +2,9 @@ const express = require('express');
 const { Prisma } = require('@prisma/client');
 const { prismaAdmin } = require('../../core/db/admin');
 const { handler } = require('../../core/http');
+const { AppError } = require('../../core/errors');
 const { lireReglage } = require('../reglages/reglages.service');
+const { REGLAGES } = require('../reglages/defaults');
 // Exception actée : le module public réutilise l'expression SQL du statut calculé (jamais la colonne stockée).
 const { expressionStatut } = require('../admin/statutSql');
 
@@ -51,6 +53,18 @@ function creerRoutesAccueil() {
       ['contact_adresse', 'contact_telephone', 'contact_email'].map((cle) => lireReglage(cle)),
     );
     return { adresse: adresse || '', telephone: telephone || '', email: email || '' };
+  }));
+
+  // Pages légales du pied de page : texte réglé par l'admin, sinon le modèle par défaut. Pas de cache navigateur.
+  const PAGES_LEGALES = {
+    conditions: { cle: 'texte_conditions', titre: 'Conditions générales' },
+    confidentialite: { cle: 'texte_confidentialite', titre: 'Politique de confidentialité' },
+  };
+  router.get('/pages/:page', (req, res, next) => { res.set('Cache-Control', 'no-cache'); next(); }, handler(async (req) => {
+    const page = Object.hasOwn(PAGES_LEGALES, req.params.page) ? PAGES_LEGALES[req.params.page] : null;
+    if (!page) throw new AppError('Page introuvable.', 404, 'PAGE_INTROUVABLE');
+    const texte = await lireReglage(page.cle);
+    return { titre: page.titre, texte: texte || REGLAGES[page.cle] };
   }));
 
   return router;

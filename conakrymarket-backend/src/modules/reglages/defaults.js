@@ -1,4 +1,6 @@
 // Données plateforme par défaut (formules et réglages). Idempotent : upserts sans écrasement.
+const { CONDITIONS, CONFIDENTIALITE } = require('./textesLegaux');
+
 const FORMULES = [
   { nom: 'Starter', prix_mensuel: 50000n, prix_annuel: 500000n, max_produits: 30, ordre: 1 },
   { nom: 'Pro', prix_mensuel: 150000n, prix_annuel: 1500000n, max_produits: null, retirer_mention: true, ordre: 2 },
@@ -13,6 +15,9 @@ const REGLAGES = {
   contact_adresse: '',
   contact_telephone: '',
   contact_email: '',
+  // Pages légales (pied de page) : un modèle de départ, à adapter par l'admin.
+  texte_conditions: CONDITIONS,
+  texte_confidentialite: CONFIDENTIALITE,
 };
 
 async function appliquerDefauts(prisma) {

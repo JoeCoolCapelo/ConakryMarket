@@ -97,8 +97,8 @@ const Footer = () => {
             &copy; {new Date().getFullYear()} ConakryMarket. Tous droits réservés.
           </p>
           <div className="flex gap-4 text-sm text-gray-500">
-            <a href="#" className="hover:text-primary transition-colors">Conditions générales</a>
-            <a href="#" className="hover:text-primary transition-colors">Confidentialité</a>
+            <Link to="/conditions-generales" className="hover:text-primary transition-colors">Conditions générales</Link>
+            <Link to="/confidentialite" className="hover:text-primary transition-colors">Confidentialité</Link>
           </div>
         </div>
       </div>

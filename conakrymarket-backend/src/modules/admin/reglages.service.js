@@ -7,7 +7,7 @@ const { viderCacheReglages } = require('../reglages/reglages.service');
 const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
 const CLES = [
   'duree_essai_jours', 'seuil_alerte_jours', 'numero_orange_money_plateforme', 'boutiques_vitrines',
-  'contact_adresse', 'contact_telephone', 'contact_email',
+  'contact_adresse', 'contact_telephone', 'contact_email', 'texte_conditions', 'texte_confidentialite',
 ];
 
 async function lireTous(client) {

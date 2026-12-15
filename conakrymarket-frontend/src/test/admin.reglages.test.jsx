@@ -9,7 +9,8 @@ vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patc
 const reglages = (contact = {}) => ({
   reglages: {
     duree_essai_jours: 14, seuil_alerte_jours: 7, numero_orange_money_plateforme: '+224620000000', boutiques_vitrines: [],
-    contact_adresse: '', contact_telephone: '', contact_email: '', ...contact,
+    contact_adresse: '', contact_telephone: '', contact_email: '',
+    texte_conditions: '## Objet\nTexte.', texte_confidentialite: '## Données\nTexte.', ...contact,
   },
 });
 
@@ -30,6 +31,7 @@ describe('Reglages (admin)', () => {
       {
         duree_essai_jours: 21, seuil_alerte_jours: 7, numero_orange_money_plateforme: '+224620000000',
         contact_adresse: '', contact_telephone: '', contact_email: '',
+        texte_conditions: '## Objet\nTexte.', texte_confidentialite: '## Données\nTexte.',
       },
       { silencieux: true },
     ));
@@ -47,5 +49,18 @@ describe('Reglages (admin)', () => {
     }), { silencieux: true }));
     await waitFor(() => expect(screen.getByLabelText('Téléphone')).toHaveValue('+224620112233'));
     expect(screen.getByLabelText('Email')).toHaveValue('contact@conakrymarket.com');
+  });
+
+  it('pages légales : textes modifiables, envoyés sans espaces autour, avec un lien vers chaque page', async () => {
+    api.patch.mockResolvedValue({ data: reglages({ texte_conditions: '## Nouvelles conditions' }) });
+    render(<Reglages />);
+    const cgu = await screen.findByLabelText('Conditions générales');
+    expect(cgu).toHaveValue('## Objet\nTexte.');
+    expect(screen.getAllByRole('link', { name: 'Voir la page' }).map((a) => a.getAttribute('href'))).toEqual(['/conditions-generales', '/confidentialite']);
+    fireEvent.change(cgu, { target: { value: '  ## Nouvelles conditions  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/admin/reglages', expect.objectContaining({
+      texte_conditions: '## Nouvelles conditions', texte_confidentialite: '## Données\nTexte.',
+    }), { silencieux: true }));
   });
 });

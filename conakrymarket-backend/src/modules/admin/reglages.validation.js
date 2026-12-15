@@ -32,6 +32,9 @@ const modifierBody = z
     contact_adresse: z.string().trim().max(200),
     contact_telephone: numero,
     contact_email: email,
+    // Pages légales : texte simple (paragraphes, « ## » intertitre, « - » liste), jamais du HTML interprété.
+    texte_conditions: z.string().trim().min(1, 'Le texte ne peut pas être vide').max(30000),
+    texte_confidentialite: z.string().trim().min(1, 'Le texte ne peut pas être vide').max(30000),
   })
   .partial()
   .strict();

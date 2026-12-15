@@ -54,6 +54,27 @@ describe('contact de la plateforme', () => {
   });
 });
 
+describe('pages légales', () => {
+  test('modèle par défaut lisible publiquement, sans jeton ; 404 pour une autre page', async () => {
+    const cgu = await request(app).get('/api/public/pages/conditions');
+    expect(cgu.status).toBe(200);
+    expect(cgu.body.titre).toBe('Conditions générales');
+    expect(cgu.body.texte).toContain('Les paiements ne passent pas par ConakryMarket');
+    expect(cgu.headers['cache-control']).toBe('no-cache');
+    const conf = await request(app).get('/api/public/pages/confidentialite');
+    expect(conf.body.titre).toBe('Politique de confidentialité');
+    expect((await request(app).get('/api/public/pages/toString')).status).toBe(404);
+    expect((await request(app).get('/api/public/pages/autre')).status).toBe(404);
+  });
+
+  test('texte modifié par l’admin : publié aussitôt ; texte vide ou trop long refusé', async () => {
+    expect((await patch({ texte_conditions: '  ## Nouvelles conditions\nTexte.  ' })).status).toBe(200);
+    expect((await request(app).get('/api/public/pages/conditions')).body.texte).toBe('## Nouvelles conditions\nTexte.');
+    expect((await patch({ texte_conditions: '   ' })).status).toBe(400);
+    expect((await patch({ texte_confidentialite: 'x'.repeat(30001) })).status).toBe(400);
+  });
+});
+
 describe('réglages', () => {
   test('GET : valeurs par défaut', async () => {
     const res = await lire();
@@ -61,6 +82,8 @@ describe('réglages', () => {
     expect(res.body.reglages).toEqual({
       duree_essai_jours: 14, seuil_alerte_jours: 7, numero_orange_money_plateforme: '', boutiques_vitrines: [],
       contact_adresse: '', contact_telephone: '', contact_email: '',
+      texte_conditions: expect.stringContaining('## Objet'),
+      texte_confidentialite: expect.stringContaining('## Vos droits'),
     });
   });
 

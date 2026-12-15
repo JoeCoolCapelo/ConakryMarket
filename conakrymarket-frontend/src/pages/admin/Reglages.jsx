@@ -13,6 +13,14 @@ const CHAMPS_CONTACT = [
 ];
 const NOMS_CONTACT = CHAMPS_CONTACT.map((c) => c.nom);
 
+// Pages légales du pied de page : texte simple, mis en forme par TexteLegal.
+const CHAMPS_LEGAUX = [
+  { nom: 'texte_conditions', libelle: 'Conditions générales', lien: '/conditions-generales' },
+  { nom: 'texte_confidentialite', libelle: 'Politique de confidentialité', lien: '/confidentialite' },
+];
+const NOMS_LEGAUX = CHAMPS_LEGAUX.map((c) => c.nom);
+const NOMS_TEXTES = [...NOMS_CONTACT, ...NOMS_LEGAUX];
+
 const Bloc = ({ titre, description, children }) => (
   <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
     <h2 className="text-lg font-bold text-accent-dark">{titre}</h2>
@@ -37,7 +45,7 @@ const Reglages = () => {
         setValeurs({
           duree_essai_jours: String(r.duree_essai_jours), seuil_alerte_jours: String(r.seuil_alerte_jours),
           numero_orange_money_plateforme: r.numero_orange_money_plateforme || '',
-          ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, r[n] || ''])),
+          ...Object.fromEntries(NOMS_TEXTES.map((n) => [n, r[n] || ''])),
         });
       })
       .catch(() => !annule && setErreurChargement(true));
@@ -54,13 +62,13 @@ const Reglages = () => {
         duree_essai_jours: Number(valeurs.duree_essai_jours),
         seuil_alerte_jours: Number(valeurs.seuil_alerte_jours),
         numero_orange_money_plateforme: valeurs.numero_orange_money_plateforme.trim(),
-        ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, valeurs[n].trim()])),
+        ...Object.fromEntries(NOMS_TEXTES.map((n) => [n, valeurs[n].trim()])),
       }, SILENCIEUX);
       // Valeurs normalisées par le serveur (numéros en +224…, email en minuscules).
       setValeurs((v) => ({
         ...v,
         numero_orange_money_plateforme: d.reglages.numero_orange_money_plateforme || '',
-        ...Object.fromEntries(NOMS_CONTACT.map((n) => [n, d.reglages[n] || ''])),
+        ...Object.fromEntries(NOMS_TEXTES.map((n) => [n, d.reglages[n] || ''])),
       }));
       toast.success('Réglages enregistrés');
     } catch (err) {
@@ -82,7 +90,7 @@ const Reglages = () => {
         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary"><FiSettings size={24} /></div>
         <div>
           <h1 className="text-3xl font-black text-accent-dark">Réglages de la plateforme</h1>
-          <p className="text-gray-500 mt-0.5 text-sm">Essai, alertes, paiement et contact du site.</p>
+          <p className="text-gray-500 mt-0.5 text-sm">Essai, alertes, paiement, contact et pages légales du site.</p>
         </div>
       </div>
 
@@ -117,6 +125,27 @@ const Reglages = () => {
               <input
                 id={`reglage-${c.nom}`} type={c.type} maxLength={c.max} placeholder={c.exemple}
                 value={valeurs[c.nom]} onChange={maj(c.nom)} className={CHAMP}
+              />
+              {champs[c.nom] && <p className="text-sm text-red-600 mt-1">{champs[c.nom]}</p>}
+            </div>
+          ))}
+        </div>
+      </Bloc>
+
+      <Bloc
+        titre="Pages légales"
+        description="Textes des liens « Conditions générales » et « Confidentialité » du pied de page. Un modèle de départ est fourni : adaptez-le à votre activité. Laissez une ligne vide entre deux paragraphes ; « ## » en début de ligne crée un intertitre, « - » un élément de liste."
+      >
+        <div className="space-y-6">
+          {CHAMPS_LEGAUX.map((c) => (
+            <div key={c.nom}>
+              <div className="flex items-baseline justify-between gap-3 mb-1">
+                <label htmlFor={`reglage-${c.nom}`} className="block text-sm font-bold text-gray-700">{c.libelle}</label>
+                <a href={c.lien} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">Voir la page</a>
+              </div>
+              <textarea
+                id={`reglage-${c.nom}`} rows={12} maxLength={30000} required
+                value={valeurs[c.nom]} onChange={maj(c.nom)} className={`${CHAMP} font-mono text-sm`}
               />
               {champs[c.nom] && <p className="text-sm text-red-600 mt-1">{champs[c.nom]}</p>}
             </div>
