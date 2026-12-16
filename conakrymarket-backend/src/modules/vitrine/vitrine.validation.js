@@ -47,6 +47,8 @@ const commandeBody = z
       })
       .strict(),
     mode_paiement: z.enum(['especes_livraison', 'orange_money', 'mtn_momo']),
+    // Total affiché au client : refusé (PRIX_MODIFIE) s'il diffère du total recalculé.
+    total_attendu: z.number().int().nonnegative(),
     articles: z
       .array(
         z.object({ produit_id: z.string().uuid(), quantite: z.number().int().min(1).max(MAX_PAR_LIGNE) }).strict()

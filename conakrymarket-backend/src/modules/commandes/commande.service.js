@@ -1,4 +1,5 @@
 // Commandes de la boutique du marchand connecté (spec §6.6). Tout passe par withBoutique (RLS).
+const { prixNormal, promotionDe } = require('../promotions/commandePromo');
 const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { formaterReference } = require('./reference');
@@ -58,13 +59,13 @@ async function chargerDetail(tx, boutiqueId, id) {
   return {
     commande: {
       id: c.id, numero: c.numero, reference: formaterReference(c.numero), statut: c.statut,
-      montant_total: c.montant_total, mode_paiement: c.mode_paiement, cree_le: c.cree_le, modifie_le: c.modifie_le,
+      montant_total: c.montant_total, promotion: promotionDe(c), mode_paiement: c.mode_paiement, cree_le: c.cree_le, modifie_le: c.modifie_le,
       client: {
         id: c.client_id, nom: c.client_nom, telephone: c.client_telephone, email: c.client_email,
         ville: c.client_ville, quartier: c.client_quartier, details: c.client_details,
       },
       articles: c.articles.map((a) => ({
-        id: a.id, produit_id: a.produit_id, nom: a.nom, prix_unitaire: a.prix_unitaire,
+        id: a.id, produit_id: a.produit_id, nom: a.nom, prix_unitaire: a.prix_unitaire, prix_normal: prixNormal(a),
         quantite: a.quantite, sous_total: a.sous_total,
       })),
       historique: c.historique.map((h) => ({ statut: h.statut, date: h.date, par: h.par })),

@@ -5,6 +5,8 @@ const { nomPublic } = require('./affichage');
 const { formaterReference } = require('../commandes/reference');
 const { trouverMoyenPaiement } = require('./commande.service');
 
+const { prixNormal, promotionDe } = require('../promotions/commandePromo');
+
 const FORMAT_JETON = /^[A-Za-z0-9_-]{32}$/;
 
 const introuvable = () => new AppError('Commande introuvable.', 404, 'COMMANDE_INTROUVABLE');
@@ -41,11 +43,13 @@ async function lireSuivi(boutique, disponible, jeton) {
         reference,
         statut: c.statut,
         montant_total: c.montant_total,
+        promotion: promotionDe(c),
         mode_paiement: c.mode_paiement,
         cree_le: c.cree_le,
         client: { nom: c.client_nom, ville: c.client_ville, quartier: c.client_quartier },
         articles: c.articles.map((a) => ({
           produit_id: a.produit_id, nom: a.nom, prix_unitaire: a.prix_unitaire,
+          prix_normal: prixNormal(a),
           quantite: a.quantite, sous_total: a.sous_total,
         })),
         historique: c.historique

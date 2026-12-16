@@ -27,7 +27,10 @@ afterAll(async () => {
 });
 
 const notifs = (where = {}) => prismaAdmin.notification.findMany({ where, orderBy: { cree_le: 'asc' } });
-const commander = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send(corps);
+// Les produits de ces tests valent 10 000 GNF (valeur par défaut de la fabrique).
+const commander = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send({
+  total_attendu: corps.articles.reduce((s, a) => s + 10000 * a.quantite, 0), ...corps,
+});
 
 async function marchandAvecBoutique(overrides = {}) {
   const user = await creerMarchand();

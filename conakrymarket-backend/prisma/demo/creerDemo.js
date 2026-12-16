@@ -84,6 +84,8 @@ async function creerCommandeDemo(prisma, boutique, def, produits, clients, cmd, 
     mode_paiement: cmd.mode_paiement,
     client: { nom: client.nom, telephone: client.telephone, ville: client.ville, quartier: client.quartier },
     articles: cmd.articles.map(([produit, quantite]) => ({ produit_id: produits[produit].id, quantite })),
+    // Pas de promo dans les données de démo : le total attendu est celui du catalogue.
+    total_attendu: Number(cmd.articles.reduce((s, [produit, quantite]) => s + produits[produit].prix * BigInt(quantite), 0n)),
   });
   const ligne = await prisma.commande.findFirstOrThrow({ where: { boutique_id: boutique.id, jeton_suivi: commande.jeton_suivi } });
   const etapes = cmd.statut === 'annulee' ? ['annulee'] : ETAPES.slice(0, ETAPES.indexOf(cmd.statut) + 1);

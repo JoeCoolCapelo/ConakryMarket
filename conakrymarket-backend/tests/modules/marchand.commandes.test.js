@@ -128,9 +128,21 @@ describe('détail', () => {
       client: { id: c.client_id, nom: 'Mariama', telephone: '+224621111111' },
     });
     expect(d.articles).toEqual([
-      expect.objectContaining({ produit_id: p.id, nom: 'Pagne', prix_unitaire: 15000, quantite: 2, sous_total: 30000 }),
+      expect.objectContaining({ produit_id: p.id, nom: 'Pagne', prix_unitaire: 15000, prix_normal: null, quantite: 2, sous_total: 30000 }),
     ]);
+    expect(d.promotion).toBeNull();
     expect(d.historique.map((h) => [h.statut, h.par])).toEqual([['nouvelle', 'client'], ['confirmee', user.id]]);
+  });
+
+  test('GET /:id d\'une commande en promo → prix_normal par article et promotion', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const p = await creerProduit(boutique.id, { prix: 150000n });
+    const c = await creerCommande(boutique.id, { articles: [{ produit: p, quantite: 1 }] });
+    await prismaAdmin.commandeArticle.updateMany({ where: { commande_id: c.id }, data: { prix_unitaire: 120000n, prix_normal: 150000n, sous_total: 120000n } });
+    await prismaAdmin.commande.update({ where: { id: c.id }, data: { promotion_titre: 'Fêtes', promotion_pourcentage: 20 } });
+    const d = (await get(auth, c.id)).body.commande;
+    expect(d.promotion).toEqual({ titre: 'Fêtes', pourcentage: 20 });
+    expect(d.articles[0]).toMatchObject({ prix_unitaire: 120000, prix_normal: 150000 });
   });
 
   test('commande de B ou inconnue → 404 sur GET et PATCH, rien modifié', async () => {

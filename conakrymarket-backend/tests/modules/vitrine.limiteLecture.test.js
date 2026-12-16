@@ -27,6 +27,7 @@ test('la 4e lecture vitrine depuis la même IP donne 429, mais la commande reste
   const commande = await request(app).post(`/api/vitrine/${boutique.slug}/commandes`).send({
     client: { nom: 'Mariama Diallo', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu' },
     mode_paiement: 'orange_money',
+    total_attendu: Number(produit.prix),
     articles: [{ produit_id: produit.id, quantite: 1 }],
   });
   expect(commande.status).toBe(201);

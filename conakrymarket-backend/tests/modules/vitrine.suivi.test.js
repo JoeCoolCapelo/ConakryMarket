@@ -15,11 +15,12 @@ beforeEach(async () => {
 });
 afterAll(disconnect);
 
-const commander = async (slug, articles, client = {}) => {
+const commander = async (slug, articles, client = {}, prix = 5000) => {
   const res = await request(app).post(`/api/vitrine/${slug}/commandes`).send({
     client: { nom: 'Mariama Diallo', telephone: '621234567', email: 'mariama@example.com', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu', ...client },
     mode_paiement: 'orange_money',
     articles,
+    total_attendu: articles.reduce((s, a) => s + prix * a.quantite, 0),
   });
   expect(res.status).toBe(201);
   return res.body.commande.jeton_suivi;
@@ -36,6 +37,21 @@ async function boutiqueAvecProduits(n = 1) {
   return { b, produits };
 }
 
+describe('suivi d\'une commande en promo', () => {
+  test('expose prix_normal par article et la promotion de la commande', async () => {
+    const { b, produits: [p] } = await boutiqueAvecProduits();
+    const maintenant = Date.now();
+    await prismaAdmin.promotion.create({ data: {
+      boutique_id: b.id, titre: 'Fêtes', pourcentage: 20, portee: 'boutique',
+      debut: new Date(maintenant - 3600000), fin: new Date(maintenant + 86400000),
+    } });
+    const jeton = await commander(b.slug, [{ produit_id: p.id, quantite: 1 }], {}, 4000);
+    const { commande } = (await suivi(b.slug, jeton)).body;
+    expect(commande.promotion).toEqual({ titre: 'Fêtes', pourcentage: 20 });
+    expect(commande.articles[0]).toMatchObject({ prix_unitaire: 4000, prix_normal: 5000 });
+  });
+});
+
 describe('suivi', () => {
   test('nominal : 200, contenu attendu, aucune donnée sensible', async () => {
     const { b, produits: [p] } = await boutiqueAvecProduits();
@@ -45,10 +61,11 @@ describe('suivi', () => {
     const { commande, boutique, instructions_paiement, avis_possibles } = res.body;
     expect(commande.reference).toBe('CMD-0001');
     expect(commande.statut).toBe('nouvelle');
+    expect(commande.promotion).toBeNull();
     expect(commande.montant_total).toBe(10000);
     expect(commande.client).toEqual({ nom: 'Mariama Diallo', ville: 'Conakry', quartier: 'Kaloum' });
     expect(commande.articles).toEqual([
-      { produit_id: p.id, nom: p.nom, prix_unitaire: 5000, quantite: 2, sous_total: 10000 },
+      { produit_id: p.id, nom: p.nom, prix_unitaire: 5000, prix_normal: null, quantite: 2, sous_total: 10000 },
     ]);
     expect(commande.historique).toHaveLength(1);
     expect(commande.historique[0].statut).toBe('nouvelle');

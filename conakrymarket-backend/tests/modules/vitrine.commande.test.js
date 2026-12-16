@@ -15,7 +15,19 @@ beforeEach(async () => {
 });
 afterAll(disconnect);
 
-const commander = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send(corps);
+// Total que le client verrait (prix en base, sans promo) : les tests sans promo envoient le bon total_attendu.
+async function totalAffiche(articles) {
+  let total = 0n;
+  for (const a of Array.isArray(articles) ? articles : []) {
+    try {
+      const p = await prismaAdmin.produit.findUnique({ where: { id: a.produit_id } });
+      if (p && Number.isInteger(a.quantite)) total += p.prix * BigInt(a.quantite);
+    } catch { /* identifiant invalide : le test vise la validation */ }
+  }
+  return Number(total);
+}
+const commanderSans = (slug, corps) => request(app).post(`/api/vitrine/${slug}/commandes`).send(corps);
+const commander = async (slug, corps) => commanderSans(slug, { total_attendu: await totalAffiche(corps.articles), ...corps });
 
 const client = (overrides = {}) => ({ nom: 'Mariama Diallo', telephone: '621234567', quartier: 'Kaloum', details: 'Près du marché, portail bleu', ...overrides });
 
@@ -400,5 +412,77 @@ describe('chaînes optionnelles vides', () => {
     expect(c.client_details).toBe('Près du marché, portail bleu');
     const fiche = await prismaAdmin.clientBoutique.findFirst({ where: { boutique_id: b.id } });
     expect(fiche.email).toBeNull();
+  });
+});
+
+describe('prix réduit à la commande', () => {
+  const lancerPromo = (boutiqueId, extra = {}) => prismaAdmin.promotion.create({ data: {
+    boutique_id: boutiqueId, titre: 'Fêtes', pourcentage: 20, portee: 'boutique',
+    debut: new Date(Date.now() - 3600000), fin: new Date(Date.now() + JOUR_MS), ...extra,
+  } });
+
+  test('promo -20 % : 201, prix_unitaire réduit, prix_normal et promotion enregistrés', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p = await creerProduit(b.id, { prix: 150000n, stock: 5 });
+    await lancerPromo(b.id);
+    const res = await commanderSans(b.slug, { ...corps([{ produit_id: p.id, quantite: 2 }]), total_attendu: 240000 });
+    expect(res.status).toBe(201);
+    expect(res.body.commande.montant_total).toBe(240000);
+    const a = await prismaAdmin.commandeArticle.findFirst({ where: { produit_id: p.id } });
+    expect(a).toMatchObject({ prix_unitaire: 120000n, prix_normal: 150000n, sous_total: 240000n });
+    const c = await prismaAdmin.commande.findFirst({ where: { boutique_id: b.id } });
+    expect(c).toMatchObject({ promotion_titre: 'Fêtes', promotion_pourcentage: 20 });
+  });
+
+  test('total_attendu périmé : 409 PRIX_MODIFIE, rien décrémenté, aucun numéro consommé', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p = await creerProduit(b.id, { prix: 150000n, stock: 5 });
+    await lancerPromo(b.id);
+    const avant = (await prismaAdmin.boutique.findUnique({ where: { id: b.id } })).prochain_numero_commande;
+    const res = await commanderSans(b.slug, { ...corps([{ produit_id: p.id, quantite: 2 }]), total_attendu: 300000 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PRIX_MODIFIE');
+    expect(res.body.details.total).toBe(240000);
+    expect(res.body.details.articles).toEqual([{ produit_id: p.id, prix_effectif: 120000, reduction: 20 }]);
+    expect(await stock(p.id)).toBe(5);
+    expect((await prismaAdmin.boutique.findUnique({ where: { id: b.id } })).prochain_numero_commande).toBe(avant);
+    expect(await prismaAdmin.commande.count()).toBe(0);
+  });
+
+  test('sans total_attendu : 400 VALIDATION', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p = await creerProduit(b.id, { stock: 5 });
+    const res = await commanderSans(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+
+  test('sans promo : prix_normal égal au prix, aucune promotion sur la commande', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p = await creerProduit(b.id, { prix: 15000n, stock: 5 });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(201);
+    const a = await prismaAdmin.commandeArticle.findFirst({ where: { produit_id: p.id } });
+    expect(a).toMatchObject({ prix_unitaire: 15000n, prix_normal: 15000n });
+    const c = await prismaAdmin.commande.findFirst({ where: { boutique_id: b.id } });
+    expect(c.promotion_titre).toBeNull();
+    expect(c.promotion_pourcentage).toBeNull();
+  });
+
+  test('promo qui ne réduit aucun article de la commande : aucune promotion enregistrée', async () => {
+    const b = await creerBoutique();
+    await creerMoyenPaiement(b.id, { type: 'orange_money', numero: '+224620112233' });
+    const p = await creerProduit(b.id, { prix: 15000n, stock: 5 });
+    const autre = await creerProduit(b.id, { prix: 15000n, stock: 5 });
+    const promo = await lancerPromo(b.id, { portee: 'produits' });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: promo.id, produit_id: autre.id, boutique_id: b.id } });
+    const res = await commander(b.slug, corps([{ produit_id: p.id, quantite: 1 }]));
+    expect(res.status).toBe(201);
+    const c = await prismaAdmin.commande.findFirst({ where: { boutique_id: b.id } });
+    expect(c.promotion_titre).toBeNull();
   });
 });

@@ -7,6 +7,8 @@ const { AppError } = require('../../core/errors');
 const { formaterReference } = require('../commandes/reference');
 const { produitsVisiblesWhere } = require('./catalogue.service');
 const evenements = require('../notifications/evenements');
+const { prixEffectif } = require('../promotions/prix');
+const { lirePromoActive } = require('../promotions/promoActive');
 
 const ESPECES = 'especes_livraison';
 
@@ -51,7 +53,7 @@ async function creerCommande(boutique, donnees) {
     const ids = lignes.map((l) => l.produit_id);
     const produits = await tx.produit.findMany({
       where: { AND: [visibles, { id: { in: ids } }] },
-      select: { id: true, nom: true, prix: true },
+      select: { id: true, nom: true, prix: true, categorie_id: true },
     });
     const parId = new Map(produits.map((p) => [p.id, p]));
     const absents = ids.filter((id) => !parId.has(id));
@@ -59,6 +61,27 @@ async function creerCommande(boutique, donnees) {
       throw new AppError('Un ou plusieurs produits ne sont plus disponibles.', 400, 'PRODUIT_INDISPONIBLE',
         absents.map((produit_id) => ({ produit_id })));
     }
+
+    // Prix du moment : une seule lecture de la promo, un seul « maintenant » pour toute la commande.
+    const promo = await lirePromoActive(tx, b, new Date());
+    const articles = lignes.map(({ produit_id, quantite }) => {
+      const p = parId.get(produit_id);
+      const { prix_effectif, reduction } = prixEffectif(p, promo);
+      return {
+        boutique_id: b, produit_id, nom: p.nom, prix_unitaire: prix_effectif, prix_normal: p.prix, quantite,
+        sous_total: prix_effectif * BigInt(quantite), reduction,
+      };
+    });
+    const montant_total = articles.reduce((s, a) => s + a.sous_total, 0n);
+    if (BigInt(donnees.total_attendu) !== montant_total) {
+      throw new AppError('Les prix ont changé depuis l\'affichage de votre panier.', 409, 'PRIX_MODIFIE', {
+        total: Number(montant_total),
+        articles: articles.map((a) => ({
+          produit_id: a.produit_id, prix_effectif: Number(a.prix_unitaire), reduction: a.reduction,
+        })),
+      });
+    }
+    const avecReduction = articles.some((a) => a.reduction !== null);
 
     // Décrément atomique, ligne par ligne dans l'ordre des produit_id.
     for (const { produit_id, quantite } of lignes) {
@@ -75,15 +98,6 @@ async function creerCommande(boutique, donnees) {
 
     const [{ numero: brut }] = await tx.$queryRaw`UPDATE boutiques SET prochain_numero_commande = prochain_numero_commande + 1 WHERE id = ${b}::uuid RETURNING prochain_numero_commande - 1 AS numero`;
     const numero = Number(brut);
-
-    const articles = lignes.map(({ produit_id, quantite }) => {
-      const p = parId.get(produit_id);
-      return {
-        boutique_id: b, produit_id, nom: p.nom, prix_unitaire: p.prix, quantite,
-        sous_total: p.prix * BigInt(quantite),
-      };
-    });
-    const montant_total = articles.reduce((s, a) => s + a.sous_total, 0n);
 
     const adresse = [client.quartier, client.ville].filter(Boolean).join(', ') || null;
     const fiche = await tx.clientBoutique.upsert({
@@ -115,10 +129,12 @@ async function creerCommande(boutique, donnees) {
         client_details: client.details ?? null,
         montant_total,
         mode_paiement: donnees.mode_paiement,
+        promotion_titre: avecReduction ? promo.titre : null,
+        promotion_pourcentage: avecReduction ? promo.pourcentage : null,
       },
     });
     await tx.commandeArticle.createMany({
-      data: articles.map((a) => ({ ...a, commande_id: commande.id })),
+      data: articles.map(({ reduction, ...a }) => ({ ...a, commande_id: commande.id })),
     });
     await tx.commandeHistorique.create({
       data: { boutique_id: b, commande_id: commande.id, statut: 'nouvelle', par: 'client' },
