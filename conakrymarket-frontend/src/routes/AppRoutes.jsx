@@ -26,6 +26,7 @@ const TableauDeBord = lazy(() => import('../pages/dashboard/TableauDeBord'));
 const ProduitsMarchand = lazy(() => import('../pages/dashboard/Produits'));
 const ProduitFormulaire = lazy(() => import('../pages/dashboard/ProduitFormulaire'));
 const Categories = lazy(() => import('../pages/dashboard/Categories'));
+const Promotions = lazy(() => import('../pages/dashboard/Promotions'));
 const Commandes = lazy(() => import('../pages/dashboard/Commandes'));
 const CommandeDetail = lazy(() => import('../pages/dashboard/CommandeDetail'));
 const Clients = lazy(() => import('../pages/dashboard/Clients'));
@@ -76,6 +77,7 @@ const AppRoutes = () => (
         <Route path="produits/nouveau" element={<ProduitFormulaire />} />
         <Route path="produits/:id" element={<ProduitFormulaire />} />
         <Route path="categories" element={<Categories />} />
+        <Route path="promotions" element={<Promotions />} />
         <Route path="commandes" element={<Commandes />} />
         <Route path="commandes/:id" element={<CommandeDetail />} />
         <Route path="clients" element={<Clients />} />

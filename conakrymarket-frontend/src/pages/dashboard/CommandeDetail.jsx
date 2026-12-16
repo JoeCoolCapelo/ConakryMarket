@@ -149,12 +149,18 @@ const CommandeDetail = () => {
             <li key={a.id} className="py-3 flex items-center justify-between gap-3">
               <div>
                 <p className="font-semibold text-gray-800">{a.nom}</p>
-                <p className="text-xs text-gray-500">{a.quantite} × {formatPrice(a.prix_unitaire)}</p>
+                <p className="text-xs text-gray-500">
+                  {a.quantite} × {formatPrice(a.prix_unitaire)}
+                  {a.prix_normal != null && <span className="ml-2 text-gray-400 line-through">{formatPrice(a.prix_normal)}</span>}
+                </p>
               </div>
               <p className="font-bold text-gray-800">{formatPrice(a.sous_total)}</p>
             </li>
           ))}
         </ul>
+        {commande.promotion && (
+          <p className="text-sm font-semibold text-red-600 mt-2">Promo : {commande.promotion.titre} (-{commande.promotion.pourcentage} %)</p>
+        )}
         <div className="flex justify-between items-center border-t border-gray-100 pt-4 mt-2">
           <span className="font-bold text-gray-700">Total</span>
           <span className="text-2xl font-black text-primary">{formatPrice(commande.montant_total)}</span>

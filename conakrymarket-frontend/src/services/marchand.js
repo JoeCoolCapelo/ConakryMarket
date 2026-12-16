@@ -30,6 +30,13 @@ export const creerCategorie = (corps, config) => data(api.post('/marchand/catego
 export const modifierCategorie = (id, corps, config) => data(api.patch(`/marchand/categories/${id}`, corps, config));
 export const supprimerCategorie = (id, config) => data(api.delete(`/marchand/categories/${id}`, config));
 
+// Promotions
+export const listerPromotions = () => data(api.get('/marchand/promotions'));
+export const creerPromotion = (corps, config) => data(api.post('/marchand/promotions', corps, config));
+export const modifierPromotion = (id, corps, config) => data(api.patch(`/marchand/promotions/${id}`, corps, config));
+export const arreterPromotion = (id, config) => data(api.post(`/marchand/promotions/${id}/arreter`, undefined, config));
+export const supprimerPromotion = (id, config) => data(api.delete(`/marchand/promotions/${id}`, config));
+
 // Produits
 export const listerProduits = (params) => data(api.get('/marchand/produits', { params }));
 export const lireProduit = (id) => data(api.get(`/marchand/produits/${id}`));

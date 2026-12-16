@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
-  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiLogOut, FiExternalLink, FiArrowLeft,
+  FiHome, FiPackage, FiTag, FiShoppingBag, FiUsers, FiStar, FiSettings, FiCreditCard, FiPercent, FiLogOut, FiExternalLink, FiArrowLeft,
 } from 'react-icons/fi';
 import { classeLien, Libelle } from '../BarreReduite';
 
@@ -9,6 +9,7 @@ const LIENS = [
   { to: '/dashboard', texte: 'Tableau de bord', icone: FiHome, fin: true },
   { to: '/dashboard/produits', texte: 'Produits', icone: FiPackage },
   { to: '/dashboard/categories', texte: 'Catégories', icone: FiTag },
+  { to: '/dashboard/promotions', texte: 'Promotions', icone: FiPercent },
   { to: '/dashboard/commandes', texte: 'Commandes', icone: FiShoppingBag },
   { to: '/dashboard/clients', texte: 'Clients', icone: FiUsers },
   { to: '/dashboard/avis', texte: 'Avis', icone: FiStar },
