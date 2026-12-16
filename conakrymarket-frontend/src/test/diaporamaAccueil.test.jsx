@@ -77,4 +77,14 @@ describe('DiaporamaAccueil', () => {
     avancer(DUREE_PHOTO_MS * 2);
     expect(section().querySelectorAll('img')).toHaveLength(1);
   });
+
+  it('sur ordinateur, la photo est montrée en entier sur un fond flou (sur téléphone, elle remplit le cadre)', () => {
+    monter([PHOTOS[0]]);
+    const img = section().querySelector('img');
+    expect(img.className).toContain('object-cover');
+    expect(img.className).toContain('md:object-contain');
+    const fond = screen.getByTestId('fond-flou');
+    expect(fond.className).toContain('hidden md:block');
+    expect(fond.style.backgroundImage).toContain('a.jpg');
+  });
 });
