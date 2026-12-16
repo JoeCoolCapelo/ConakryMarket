@@ -10,7 +10,7 @@ test('RLS activée sur toutes les tables tenant', async () => {
     SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relrowsecurity AND c.relkind = 'r' AND n.nspname = 'public'`;
   expect(rows.map(r => r.relname).sort()).toEqual(['abonnements','avis','boutiques','categories','clients_boutique',
-    'commande_articles','commande_historique','commandes','moyens_paiement','produits']);
+    'commande_articles','commande_historique','commandes','formules','moyens_paiement','notifications','produits','reglages_plateforme']);
 });
 
 test('notifications : colonnes de la file et mot_de_passe_modifie_le', async () => {

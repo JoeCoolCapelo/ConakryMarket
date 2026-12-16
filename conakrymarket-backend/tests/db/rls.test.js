@@ -2,6 +2,7 @@
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { withBoutique } = require('../../src/core/db/tenant');
 const { AppError } = require('../../src/core/errors');
+const { enfiler } = require('../../src/modules/notifications/file');
 const { resetDb, disconnect } = require('../helpers/db');
 const { creerBoutique, creerProduit, creerMarchand, creerAbonnement } = require('../helpers/factories');
 
@@ -236,6 +237,34 @@ describe('file de notifications', () => {
       SELECT has_table_privilege('app_user', 'notifications', ${priv}) AS ok`)[0].ok;
     expect(await droit('INSERT')).toBe(true);
     for (const priv of ['SELECT', 'UPDATE', 'DELETE']) expect([priv, await droit(priv)]).toEqual([priv, false]);
+  });
+
+  // Supabase active la RLS sur toutes les tables publiques : sans politique, l'enfilement était refusé
+  // et toute commande échouait en production.
+  test('RLS active : app_user peut quand même enfiler une notification', async () => {
+    const a = await creerBoutique();
+    const [{ rls }] = await prismaAdmin.$queryRaw`SELECT relrowsecurity AS rls FROM pg_class WHERE relname = 'notifications'`;
+    expect(rls).toBe(true);
+    await withBoutique(a.id, (tx) => enfiler(tx, {
+      type: 'test', destinataire: { email: 'client@example.com' }, modele: { sujet: 'Sujet', texte: 'Texte', html: '<p>Texte</p>' },
+    }));
+    expect(await prismaAdmin.notification.count({ where: { type: 'test' } })).toBe(1);
+  });
+});
+
+describe('tables partagées en lecture', () => {
+  test('RLS active : app_user lit les formules et les réglages', async () => {
+    const a = await creerBoutique();
+    for (const table of ['formules', 'reglages_plateforme']) {
+      const [{ rls }] = await prismaAdmin.$queryRaw`SELECT relrowsecurity AS rls FROM pg_class WHERE relname = ${table}`;
+      expect([table, rls]).toEqual([table, true]);
+    }
+    const [vues, total] = await Promise.all([
+      withBoutique(a.id, (tx) => tx.formule.count()),
+      prismaAdmin.formule.count(),
+    ]);
+    expect(total).toBeGreaterThan(0);
+    expect(vues).toBe(total);
   });
 });
 
