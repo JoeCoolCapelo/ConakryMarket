@@ -8,12 +8,19 @@ export const versInternational = (numero) => {
   return chiffres.length === 9 ? `224${chiffres}` : chiffres;
 };
 
-// Lien wa.me avec message d'accroche ; chaîne vide sans numéro valide.
+// Message pré-rempli que le client envoie au vendeur : salutation à la boutique, puis une ligne
+// « Ma question : » laissée ouverte pour qu'il écrive ce qui l'inquiète avant d'envoyer.
+export const messageWhatsApp = (nomBoutique) => [
+  `Bonjour${nomBoutique ? ` ${nomBoutique}` : ''} 👋`,
+  "Je visite votre boutique en ligne et j'aimerais avoir un renseignement.",
+  'Ma question : ',
+].join('\n');
+
+// Lien wa.me avec ce message ; chaîne vide sans numéro valide.
 export const lienWhatsApp = (numero, nomBoutique) => {
   const cible = versInternational(numero);
   if (!cible) return '';
-  const message = encodeURIComponent(`Bonjour, j'ai une question${nomBoutique ? ` sur ${nomBoutique}` : ''}.`);
-  return `https://wa.me/${cible}?text=${message}`;
+  return `https://wa.me/${cible}?text=${encodeURIComponent(messageWhatsApp(nomBoutique))}`;
 };
 
 const BoutonWhatsApp = ({ numero, nomBoutique }) => {
