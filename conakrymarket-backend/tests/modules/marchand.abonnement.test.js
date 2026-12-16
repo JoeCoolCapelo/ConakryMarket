@@ -182,3 +182,35 @@ describe('POST /abonnement/demandes', () => {
     expect((await post(auth, await corps())).status).toBe(201);
   });
 });
+
+describe('promo de la plateforme sur les demandes', () => {
+  test('demande créée pendant la promo : montant réduit, conservé après son expiration', async () => {
+    const pro = await prismaAdmin.formule.findUniqueOrThrow({ where: { nom: 'Pro' } });
+    await prismaAdmin.formule.update({
+      where: { id: pro.id },
+      data: {
+        prix_mensuel: 100000n, promo_pourcentage: 30, promo_libelle: 'Fêtes',
+        promo_debut: new Date(Date.now() - 3600000), promo_fin: new Date(Date.now() + 3600000),
+      },
+    });
+    const { auth } = await marchandAvecBoutique();
+    const res = await post(auth, await corps());
+    expect(res.status).toBe(201);
+    expect(res.body.demande.montant).toBe(70000);
+
+    await prismaAdmin.formule.update({ where: { id: pro.id }, data: { promo_fin: new Date(Date.now() - 1000) } });
+    const ligne = await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: res.body.demande.id } });
+    expect(ligne.montant).toBe(70000n);
+  });
+
+  test('promo expirée : montant normal', async () => {
+    const pro = await prismaAdmin.formule.findUniqueOrThrow({ where: { nom: 'Pro' } });
+    await prismaAdmin.formule.update({
+      where: { id: pro.id },
+      data: { promo_pourcentage: 30, promo_debut: new Date(Date.now() - 7200000), promo_fin: new Date(Date.now() - 3600000) },
+    });
+    const { auth } = await marchandAvecBoutique();
+    const res = await post(auth, await corps());
+    expect(res.body.demande.montant).toBe(150000);
+  });
+});

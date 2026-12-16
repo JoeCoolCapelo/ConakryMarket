@@ -13,6 +13,10 @@ const forme = (f, nbBoutiques) => ({
   id: f.id, nom: f.nom, prix_mensuel: f.prix_mensuel, prix_annuel: f.prix_annuel, max_produits: f.max_produits,
   retirer_mention: f.retirer_mention, domaine_perso: f.domaine_perso, actif: f.actif, ordre: f.ordre,
   nb_boutiques: nbBoutiques,
+  // Champs bruts, y compris promo programmée ou expirée : l'admin doit pouvoir la modifier.
+  promo: f.promo_pourcentage == null ? null : {
+    pourcentage: f.promo_pourcentage, libelle: f.promo_libelle, debut: f.promo_debut, fin: f.promo_fin,
+  },
 });
 
 const nbBoutiques = (tx, formule_id) => tx.boutique.count({ where: { formule_id } });
@@ -52,7 +56,14 @@ async function creer(donnees) {
 }
 
 async function modifier(id, donnees) {
-  const data = { ...donnees };
+  const { promo, ...reste } = donnees;
+  const data = { ...reste };
+  if (promo !== undefined) {
+    data.promo_pourcentage = promo ? promo.pourcentage : null;
+    data.promo_libelle = promo ? (promo.libelle || null) : null;
+    data.promo_debut = promo ? promo.debut : null;
+    data.promo_fin = promo ? promo.fin : null;
+  }
   if (data.prix_mensuel !== undefined) data.prix_mensuel = BigInt(data.prix_mensuel);
   if (data.prix_annuel !== undefined) data.prix_annuel = BigInt(data.prix_annuel);
   try {

@@ -3,19 +3,39 @@ const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { calculerStatut, JOUR_MS } = require('../boutiques/statut');
 const { lireReglage } = require('../reglages/reglages.service');
+const { prixReduit } = require('../promotions/prix');
 const evenements = require('../notifications/evenements');
 
 const HISTORIQUE_MAX = 20;
 
-const formeFormule = (f) => ({
-  id: f.id, nom: f.nom, prix_mensuel: f.prix_mensuel, prix_annuel: f.prix_annuel,
-  max_produits: f.max_produits, retirer_mention: f.retirer_mention,
-});
+// Promo de la plateforme active maintenant (debut <= now < fin), sinon null.
+const promoActive = (f, maintenant) => (
+  f.promo_pourcentage != null && f.promo_debut <= maintenant && maintenant < f.promo_fin ? f.promo_pourcentage : null
+);
+
+// Prix mensuel/annuel avec la promo active ; null sans promo ou si la réduction ne s'applique pas.
+function prixPromo(f, maintenant) {
+  const pct = promoActive(f, maintenant);
+  if (pct === null) return { mensuel: null, annuel: null };
+  return { mensuel: prixReduit(f.prix_mensuel, pct), annuel: prixReduit(f.prix_annuel, pct) };
+}
+
+const formeFormule = (f, maintenant = new Date()) => {
+  const pct = promoActive(f, maintenant);
+  const reduit = prixPromo(f, maintenant);
+  return {
+    id: f.id, nom: f.nom, prix_mensuel: f.prix_mensuel, prix_annuel: f.prix_annuel,
+    max_produits: f.max_produits, retirer_mention: f.retirer_mention,
+    promo: pct === null ? null : { pourcentage: pct, libelle: f.promo_libelle, fin: f.promo_fin },
+    prix_mensuel_promo: reduit.mensuel, prix_annuel_promo: reduit.annuel,
+  };
+};
 
 // db : client Prisma (tx sous RLS pour le commerçant, client admin pour la route publique).
 async function listerFormulesActives(db) {
   const formules = await db.formule.findMany({ where: { actif: true }, orderBy: { ordre: 'asc' } });
-  return formules.map(formeFormule);
+  const maintenant = new Date();
+  return formules.map((f) => formeFormule(f, maintenant));
 }
 
 const formeDemande = (a) => ({
@@ -87,10 +107,12 @@ async function creerDemande(boutique, { formule_id, duree, reference, note }) {
         where: { boutique_id: boutique.id, statut: 'en_attente' }, select: { id: true },
       });
       if (existante) throw demandeEnAttente();
+      const reduit = prixPromo(formule, new Date());
+      const prixNormal = duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel;
       const creee = await tx.abonnement.create({
         data: {
           boutique_id: boutique.id, formule_id: formule.id, duree,
-          montant: duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel,
+          montant: (duree === 'annuel' ? reduit.annuel : reduit.mensuel) ?? prixNormal,
           statut: 'en_attente', mode_paiement: 'orange_money', reference, note: note ?? null,
         },
       });

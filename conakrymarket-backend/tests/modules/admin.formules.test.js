@@ -138,3 +138,48 @@ describe('PATCH /api/admin/formules/:id', () => {
     expect((await prismaAdmin.abonnement.findUniqueOrThrow({ where: { id: demande.id } })).montant).toBe(150000n);
   });
 });
+
+describe('promo sur une formule', () => {
+  const HEURE = 3600 * 1000;
+  const promo = (extra = {}) => ({
+    pourcentage: 30, libelle: ' Fêtes ', debut: new Date(Date.now() - HEURE).toISOString(), fin: new Date(Date.now() + HEURE).toISOString(), ...extra,
+  });
+
+  test('pose une promo, la liste admin la renvoie brute, null la retire', async () => {
+    const pro = await formule('Pro');
+    const res = await modifier(pro.id, { promo: promo() });
+    expect(res.status).toBe(200);
+    expect(res.body.formule.promo).toMatchObject({ pourcentage: 30, libelle: 'Fêtes' });
+    const ligne = await formule('Pro');
+    expect(ligne).toMatchObject({ promo_pourcentage: 30, promo_libelle: 'Fêtes' });
+    const liste = (await lister()).body.formules.find((f) => f.nom === 'Pro');
+    expect(liste.promo).toMatchObject({ pourcentage: 30, libelle: 'Fêtes' });
+
+    const retire = await modifier(pro.id, { promo: null });
+    expect(retire.status).toBe(200);
+    expect(retire.body.formule.promo).toBeNull();
+    expect(await formule('Pro')).toMatchObject({ promo_pourcentage: null, promo_libelle: null, promo_debut: null, promo_fin: null });
+  });
+
+  test('la liste admin garde une promo expirée', async () => {
+    const pro = await formule('Pro');
+    await modifier(pro.id, { promo: promo() });
+    await prismaAdmin.formule.update({ where: { id: pro.id }, data: { promo_fin: new Date(Date.now() - 1000) } });
+    const liste = (await lister()).body.formules.find((f) => f.nom === 'Pro');
+    expect(liste.promo).toMatchObject({ pourcentage: 30 });
+  });
+
+  test.each([
+    ['pourcentage 3', { pourcentage: 3 }],
+    ['pourcentage 91', { pourcentage: 91 }],
+    ['pourcentage décimal', { pourcentage: 10.5 }],
+    ['libellé trop long', { libelle: 'x'.repeat(41) }],
+    ['fin avant début', { fin: new Date(Date.now() - 2 * HEURE).toISOString() }],
+    ['durée > 90 jours', { fin: new Date(Date.now() + 100 * 24 * HEURE).toISOString() }],
+  ])('refuse : %s → 400', async (_nom, extra) => {
+    const pro = await formule('Pro');
+    const res = await modifier(pro.id, { promo: promo(extra) });
+    expect(res.status).toBe(400);
+    expect(await formule('Pro')).toMatchObject({ promo_pourcentage: null });
+  });
+});
