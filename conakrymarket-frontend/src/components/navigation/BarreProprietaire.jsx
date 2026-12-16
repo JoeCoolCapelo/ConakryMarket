@@ -10,7 +10,11 @@ const BarreProprietaire = () => (
       <Link to="/dashboard" className="flex items-center gap-2 font-semibold hover:text-primary-light transition-colors">
         <FiArrowLeft aria-hidden="true" /> Retour à ma gestion
       </Link>
-      <span className="hidden sm:block text-gray-400">Vous voyez votre boutique comme vos clients.</span>
+      {/* Rassure le vendeur : ses clients ne voient jamais cette barre (elle dépend de sa connexion). */}
+      <span className="text-gray-400 text-xs sm:text-sm">
+        <span className="sm:hidden">Visible par vous seul</span>
+        <span className="hidden sm:inline">Vous seul voyez cette barre : vos clients voient la boutique sans elle.</span>
+      </span>
     </div>
   </div>
 );

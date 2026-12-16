@@ -47,6 +47,7 @@ describe('Navigation du propriétaire', () => {
     await screen.findByText('Page accueil');
     expect(screen.getByRole('link', { name: /Retour à ma gestion/ })).toHaveAttribute('href', '/dashboard');
     expect(document.querySelectorAll('a[href="/"]')).toHaveLength(0);
+    expect(screen.getByText('Visible par vous seul')).toBeInTheDocument();
   });
 
   it('vitrine : l\'onglet prend le nom de la boutique, et le reprend en la quittant', async () => {
