@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { ajouter, changerQuantite, retirer, vider, selectPanier, selectTotal, selectNombreArticles } from '../store/cartSlice';
+import { ajouter, changerQuantite, retirer, majPrix, vider, selectPanier, selectTotal, selectNombreArticles } from '../store/cartSlice';
 
 // Panier de la boutique `slug` (sans slug : panier vide, par ex. hors vitrine).
 export const useCart = (slug) => {
@@ -15,6 +15,7 @@ export const useCart = (slug) => {
     ajouter: (article) => slug && dispatch(ajouter({ slug, article })),
     changerQuantite: (produit_id, quantite) => slug && dispatch(changerQuantite({ slug, produit_id, quantite })),
     retirer: (produit_id) => slug && dispatch(retirer({ slug, produit_id })),
+    majPrix: (prix) => slug && dispatch(majPrix({ slug, prix })),
     vider: () => slug && dispatch(vider(slug)),
   };
 };

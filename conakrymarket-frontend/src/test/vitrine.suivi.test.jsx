@@ -27,6 +27,17 @@ describe('suivi de commande', () => {
     expect(screen.getByText(/Sac × 2/)).toBeInTheDocument();
   });
 
+  it('article en promo : prix normal barré, prix payé et ligne de promo', async () => {
+    const f = suiviFixture();
+    f.commande.promotion = { titre: 'Soldes', pourcentage: 20 };
+    f.commande.articles[0] = { ...f.commande.articles[0], prix_normal: 12500, prix_unitaire: 10000 };
+    repondre({ '/vitrine/b': infosBoutique(), '/vitrine/b/suivi/jeton': f });
+    monter('/b/b/suivi/jeton');
+    expect((await screen.findByText('12 500 GNF')).className).toContain('line-through');
+    expect(screen.getAllByText(/10 000 GNF/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Promo : Soldes (-20 %)')).toBeInTheDocument();
+  });
+
   it('commande livrée : un formulaire d\'avis par article non noté, qui disparaît après l\'envoi', async () => {
     api.post.mockResolvedValue({ data: { avis: { produit_id: 'p2', note: 4 } } });
     monter('/b/b/suivi/jeton');

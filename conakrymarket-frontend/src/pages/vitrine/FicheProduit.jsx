@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import ReviewCard from '../../components/ReviewCard';
 import { useCart } from '../../hooks/useCart';
 import { produit as chargerProduit, avisProduit } from '../../services/vitrine';
-import { formatPrice } from '../../utils/formatPrice';
+import Prix from '../../components/vitrine/Prix';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 import { IMAGE_INDISPONIBLE } from '../../utils/imageIndisponible';
 
@@ -69,7 +69,7 @@ const FicheProduit = () => {
       produit_id: produit.id,
       slug_produit: produit.slug,
       nom: produit.nom,
-      prix: produit.prix,
+      prix: produit.prix_effectif ?? produit.prix,
       image: produit.images?.[0] || null,
       stock: produit.stock,
       quantite: Math.min(quantite, restant),
@@ -116,10 +116,7 @@ const FicheProduit = () => {
             <span>({produit.nb_avis} avis)</span>
           </div>
           <p className="mb-1">
-            <span className="text-3xl font-black text-boutique">{formatPrice(produit.prix)}</span>
-            {produit.prix_barre > produit.prix && (
-              <span className="ml-3 text-lg text-gray-400 line-through">{formatPrice(produit.prix_barre)}</span>
-            )}
+            <Prix prix={produit.prix} prixEffectif={produit.prix_effectif} reduction={produit.reduction} prixBarre={produit.prix_barre} taille="fiche" />
           </p>
           <p className={`text-sm font-semibold mb-6 ${produit.stock > 0 ? 'text-secondary' : 'text-red-600'}`}>
             {produit.stock > 0 ? `En stock (${produit.stock} disponible${produit.stock > 1 ? 's' : ''})` : 'Rupture de stock'}

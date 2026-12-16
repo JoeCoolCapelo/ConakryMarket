@@ -25,7 +25,7 @@ const Commande = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { moyens_paiement: moyens, recharger } = useBoutique();
-  const { items, total, vider, retirer, changerQuantite } = useCart(slug);
+  const { items, total, vider, retirer, changerQuantite, majPrix } = useCart(slug);
   const [form, setForm] = useState({ nom: '', telephone: '', email: '', ville: '', quartier: '', details: '' });
   const [mode, setMode] = useState(moyens[0]?.type || 'especes_livraison');
   // Un moyen retiré par le marchand (MODE_PAIEMENT_INDISPONIBLE, puis rechargement) ne doit pas rester sélectionné.
@@ -66,6 +66,11 @@ const Commande = () => {
       setMessages(hors.length ? hors.map(([, m]) => m) : ['Vérifiez les champs signalés.']);
     } else if (status === 409 && code === 'STOCK_INSUFFISANT') {
       setMessages(traiterStock(data.details));
+    } else if (status === 409 && code === 'PRIX_MODIFIE') {
+      const prix = {};
+      for (const { produit_id, prix_effectif } of data.details?.articles || []) prix[produit_id] = prix_effectif;
+      majPrix(prix);
+      setMessages([`Le prix a changé : la promo est terminée ou a commencé. Nouveau total : ${formatPrice(data.details?.total)}. Vérifiez et confirmez à nouveau.`]);
     } else if (code === 'PRODUIT_INDISPONIBLE') {
       for (const { produit_id } of data.details || []) retirer(produit_id);
       setMessages(['Un ou plusieurs produits ne sont plus disponibles : ils ont été retirés de votre panier.']);
@@ -105,7 +110,7 @@ const Commande = () => {
     try {
       const reponse = await passerCommande(
         slug,
-        { client, mode_paiement: mode, articles: items.map((l) => ({ produit_id: l.produit_id, quantite: l.quantite })) },
+        { client, mode_paiement: mode, total_attendu: total, articles: items.map((l) => ({ produit_id: l.produit_id, quantite: l.quantite })) },
         { silencieux: true }
       );
       navigate(`/b/${slug}/commande/confirmation`, { state: { ...reponse, articles: recap } });

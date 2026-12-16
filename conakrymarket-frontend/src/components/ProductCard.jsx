@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FiPlus } from 'react-icons/fi';
 import { useCart } from '../hooks/useCart';
-import { formatPrice } from '../utils/formatPrice';
+import Prix from './vitrine/Prix';
 import { imageOptimisee, srcsetOptimise } from '../utils/imageCloudinary';
 import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
 import toast from 'react-hot-toast';
@@ -21,7 +21,7 @@ const ProductCard = ({ product }) => {
       produit_id: product.id,
       slug_produit: product.slug,
       nom: product.nom,
-      prix: product.prix,
+      prix: product.prix_effectif ?? product.prix,
       image: image || null,
       quantite: 1,
     });
@@ -65,7 +65,7 @@ const ProductCard = ({ product }) => {
       </div>
       <div className="pt-3">
         <h3 className="font-titre-vitrine text-base md:text-lg text-stone-900 line-clamp-2 leading-snug">{product.nom}</h3>
-        <p className="mt-1 text-sm text-stone-500">{formatPrice(product.prix)}</p>
+        <p className="mt-1"><Prix prix={product.prix} prixEffectif={product.prix_effectif} reduction={product.reduction} prixBarre={product.prix_barre} taille="carte" /></p>
         {product.note_moyenne > 0 && (
           <p className="mt-0.5 text-xs text-stone-500">
             ★ {product.note_moyenne.toFixed(1)}{(product.nb_avis ?? product.nombre_avis) > 0 && ` (${product.nb_avis ?? product.nombre_avis})`}

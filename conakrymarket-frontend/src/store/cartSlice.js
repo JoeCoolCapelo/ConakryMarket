@@ -47,6 +47,13 @@ const cartSlice = createSlice({
       else delete state.parSlug[slug];
       persister(slug, lignes);
     },
+    // Met à jour les prix payés des lignes (409 PRIX_MODIFIE) : prix = { [produit_id]: prix effectif }.
+    majPrix: (state, { payload: { slug, prix } }) => {
+      const lignes = state.parSlug[slug];
+      if (!lignes) return;
+      for (const l of lignes) if (prix[l.produit_id] !== undefined) l.prix = prix[l.produit_id];
+      persister(slug, lignes);
+    },
     vider: (state, { payload: slug }) => {
       delete state.parSlug[slug];
       persister(slug, []);
@@ -54,7 +61,7 @@ const cartSlice = createSlice({
   },
 });
 
-export const { ajouter, changerQuantite, retirer, vider } = cartSlice.actions;
+export const { ajouter, changerQuantite, retirer, majPrix, vider } = cartSlice.actions;
 
 const PANIER_VIDE = [];
 export const selectPanier = (slug) => (state) => state.cart.parSlug[slug] || PANIER_VIDE;

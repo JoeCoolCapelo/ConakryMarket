@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
-import reducer, { ajouter, changerQuantite, retirer, vider, selectPanier, selectTotal } from '../store/cartSlice';
+import reducer, { ajouter, changerQuantite, retirer, vider, selectPanier, selectTotal, majPrix } from '../store/cartSlice';
 
 const creerStore = () => configureStore({ reducer: { cart: reducer } });
 const article = (id, prix = 1000) => ({ produit_id: id, slug_produit: `p-${id}`, nom: `P${id}`, prix, image: null });
@@ -48,5 +48,14 @@ describe('cartSlice (un panier par boutique)', () => {
     const rechargé = configureStore({ reducer: { cart: neuf.default } });
     expect(neuf.selectPanier('a')(rechargé.getState())[0].produit_id).toBe('1');
     expect(neuf.selectPanier('b')(rechargé.getState())[0].produit_id).toBe('2');
+  });
+
+  it('majPrix met à jour les prix des lignes concernées', () => {
+    const store = creerStore();
+    store.dispatch(ajouter({ slug: 'a', article: article('1') }));
+    store.dispatch(ajouter({ slug: 'a', article: article('2', 500) }));
+    store.dispatch(majPrix({ slug: 'a', prix: { 1: 800 } }));
+    expect(selectPanier('a')(store.getState()).map((l) => l.prix)).toEqual([800, 500]);
+    expect(JSON.parse(localStorage.getItem('panier:a'))[0].prix).toBe(800);
   });
 });

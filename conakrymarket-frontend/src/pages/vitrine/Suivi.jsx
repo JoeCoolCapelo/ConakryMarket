@@ -148,10 +148,18 @@ const Suivi = () => {
           {commande.articles.map((a) => (
             <li key={`${a.produit_id}-${a.nom}`} className="flex justify-between gap-3">
               <span>{a.nom} × {a.quantite}</span>
-              <span className="whitespace-nowrap">{formatPrice(a.sous_total)}</span>
+              <span className="whitespace-nowrap">
+                {a.prix_normal != null && (
+                  <span className="mr-2 text-gray-400 line-through">{formatPrice(a.prix_normal * a.quantite)}</span>
+                )}
+                {formatPrice(a.sous_total)}
+              </span>
             </li>
           ))}
         </ul>
+        {commande.promotion && (
+          <p className="mt-3 text-sm text-red-700 font-semibold">Promo : {commande.promotion.titre} (-{commande.promotion.pourcentage} %)</p>
+        )}
         <div className="flex justify-between font-bold text-stone-900 border-t border-gray-100 mt-4 pt-4">
           <span>Total</span>
           <span>{formatPrice(commande.montant_total)}</span>

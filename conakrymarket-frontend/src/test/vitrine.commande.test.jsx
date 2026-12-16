@@ -54,6 +54,7 @@ describe('commande', () => {
     const [url, corps, config] = api.post.mock.calls[0];
     expect(url).toBe('/vitrine/b/commandes');
     expect(corps.articles).toEqual([{ produit_id: UUID_B, quantite: 2 }]);
+    expect(corps.total_attendu).toBe(20000);
     expect(corps.mode_paiement).toBe('orange_money');
     expect(corps.client).toMatchObject({ nom: 'Mariama Diallo', telephone: '+224622000000', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu' });
     expect(corps.client).not.toHaveProperty('email');
@@ -149,6 +150,24 @@ describe('commande', () => {
     valider();
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     expect(api.post.mock.calls[1][1].mode_paiement).toBe('especes_livraison');
+  });
+
+  it('409 PRIX_MODIFIE : message, prix du panier mis à jour, formulaire gardé, second envoi au nouveau total', async () => {
+    api.post.mockRejectedValueOnce(erreurApi(409, {
+      code: 'PRIX_MODIFIE', message: 'x',
+      details: { total: 24000, articles: [{ produit_id: UUID_B, prix_effectif: 12000, reduction: null }] },
+    }));
+    monter('/b/b/commande', { paniers: paniers() });
+    await remplir();
+    valider();
+    expect(await screen.findByText('Le prix a changé : la promo est terminée ou a commencé. Nouveau total : 24 000 GNF. Vérifiez et confirmez à nouveau.')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('panier:b'))).toEqual([expect.objectContaining({ produit_id: UUID_B, prix: 12000, quantite: 2 })]);
+    expect(screen.getByLabelText(/Nom complet/)).toHaveValue('Mariama Diallo');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    api.post.mockResolvedValueOnce({ data: REPONSE });
+    valider();
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(api.post.mock.calls[1][1].total_attendu).toBe(24000);
   });
 
   it('confirmation sans état : redirige vers l\'accueil de la boutique', async () => {

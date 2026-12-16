@@ -5,7 +5,7 @@ import ProductCard from '../../components/ProductCard';
 import FilterSidebar from '../../components/FilterSidebar';
 import { categories as chargerCategories, produits as chargerProduits } from '../../services/vitrine';
 
-const CLES = ['categorie', 'q', 'prix_min', 'prix_max'];
+const CLES = ['categorie', 'q', 'prix_min', 'prix_max', 'promo'];
 
 // Filtres et page vivent dans l'URL : ?categorie=&q=&prix_min=&prix_max=&page=
 const Produits = () => {
@@ -18,6 +18,7 @@ const Produits = () => {
   const [recherche, setRecherche] = useState(params.get('q') || '');
 
   const filters = Object.fromEntries(CLES.filter((c) => params.get(c)).map((c) => [c, params.get(c)]));
+  const enPromo = params.get('promo') === '1';
   const qUrl = params.get('q') || '';
   // La barre de recherche suit l'URL (retour arrière, réinitialisation).
   useEffect(() => { setRecherche(qUrl); }, [qUrl]);
@@ -38,7 +39,8 @@ const Produits = () => {
   useEffect(() => {
     let annule = false;
     setErreur(false);
-    const requete = { ...filters, page };
+    const { promo, ...autresFiltres } = filters;
+    const requete = { ...autresFiltres, page, ...(promo === '1' ? { promo: true } : {}) };
     chargerProduits(slug, requete)
       .then((d) => !annule && setResultat(d))
       .catch(() => !annule && setErreur(true));
@@ -57,7 +59,7 @@ const Produits = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900">Produits</h1>
+        <h1 className="font-titre-vitrine text-3xl md:text-4xl font-semibold text-stone-900">{enPromo ? 'Produits en promo' : 'Produits'}</h1>
         <div className="flex gap-3">
           <form onSubmit={soumettreRecherche} role="search" className="relative flex-1 sm:w-72">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
