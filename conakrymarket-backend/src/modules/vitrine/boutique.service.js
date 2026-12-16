@@ -1,5 +1,6 @@
 // Informations publiques d'une boutique (vitrine). Lecture seule, sous RLS.
 const { withBoutique } = require('../../core/db/tenant');
+const { lirePromoActive } = require('../promotions/promoActive');
 
 const CHAMPS_PUBLICS = [
   'slug', 'nom', 'logo_url', 'banniere_url', 'couleur_principale',
@@ -14,6 +15,7 @@ async function lireInfosPubliques(boutique, disponible) {
     const formule = boutique.formule_id
       ? await tx.formule.findUnique({ where: { id: boutique.formule_id } })
       : null;
+    const promo = await lirePromoActive(tx, boutique.id);
     let moyens = [];
     if (disponible) {
       const actifs = await tx.moyenPaiement.findMany({
@@ -28,6 +30,12 @@ async function lireInfosPubliques(boutique, disponible) {
       disponible,
       afficher_mention: !(formule && formule.retirer_mention),
       moyens_paiement: moyens,
+      promotion: promo
+        ? {
+          titre: promo.titre, pourcentage: promo.pourcentage, portee: promo.portee,
+          categorie: promo.categorie, fin: promo.fin,
+        }
+        : null,
     };
   });
 }

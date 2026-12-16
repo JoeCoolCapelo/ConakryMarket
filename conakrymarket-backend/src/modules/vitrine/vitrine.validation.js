@@ -9,6 +9,7 @@ const listeProduitsQuery = z
     prix_min: entier(0, Number.MAX_SAFE_INTEGER).optional(),
     prix_max: entier(0, Number.MAX_SAFE_INTEGER).optional(),
     mis_en_avant: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
+    promo: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
     tri: z.enum(['recent', 'prix_asc', 'prix_desc']).optional().default('recent'),
     ...pagination(24, 48),
   })

@@ -5,7 +5,7 @@ const { resolveBoutiqueFromSlug } = require('../../src/middlewares/resolveBoutiq
 const { gardeVitrine, exigerBoutiqueDisponible } = require('../../src/middlewares/gardeVitrine');
 const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
 const { resetDb, disconnect } = require('../helpers/db');
-const { creerBoutique, creerMoyenPaiement } = require('../helpers/factories');
+const { creerBoutique, creerMoyenPaiement, creerProduit, creerCategorie } = require('../helpers/factories');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const dans = (n) => new Date(Date.now() + n * JOUR_MS);
@@ -126,5 +126,49 @@ describe('exigerBoutiqueDisponible', () => {
     const b = await creerBoutique({ statut: 'active', date_fin_abonnement: dans(60) });
     const res = await request(app).get(`/t/garde/${b.slug}`);
     expect(res.status).toBe(200);
+  });
+});
+
+describe('promotion dans les infos publiques', () => {
+  const promo = (boutiqueId, o = {}) => prismaAdmin.promotion.create({
+    data: {
+      boutique_id: boutiqueId, titre: 'Soldes', pourcentage: 20, portee: 'boutique',
+      debut: dans(-1), fin: dans(1), ...o,
+    },
+  });
+
+  test('promo active exposée sans champs internes', async () => {
+    const b = await creerBoutique();
+    await promo(b.id);
+    const res = await get(b.slug);
+    expect(res.body.promotion).toMatchObject({ titre: 'Soldes', pourcentage: 20, portee: 'boutique', categorie: null });
+    expect(res.body.promotion.fin).toBeDefined();
+    expect(res.body.promotion).not.toHaveProperty('id');
+  });
+
+  test('aucune promo, promo programmée : promotion null', async () => {
+    const b = await creerBoutique();
+    expect((await get(b.slug)).body.promotion).toBeNull();
+    await promo(b.id, { debut: dans(1), fin: dans(2) });
+    expect((await get(b.slug)).body.promotion).toBeNull();
+  });
+
+  test('catégorie supprimée : promotion null', async () => {
+    const b = await creerBoutique();
+    const c = await creerCategorie(b.id);
+    await promo(b.id, { portee: 'categorie', categorie_id: c.id });
+    expect((await get(b.slug)).body.promotion.categorie).toMatchObject({ slug: c.slug });
+    await prismaAdmin.categorie.delete({ where: { id: c.id } });
+    expect((await get(b.slug)).body.promotion).toBeNull();
+  });
+
+  test('promo produits dont le seul produit est supprimé : promotion null', async () => {
+    const b = await creerBoutique();
+    const p = await creerProduit(b.id);
+    const pr = await promo(b.id, { portee: 'produits' });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: pr.id, produit_id: p.id, boutique_id: b.id } });
+    expect((await get(b.slug)).body.promotion).not.toBeNull();
+    await prismaAdmin.produit.delete({ where: { id: p.id } });
+    expect((await get(b.slug)).body.promotion).toBeNull();
   });
 });

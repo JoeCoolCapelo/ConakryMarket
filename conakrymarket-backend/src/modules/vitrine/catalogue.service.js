@@ -2,6 +2,8 @@
 const { withBoutique } = require('../../core/db/tenant');
 const { AppError } = require('../../core/errors');
 const { nomPublic } = require('./affichage');
+const { lirePromoActive } = require('../promotions/promoActive');
+const { prixEffectif, prixReduit, couvre } = require('../promotions/prix');
 
 // Clause `where` des produits visibles en vitrine. Si la formule limite le nombre de
 // produits, seuls les plus anciens produits actifs restent visibles (spec §6.5).
@@ -41,12 +43,13 @@ async function listerCategories(boutique) {
   });
 }
 
-const carte = (p) => ({
+const carte = (p, promo) => ({
   id: p.id,
   nom: p.nom,
   slug: p.slug,
   prix: p.prix,
   prix_barre: p.prix_barre,
+  ...prixEffectif(p, promo),
   image: p.images && p.images.length ? p.images[0] : null,
   note_moyenne: p.note_moyenne,
   en_stock: p.stock > 0,
@@ -60,7 +63,8 @@ const TRIS = {
 
 async function listerProduits(boutique, q) {
   return withBoutique(boutique.id, async (tx) => {
-    const where = await produitsVisiblesWhere(tx, boutique);
+    let where = await produitsVisiblesWhere(tx, boutique);
+    const promo = await lirePromoActive(tx, boutique.id);
     if (q.categorie) {
       const cat = await tx.categorie.findFirst({
         where: { boutique_id: boutique.id, slug: q.categorie }, select: { id: true },
@@ -75,13 +79,22 @@ async function listerProduits(boutique, q) {
       if (q.prix_max !== undefined) where.prix.lte = BigInt(q.prix_max);
     }
     if (q.mis_en_avant !== undefined) where.mis_en_avant = q.mis_en_avant;
+    if (q.promo) {
+      // Seuls les produits réellement réduits : portée de la promo, puis prix réductible.
+      if (!promo) return { produits: [], total: 0, page: q.page, par_page: q.par_page };
+      const candidats = await tx.produit.findMany({ where, select: { id: true, prix: true, categorie_id: true } });
+      const ids = candidats
+        .filter((c) => couvre(promo, c) && prixReduit(c.prix, promo.pourcentage) !== null)
+        .map((c) => c.id);
+      where = { AND: [where, { id: { in: ids } }] };
+    }
     const [lignes, total] = await Promise.all([
       tx.produit.findMany({
         where, orderBy: TRIS[q.tri], skip: (q.page - 1) * q.par_page, take: q.par_page,
       }),
       tx.produit.count({ where }),
     ]);
-    return { produits: lignes.map(carte), total, page: q.page, par_page: q.par_page };
+    return { produits: lignes.map((l) => carte(l, promo)), total, page: q.page, par_page: q.par_page };
   });
 }
 
@@ -96,15 +109,17 @@ async function lireProduit(boutique, produitSlug) {
   return withBoutique(boutique.id, async (tx) => {
     const p = await trouverProduitVisible(tx, boutique, produitSlug);
     if (!p) throw introuvable();
-    const [nb_avis, categorie] = await Promise.all([
+    const [nb_avis, categorie, promo] = await Promise.all([
       tx.avis.count({ where: { boutique_id: boutique.id, produit_id: p.id, masque: false } }),
       p.categorie_id
         ? tx.categorie.findFirst({ where: { boutique_id: boutique.id, id: p.categorie_id } })
         : null,
+      lirePromoActive(tx, boutique.id),
     ]);
     return {
       produit: {
         id: p.id, nom: p.nom, slug: p.slug, prix: p.prix, prix_barre: p.prix_barre,
+        ...prixEffectif(p, promo),
         images: p.images, description: p.description, caracteristiques: p.caracteristiques,
         stock: p.stock, en_stock: p.stock > 0, note_moyenne: p.note_moyenne, nb_avis,
         categorie: categorie ? { nom: categorie.nom, slug: categorie.slug } : null,

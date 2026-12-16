@@ -75,7 +75,7 @@ describe('liste des produits', () => {
     expect(res.body.produits.find((p) => p.en_stock === false)).toBeDefined();
     expect(res.body.produits.find((p) => p.image === null)).toBeDefined();
     expect(Object.keys(avecImage).sort()).toEqual(
-      ['en_stock', 'id', 'image', 'nom', 'note_moyenne', 'prix', 'prix_barre', 'slug']
+      ['en_stock', 'id', 'image', 'nom', 'note_moyenne', 'prix', 'prix_barre', 'prix_effectif', 'reduction', 'slug']
     );
   });
 
@@ -286,5 +286,88 @@ describe('avis : nom affiché', () => {
     const res = await get(`${b.slug}/produits/${p.slug}/avis`);
     expect(res.body.avis[0].nom_client).toBe('Mamadou B.');
     expect((await prismaAdmin.avis.findFirst()).nom_client).toBe('Mamadou Saliou Bah');
+  });
+});
+
+describe('promotions en vitrine', () => {
+  const JOUR = 24 * 60 * MIN;
+  const promo = (boutiqueId, o = {}) => prismaAdmin.promotion.create({
+    data: {
+      boutique_id: boutiqueId, titre: 'Soldes', pourcentage: 20, portee: 'boutique',
+      debut: new Date(Date.now() - JOUR), fin: new Date(Date.now() + JOUR), ...o,
+    },
+  });
+  let b;
+  beforeEach(async () => {
+    b = await creerBoutique();
+  });
+
+  test('promo boutique : prix_effectif et reduction sur carte et fiche', async () => {
+    const p = await creerProduit(b.id, { prix: 150000n });
+    await creerProduit(b.id, { prix: 60n });
+    await promo(b.id);
+    const res = await get(`${b.slug}/produits`);
+    const carte = res.body.produits.find((x) => x.id === p.id);
+    expect(carte).toMatchObject({ prix: 150000, prix_effectif: 120000, reduction: 20 });
+    const bon = res.body.produits.find((x) => x.prix === 60);
+    expect(bon).toMatchObject({ prix_effectif: 60, reduction: null });
+    const fiche = await get(`${b.slug}/produits/${p.slug}`);
+    expect(fiche.body.produit).toMatchObject({ prix: 150000, prix_effectif: 120000, reduction: 20 });
+    expect(fiche.body.produit).not.toHaveProperty('categorie_id');
+  });
+
+  test('promo programmée : aucune réduction', async () => {
+    const p = await creerProduit(b.id, { prix: 150000n });
+    await promo(b.id, { debut: new Date(Date.now() + JOUR), fin: new Date(Date.now() + 2 * JOUR) });
+    const res = await get(`${b.slug}/produits`);
+    expect(res.body.produits.find((x) => x.id === p.id)).toMatchObject({ prix_effectif: 150000, reduction: null });
+  });
+
+  test('promo catégorie : seuls les produits de la catégorie sont réduits', async () => {
+    const c = await creerCategorie(b.id);
+    const dedans = await creerProduit(b.id, { prix: 50000n, categorie_id: c.id });
+    const dehors = await creerProduit(b.id, { prix: 50000n });
+    await promo(b.id, { portee: 'categorie', categorie_id: c.id });
+    const res = await get(`${b.slug}/produits`);
+    expect(res.body.produits.find((x) => x.id === dedans.id).reduction).toBe(20);
+    expect(res.body.produits.find((x) => x.id === dehors.id).reduction).toBeNull();
+  });
+
+  test('catégorie supprimée : plus de réduction', async () => {
+    const c = await creerCategorie(b.id);
+    const p = await creerProduit(b.id, { prix: 50000n });
+    await promo(b.id, { portee: 'categorie', categorie_id: c.id });
+    await prismaAdmin.categorie.delete({ where: { id: c.id } });
+    const res = await get(`${b.slug}/produits`);
+    expect(res.body.produits.find((x) => x.id === p.id)).toMatchObject({ prix_effectif: 50000, reduction: null });
+  });
+
+  test('promo produits dont le seul produit est supprimé : plus de réduction', async () => {
+    const p1 = await creerProduit(b.id, { prix: 50000n });
+    const p2 = await creerProduit(b.id, { prix: 50000n });
+    const pr = await promo(b.id, { portee: 'produits' });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: pr.id, produit_id: p1.id, boutique_id: b.id } });
+    await prismaAdmin.produit.delete({ where: { id: p1.id } });
+    const res = await get(`${b.slug}/produits`);
+    expect(res.body.produits.find((x) => x.id === p2.id).reduction).toBeNull();
+  });
+
+  test('?promo=true : seulement les produits réduits, total cohérent', async () => {
+    const c = await creerCategorie(b.id);
+    const r1 = await creerProduit(b.id, { prix: 50000n, categorie_id: c.id });
+    await creerProduit(b.id, { prix: 50000n });
+    await creerProduit(b.id, { prix: 60n, categorie_id: c.id });
+    await promo(b.id, { portee: 'categorie', categorie_id: c.id });
+    const res = await get(`${b.slug}/produits?promo=true`);
+    expect(res.status).toBe(200);
+    expect(res.body.produits.map((x) => x.id)).toEqual([r1.id]);
+    expect(res.body.total).toBe(1);
+  });
+
+  test('?promo=true sans promo active : liste vide', async () => {
+    await creerProduit(b.id, { prix: 50000n });
+    const res = await get(`${b.slug}/produits?promo=true`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ produits: [], total: 0 });
   });
 });
