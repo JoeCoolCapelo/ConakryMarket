@@ -12,6 +12,12 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum PorteePromotion {
+  boutique
+  categorie
+  produits
+}
+
 enum Role {
   marchand
   admin
@@ -93,15 +99,20 @@ model Utilisateur {
 }
 
 model Formule {
-  id              String  @id @default(uuid()) @db.Uuid
-  nom             String  @unique
-  prix_mensuel    BigInt
-  prix_annuel     BigInt
-  max_produits    Int? // null = illimité
-  retirer_mention Boolean @default(false)
-  domaine_perso   Boolean @default(false)
-  actif           Boolean @default(true)
-  ordre           Int     @default(0)
+  id                String    @id @default(uuid()) @db.Uuid
+  nom               String    @unique
+  prix_mensuel      BigInt
+  prix_annuel       BigInt
+  max_produits      Int? // null = illimité
+  retirer_mention   Boolean   @default(false)
+  domaine_perso     Boolean   @default(false)
+  actif             Boolean   @default(true)
+  ordre             Int       @default(0)
+  // Promo admin (CHECK promo_pourcentage 5-90 dans la migration promotions)
+  promo_pourcentage Int?
+  promo_libelle     String?
+  promo_debut       DateTime? @db.Timestamptz(6)
+  promo_fin         DateTime? @db.Timestamptz(6)
 
   boutiques   Boutique[]
   abonnements Abonnement[]
@@ -197,6 +208,8 @@ model Boutique {
   commande_articles   CommandeArticle[]
   commande_historique CommandeHistorique[]
   avis                Avis[]
+  promotions          Promotion[]
+  promotion_produits  PromotionProduit[]
 
   @@index([proprietaire_id])
   @@map("boutiques")
@@ -262,8 +275,9 @@ model Categorie {
   ordre       Int     @default(0)
   image_url   String?
 
-  boutique Boutique  @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  produits Produit[]
+  boutique   Boutique    @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  produits   Produit[]
+  promotions Promotion[]
 
   @@unique([boutique_id, slug])
   @@unique([boutique_id, id]) // cible des FK composites intra-boutique
@@ -288,10 +302,11 @@ model Produit {
   cree_le          DateTime @default(now()) @db.Timestamptz(6)
   modifie_le       DateTime @updatedAt @db.Timestamptz(6)
 
-  boutique  Boutique          @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
-  categorie Categorie?        @relation(fields: [boutique_id, categorie_id], references: [boutique_id, id], onDelete: NoAction)
-  articles  CommandeArticle[]
-  avis      Avis[]
+  boutique           Boutique           @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  categorie          Categorie?         @relation(fields: [boutique_id, categorie_id], references: [boutique_id, id], onDelete: NoAction)
+  articles           CommandeArticle[]
+  avis               Avis[]
+  promotion_produits PromotionProduit[]
 
   @@unique([boutique_id, slug])
   @@unique([boutique_id, id]) // cible des FK composites intra-boutique
@@ -319,23 +334,25 @@ model ClientBoutique {
 }
 
 model Commande {
-  id               String         @id @default(uuid()) @db.Uuid
-  boutique_id      String         @db.Uuid
-  numero           Int
-  jeton_suivi      String         @unique
-  client_id        String?        @db.Uuid
+  id                    String         @id @default(uuid()) @db.Uuid
+  boutique_id           String         @db.Uuid
+  numero                Int
+  jeton_suivi           String         @unique
+  client_id             String?        @db.Uuid
   // Snapshot du client au moment de la commande
-  client_nom       String
-  client_telephone String
-  client_email     String?
-  client_ville     String?
-  client_quartier  String?
-  client_details   String?
-  montant_total    BigInt
-  mode_paiement    TypePaiement
-  statut           StatutCommande @default(nouvelle)
-  cree_le          DateTime       @default(now()) @db.Timestamptz(6)
-  modifie_le       DateTime       @updatedAt @db.Timestamptz(6)
+  client_nom            String
+  client_telephone      String
+  client_email          String?
+  client_ville          String?
+  client_quartier       String?
+  client_details        String?
+  montant_total         BigInt
+  promotion_titre       String?
+  promotion_pourcentage Int?
+  mode_paiement         TypePaiement
+  statut                StatutCommande @default(nouvelle)
+  cree_le               DateTime       @default(now()) @db.Timestamptz(6)
+  modifie_le            DateTime       @updatedAt @db.Timestamptz(6)
 
   boutique   Boutique             @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
   client     ClientBoutique?      @relation(fields: [boutique_id, client_id], references: [boutique_id, id], onDelete: NoAction)
@@ -358,6 +375,7 @@ model CommandeArticle {
   produit_id    String? @db.Uuid
   nom           String
   prix_unitaire BigInt
+  prix_normal   BigInt? // prix hors promo, renseigné si une promo s'appliquait
   quantite      Int
   sous_total    BigInt
 
@@ -403,4 +421,41 @@ model Avis {
   @@unique([commande_id, produit_id])
   @@index([boutique_id, produit_id])
   @@map("avis")
+}
+
+// Promo temporaire d'un vendeur (CHECK pourcentage 5-90 et fin > debut dans la migration).
+model Promotion {
+  id           String          @id @default(uuid()) @db.Uuid
+  boutique_id  String          @db.Uuid
+  titre        String
+  pourcentage  Int
+  portee       PorteePromotion
+  categorie_id String?         @db.Uuid
+  debut        DateTime        @db.Timestamptz(6)
+  fin          DateTime        @db.Timestamptz(6)
+  actif        Boolean         @default(true)
+  cree_le      DateTime        @default(now()) @db.Timestamptz(6)
+  modifie_le   DateTime        @updatedAt @db.Timestamptz(6)
+
+  boutique  Boutique           @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  categorie Categorie?         @relation(fields: [categorie_id], references: [id], onDelete: SetNull)
+  produits  PromotionProduit[]
+
+  @@unique([boutique_id, id]) // cible des FK composites intra-boutique
+  @@index([boutique_id, debut, fin])
+  @@map("promotions")
+}
+
+model PromotionProduit {
+  promotion_id String @db.Uuid
+  produit_id   String @db.Uuid
+  boutique_id  String @db.Uuid
+
+  boutique  Boutique  @relation(fields: [boutique_id], references: [id], onDelete: Cascade)
+  promotion Promotion @relation(fields: [boutique_id, promotion_id], references: [boutique_id, id], onDelete: Cascade)
+  produit   Produit   @relation(fields: [boutique_id, produit_id], references: [boutique_id, id], onDelete: Cascade)
+
+  @@id([promotion_id, produit_id])
+  @@index([boutique_id, produit_id])
+  @@map("promotion_produits")
 }

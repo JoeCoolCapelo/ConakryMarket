@@ -4,7 +4,7 @@ const { withBoutique } = require('../../src/core/db/tenant');
 const { AppError } = require('../../src/core/errors');
 const { enfiler } = require('../../src/modules/notifications/file');
 const { resetDb, disconnect } = require('../helpers/db');
-const { creerBoutique, creerProduit, creerMarchand, creerAbonnement } = require('../helpers/factories');
+const { creerBoutique, creerProduit, creerCategorie, creerMarchand, creerAbonnement } = require('../helpers/factories');
 
 beforeEach(resetDb);
 afterAll(disconnect);
@@ -317,5 +317,84 @@ describe('validation et contexte', () => {
       throw new Error('boom');
     })).rejects.toThrow('boom');
     expect(await prismaAdmin.produit.count()).toBe(0);
+  });
+});
+
+describe('promotions', () => {
+  const debut = new Date('2026-12-20T00:00:00Z');
+  const fin = new Date('2026-12-30T00:00:00Z');
+  const donnees = (boutiqueId, extra = {}) => ({
+    boutique_id: boutiqueId, titre: 'Fêtes', pourcentage: 20, portee: 'boutique', debut, fin, ...extra,
+  });
+
+  test('withBoutique(A) ne voit que les promotions et lignes de A', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const pa = await creerProduit(a.id); const pb = await creerProduit(b.id);
+    const promoA = await prismaAdmin.promotion.create({ data: donnees(a.id, { portee: 'produits' }) });
+    const promoB = await prismaAdmin.promotion.create({ data: donnees(b.id, { portee: 'produits' }) });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: promoA.id, produit_id: pa.id, boutique_id: a.id } });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: promoB.id, produit_id: pb.id, boutique_id: b.id } });
+    const res = await withBoutique(a.id, async tx => ({
+      promotions: await tx.promotion.findMany(), lignes: await tx.promotionProduit.findMany(),
+    }));
+    expect(res.promotions.map(p => p.id)).toEqual([promoA.id]);
+    expect(res.lignes.map(l => l.produit_id)).toEqual([pa.id]);
+  });
+
+  test('withBoutique(A) ne peut pas créer une promotion pour B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    await expect(withBoutique(a.id, tx => tx.promotion.create({ data: donnees(b.id) })))
+      .rejects.toThrow(/row-level security/);
+    expect(await prismaAdmin.promotion.count()).toBe(0);
+  });
+
+  test('withBoutique(A) ne peut pas créer une ligne promotion_produits pour B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const pb = await creerProduit(b.id);
+    const promoB = await prismaAdmin.promotion.create({ data: donnees(b.id, { portee: 'produits' }) });
+    await expect(withBoutique(a.id, tx => tx.promotionProduit.create({
+      data: { promotion_id: promoB.id, produit_id: pb.id, boutique_id: b.id },
+    }))).rejects.toThrow(/row-level security/);
+    expect(await prismaAdmin.promotionProduit.count()).toBe(0);
+  });
+
+  test('withBoutique(A) ne peut ni modifier ni supprimer la promotion de B', async () => {
+    const a = await creerBoutique(); const b = await creerBoutique();
+    const promoB = await prismaAdmin.promotion.create({ data: donnees(b.id) });
+    const maj = await withBoutique(a.id, tx => tx.promotion.updateMany({ where: { id: promoB.id }, data: { titre: 'Piratée' } }));
+    const sup = await withBoutique(a.id, tx => tx.promotion.deleteMany({ where: { id: promoB.id } }));
+    expect([maj.count, sup.count]).toEqual([0, 0]);
+    expect((await prismaAdmin.promotion.findUnique({ where: { id: promoB.id } })).titre).toBe('Fêtes');
+  });
+
+  test('CHECK : pourcentage hors 5-90 ou fin <= debut rejetés', async () => {
+    const a = await creerBoutique();
+    await expect(prismaAdmin.promotion.create({ data: donnees(a.id, { pourcentage: 4 }) })).rejects.toThrow();
+    await expect(prismaAdmin.promotion.create({ data: donnees(a.id, { pourcentage: 91 }) })).rejects.toThrow();
+    await expect(prismaAdmin.promotion.create({ data: donnees(a.id, { fin: debut }) })).rejects.toThrow();
+    await expect(prismaAdmin.promotion.create({ data: donnees(a.id, { fin: new Date('2026-12-19T00:00:00Z') }) })).rejects.toThrow();
+    expect(await prismaAdmin.promotion.count()).toBe(0);
+    await prismaAdmin.promotion.create({ data: donnees(a.id, { pourcentage: 5 }) });
+    await prismaAdmin.promotion.create({ data: donnees(a.id, { pourcentage: 90 }) });
+  });
+
+  test('CHECK formules : promo_pourcentage hors 5-90 rejeté', async () => {
+    const f = await prismaAdmin.formule.findFirst();
+    await expect(prismaAdmin.formule.update({ where: { id: f.id }, data: { promo_pourcentage: 3 } })).rejects.toThrow();
+    await prismaAdmin.formule.update({ where: { id: f.id }, data: { promo_pourcentage: 10 } });
+  });
+
+  test('supprimer une catégorie met promotions.categorie_id à NULL ; supprimer un produit retire sa ligne', async () => {
+    const a = await creerBoutique();
+    const cat = await creerCategorie(a.id);
+    const p = await creerProduit(a.id);
+    const promoC = await prismaAdmin.promotion.create({ data: donnees(a.id, { portee: 'categorie', categorie_id: cat.id }) });
+    const promoP = await prismaAdmin.promotion.create({ data: donnees(a.id, { portee: 'produits' }) });
+    await prismaAdmin.promotionProduit.create({ data: { promotion_id: promoP.id, produit_id: p.id, boutique_id: a.id } });
+    await prismaAdmin.categorie.delete({ where: { id: cat.id } });
+    expect((await prismaAdmin.promotion.findUnique({ where: { id: promoC.id } })).categorie_id).toBeNull();
+    await prismaAdmin.produit.delete({ where: { id: p.id } });
+    expect(await prismaAdmin.promotionProduit.count()).toBe(0);
+    await prismaAdmin.promotion.delete({ where: { id: promoP.id } });
   });
 });
