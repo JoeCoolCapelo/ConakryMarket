@@ -55,7 +55,7 @@ describe('commande', () => {
     expect(url).toBe('/vitrine/b/commandes');
     expect(corps.articles).toEqual([{ produit_id: UUID_B, quantite: 2 }]);
     expect(corps.mode_paiement).toBe('orange_money');
-    expect(corps.client).toMatchObject({ nom: 'Mariama Diallo', telephone: '622000000', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu' });
+    expect(corps.client).toMatchObject({ nom: 'Mariama Diallo', telephone: '+224622000000', ville: 'Conakry', quartier: 'Kaloum', details: 'Près du marché, portail bleu' });
     expect(corps.client).not.toHaveProperty('email');
     expect(config).toMatchObject({ silencieux: true });
     expect(localStorage.getItem('panier:b')).toBeNull();
@@ -114,7 +114,7 @@ describe('commande', () => {
     await remplir();
     valider();
     const message = await screen.findByText('Numéro de téléphone guinéen invalide.');
-    expect(screen.getByLabelText(/Téléphone/).parentElement).toContainElement(message);
+    expect(screen.getByLabelText(/Téléphone/).closest('div').parentElement).toContainElement(message);
     expect(JSON.parse(localStorage.getItem('panier:b'))).toHaveLength(1);
   });
 

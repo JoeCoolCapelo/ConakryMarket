@@ -76,7 +76,7 @@ describe('Reglages', () => {
       moyens: [
         { type: 'especes_livraison', numero: null, actif: true },
         { type: 'orange_money', numero: '+224620111111', actif: true },
-        { type: 'mtn_momo', numero: '664222222', actif: true },
+        { type: 'mtn_momo', numero: '+224664222222', actif: true },
       ],
     }, { silencieux: true });
   });

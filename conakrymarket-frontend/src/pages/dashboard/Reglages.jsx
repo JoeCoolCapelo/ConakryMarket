@@ -8,6 +8,7 @@ import { migrerLienPartage } from '../../utils/lienPartage';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 import TeleverseurImage from '../../components/dashboard/TeleverseurImage';
 import PartagerLien from '../../components/dashboard/PartagerLien';
+import ChampTelephone from '../../components/formulaires/ChampTelephone';
 
 const SILENCIEUX = { silencieux: true };
 const MOYENS = ['especes_livraison', 'orange_money', 'mtn_momo'];
@@ -289,9 +290,9 @@ const Formulaires = ({ donnees, slugActuel, fusionnerDonnees, aPartage }) => {
                 </label>
                 {type !== 'especes_livraison' && (
                   <div className="mt-3">
-                    <input
-                      type="tel" aria-label={`Numéro ${libelle}`} placeholder="Numéro de téléphone" value={moyens[type].numero}
-                      onChange={(e) => majMoyen(type, { numero: e.target.value })} className={CHAMP}
+                    <ChampTelephone
+                      aria-label={`Numéro ${libelle}`} value={moyens[type].numero}
+                      onChange={(v) => majMoyen(type, { numero: v })} className={CHAMP}
                     />
                     {erreurChamp('moyens', `moyens.${i}.numero`) && <p className="text-sm text-red-600 mt-1">{erreurChamp('moyens', `moyens.${i}.numero`)}</p>}
                   </div>

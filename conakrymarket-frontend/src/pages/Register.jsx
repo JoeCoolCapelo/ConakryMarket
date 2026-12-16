@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { erreursParChamp } from '../utils/erreursChamps';
 import { slugifier } from '../utils/slug';
 import { FiChevronDown, FiEye, FiEyeOff } from 'react-icons/fi';
+import ChampTelephone from '../components/formulaires/ChampTelephone';
 import CadreAuth, { classeBoutonAuth, classeChampAuth, classeLibelleAuth } from '../components/auth/CadreAuth';
 
 const VILLES = ['Conakry', 'Kindia', 'Labé', 'Kankan', 'Mamou', 'Nzérékoré', 'Boké', 'Faranah'];
@@ -101,12 +102,12 @@ const Register = () => {
           </FormField>
 
           <FormField id="telephone" label="Téléphone" erreur={erreurs.telephone}>
-            <input
-              id="telephone" type="tel" name="telephone" required autoComplete="tel"
-              value={formData.telephone} onChange={handleChange}
+            <ChampTelephone
+              id="telephone" name="telephone" required
+              value={formData.telephone}
+              onChange={(v) => handleChange({ target: { name: 'telephone', value: v } })}
               aria-invalid={!!erreurs.telephone}
               className={classeChampAuth(!!erreurs.telephone)}
-              placeholder="+224 620 00 00 00"
             />
           </FormField>
 

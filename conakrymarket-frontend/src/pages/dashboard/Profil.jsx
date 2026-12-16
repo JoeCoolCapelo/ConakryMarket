@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { erreursParChamp } from '../../utils/erreursChamps';
+import ChampTelephone from '../../components/formulaires/ChampTelephone';
 
 const CHAMP = 'w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary';
 const BOUTON = 'bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold disabled:opacity-60';
@@ -68,7 +69,7 @@ const Profil = () => {
         </div>
         <div>
           <label htmlFor="profil-telephone" className="block text-sm font-bold text-gray-700 mb-1">Téléphone</label>
-          <input id="profil-telephone" type="tel" required value={profil.telephone} onChange={(e) => setProfil({ ...profil, telephone: e.target.value })} className={CHAMP} />
+          <ChampTelephone id="profil-telephone" required value={profil.telephone} onChange={(v) => setProfil({ ...profil, telephone: v })} className={CHAMP} />
           {erreurChamp('profil', 'telephone') && <p className="text-sm text-red-600 mt-1">{erreurChamp('profil', 'telephone')}</p>}
         </div>
         <button type="submit" disabled={occupe === 'profil'} className={BOUTON}>Enregistrer</button>

@@ -6,6 +6,7 @@ import { passerCommande } from '../../services/vitrine';
 import { erreursParChamp } from '../../utils/erreursChamps';
 import { formatPrice } from '../../utils/formatPrice';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
+import ChampTelephone, { telephoneValide } from '../../components/formulaires/ChampTelephone';
 
 const CHAMP = 'w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900 transition-all';
 
@@ -86,6 +87,7 @@ const Commande = () => {
     const locales = {};
     if (form.nom.trim().length < 2) locales['client.nom'] = 'Indiquez votre nom.';
     if (!form.telephone.trim()) locales['client.telephone'] = 'Indiquez votre numéro de téléphone.';
+    else if (!telephoneValide(form.telephone)) locales['client.telephone'] = 'Le numéro doit avoir 9 chiffres et commencer par 6 (ex. 620 00 00 00).';
     if (form.quartier.trim().length < 2) locales['client.quartier'] = 'Indiquez votre quartier.';
     if (form.details.trim().length < 10) locales['client.details'] = 'Décrivez où livrer : un repère, une rue, la couleur du portail…';
     if (Object.keys(locales).length) {
@@ -142,7 +144,7 @@ const Commande = () => {
             <input id="nom" className={CHAMP} value={form.nom} onChange={maj('nom')} autoComplete="name" />
           </Champ>
           <Champ id="telephone" label="Téléphone *" erreur={erreurs['client.telephone']}>
-            <input id="telephone" type="tel" className={CHAMP} value={form.telephone} onChange={maj('telephone')} autoComplete="tel" placeholder="6XX XX XX XX" />
+            <ChampTelephone id="telephone" className={CHAMP} value={form.telephone} onChange={(v) => setForm((f) => ({ ...f, telephone: v }))} />
           </Champ>
           <div className="grid sm:grid-cols-2 gap-5">
             <Champ id="ville" label="Ville" erreur={erreurs['client.ville']}>

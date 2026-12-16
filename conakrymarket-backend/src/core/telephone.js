@@ -4,6 +4,8 @@ function normaliserTelephone(brut) {
   let n = brut.replace(/[\s.\-()]/g, '');
   if (n.startsWith('+224')) n = n.slice(4);
   else if (n.startsWith('00224')) n = n.slice(5);
+  // « 224 » sans le + : 12 chiffres au total (un numéro local seul n'en a que 9).
+  else if (/^224\d{9}$/.test(n)) n = n.slice(3);
   return /^6\d{8}$/.test(n) ? `+224${n}` : null;
 }
 
