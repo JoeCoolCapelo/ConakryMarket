@@ -141,6 +141,11 @@ describe('lecture', () => {
     expect(liste[0].etat).toBe('programmee');
     expect(liste[1].etat).toBe('en_cours');
     expect(liste.filter((p) => p.etat === 'terminee')).toHaveLength(10);
+    // Les 2 plus anciennes terminées (P10, P11) sont écartées.
+    const titres = liste.map((p) => p.titre);
+    expect(titres).not.toContain('P10');
+    expect(titres).not.toContain('P11');
+    expect(titres).toContain('P9');
   });
 
   test('catégorie supprimée ou produits supprimés → terminée', async () => {
@@ -157,7 +162,36 @@ describe('lecture', () => {
   });
 });
 
+describe('promo vidée par une suppression', () => {
+  test('catégorie supprimée : une nouvelle promo sur la même période passe (201)', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const cat = await creerCategorie(boutique.id);
+    expect((await post(auth, base({ portee: 'categorie', categorie_id: cat.id }))).status).toBe(201);
+    await prismaAdmin.categorie.delete({ where: { id: cat.id } });
+    expect((await post(auth, base({ titre: 'Nouvelle' }))).status).toBe(201);
+  });
+
+  test('tous les produits supprimés : une nouvelle promo sur la même période passe (201)', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const prod = await creerProduit(boutique.id);
+    expect((await post(auth, base({ portee: 'produits', produit_ids: [prod.id] }))).status).toBe(201);
+    await prismaAdmin.produit.delete({ where: { id: prod.id } });
+    expect((await post(auth, base({ titre: 'Nouvelle' }))).status).toBe(201);
+  });
+});
+
 describe('modification, arrêt, suppression', () => {
+  test('PATCH avec un produit d\'une autre boutique → 400 VALIDATION', async () => {
+    const a = await marchandAvecBoutique();
+    const b = await marchandAvecBoutique();
+    const prodB = await creerProduit(b.boutique.id);
+    const { id } = (await post(a.auth, base({ debut: dans(2), fin: dans(4) }))).body.promotion;
+    const res = await patch(a.auth, id, { portee: 'produits', produit_ids: [prodB.id] });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION');
+    expect(res.body.erreurs[0].champ).toBe('body.produit_ids');
+  });
+
   test('PATCH d\'une promo en cours → 409 PROMO_NON_MODIFIABLE ; DELETE aussi', async () => {
     const { auth } = await marchandAvecBoutique();
     const { id } = (await post(auth, base())).body.promotion;

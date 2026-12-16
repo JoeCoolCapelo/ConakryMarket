@@ -51,7 +51,11 @@ async function verifierCibles(tx, boutiqueId, p) {
 async function verifierChevauchement(tx, boutiqueId, id, p) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`promo:${boutiqueId}`}))`;
   const autre = await tx.promotion.findFirst({
-    where: { boutique_id: boutiqueId, actif: true, ...(id ? { id: { not: id } } : {}), debut: { lt: p.fin }, fin: { gt: p.debut } },
+    where: {
+      boutique_id: boutiqueId, actif: true, ...(id ? { id: { not: id } } : {}), debut: { lt: p.fin }, fin: { gt: p.debut },
+      // Une promo vidée par une suppression (catégorie ou produits) est terminée : elle ne bloque plus personne.
+      NOT: [{ portee: 'categorie', categorie_id: null }, { portee: 'produits', produits: { none: {} } }],
+    },
     select: { id: true },
   });
   if (autre) throw new AppError('Une autre promo est déjà active sur cette période.', 409, 'PROMO_CHEVAUCHEMENT');
