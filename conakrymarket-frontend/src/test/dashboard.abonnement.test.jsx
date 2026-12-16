@@ -63,6 +63,29 @@ describe('Abonnement', () => {
     expect(screen.getByText('Envoyez 1 500 000 GNF par Orange Money au +224620999999')).toBeInTheDocument();
   });
 
+  it('formule en promo : prix barré, badge et montant annoncé au prix promo', async () => {
+    const promo = { pourcentage: 20, libelle: null, fin: '2026-12-31T20:00:00.000Z' };
+    const formules = [FORMULES[0], { ...FORMULES[1], promo, prix_mensuel_promo: 120000, prix_annuel_promo: 1200000 }];
+    repondreGet(api, reponses({ '/marchand/abonnement': abonnement({ formules }) }));
+    monterDashboard('/dashboard/abonnement', pages);
+    fireEvent.change(await screen.findByLabelText('Formule'), { target: { value: 'f2' } });
+    expect(screen.getByText('150 000 GNF')).toHaveClass('line-through');
+    expect(screen.getAllByText('120 000 GNF').length).toBeGreaterThan(0);
+    expect(screen.getByText(/-20 % · jusqu'au 31 déc\./)).toBeInTheDocument();
+    expect(screen.getByText('Envoyez 120 000 GNF par Orange Money au +224620999999')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Durée'), { target: { value: 'annuel' } });
+    expect(screen.getByText('Envoyez 1 200 000 GNF par Orange Money au +224620999999')).toBeInTheDocument();
+  });
+
+  it('promo active mais prix promo nul pour cette durée : prix normal sans barré', async () => {
+    const promo = { pourcentage: 20, libelle: null, fin: '2026-12-31T20:00:00.000Z' };
+    const formules = [{ ...FORMULES[0], promo, prix_mensuel_promo: null, prix_annuel_promo: 400000 }];
+    repondreGet(api, reponses({ '/marchand/abonnement': abonnement({ formules }) }));
+    monterDashboard('/dashboard/abonnement', pages);
+    expect(await screen.findByText('Envoyez 50 000 GNF par Orange Money au +224620999999')).toBeInTheDocument();
+    expect(screen.queryByText(/jusqu'au/)).not.toBeInTheDocument();
+  });
+
   it('envoie la demande avec la formule, la durée et la référence', async () => {
     repondreGet(api, reponses());
     api.post.mockResolvedValue({ data: { demande: {} } });

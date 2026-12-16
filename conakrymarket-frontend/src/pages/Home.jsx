@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { FiCreditCard, FiPackage, FiCheckCircle, FiBriefcase, FiLink, FiMessageCircle, FiUserX } from 'react-icons/fi';
 import { motion } from 'framer-motion';
-import { formatPrice } from '../utils/formatPrice';
+import { PrixFormule, BadgePromo } from '../components/PrixFormule';
 import * as plateforme from '../services/plateforme';
 import ColisAnime from '../components/accueil/ColisAnime';
 import LineupBoutiques from '../components/accueil/LineupBoutiques';
@@ -257,10 +257,11 @@ const Home = () => {
             {(formules || []).map((f) => (
               <motion.div key={f.id} variants={itemVariants} className="flex flex-col p-8 rounded-3xl bg-white border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all">
                 <h3 className="text-2xl font-black text-gray-900 mb-4">{f.nom}</h3>
+                {f.promo && <p className="mb-3"><BadgePromo promo={f.promo} /></p>}
                 <p className="text-sm text-gray-500 font-medium">Par mois</p>
-                <p className="text-3xl font-black text-primary tracking-tight mb-3">{formatPrice(f.prix_mensuel)}</p>
+                <p className="mb-3"><PrixFormule prix={f.prix_mensuel} prixPromo={f.prix_mensuel_promo} classePrincipal="text-3xl font-black text-primary tracking-tight" /></p>
                 <p className="text-sm text-gray-500 font-medium">Par an</p>
-                <p className="text-xl font-black text-gray-900 mb-6">{formatPrice(f.prix_annuel)}</p>
+                <p className="mb-6"><PrixFormule prix={f.prix_annuel} prixPromo={f.prix_annuel_promo} classePrincipal="text-xl font-black text-gray-900" /></p>
                 <ul className="space-y-2 text-sm font-medium text-gray-600 mb-8">
                   <li className="flex items-center gap-2"><FiCheckCircle className="text-secondary shrink-0" size={16} />
                     {f.max_produits === null ? 'Produits illimités' : `Jusqu'à ${f.max_produits} produits`}

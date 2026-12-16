@@ -61,4 +61,67 @@ describe('Formules (admin)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Une formule porte déjà ce nom.')).toBeInTheDocument();
   });
+
+  describe('promotion', () => {
+    const futur = (jours) => new Date(Date.now() + jours * 86_400_000).toISOString();
+    const promo = (o = {}) => ({ pourcentage: 20, libelle: 'Offre de lancement', debut: futur(-1), fin: futur(10), ...o });
+
+    it('affiche l\'état de la promo : en cours, programmée, terminée, aucune', async () => {
+      api.get.mockResolvedValue({ data: { formules: [
+        formule({ id: 'a', nom: 'Alpha', promo: promo() }),
+        formule({ id: 'b', nom: 'Beta', promo: promo({ debut: futur(2), fin: futur(9) }) }),
+        formule({ id: 'c', nom: 'Gamma', promo: promo({ debut: futur(-9), fin: futur(-2) }) }),
+        formule({ id: 'd', nom: 'Delta', promo: null }),
+      ] } });
+      render(<Formules />);
+      await screen.findByText('Alpha');
+      expect(screen.getByText('-20 % · en cours')).toBeInTheDocument();
+      expect(screen.getByText('-20 % · programmée')).toBeInTheDocument();
+      expect(screen.getByText('-20 % · terminée')).toBeInTheDocument();
+    });
+
+    it('enregistre une promo : PATCH avec promo (dates en ISO)', async () => {
+      api.get.mockResolvedValue({ data: { formules: [formule()] } });
+      api.patch.mockResolvedValue({ data: { formule: formule() } });
+      render(<Formules />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier Essentiel' }));
+      expect(screen.getByText('Aucune promotion')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Réduction (%)'), { target: { value: '25' } });
+      fireEvent.change(screen.getByLabelText('Libellé de la promo'), { target: { value: 'Offre de lancement' } });
+      fireEvent.change(screen.getByLabelText('Début de la promo'), { target: { value: '2026-12-20T08:00' } });
+      fireEvent.change(screen.getByLabelText('Fin de la promo'), { target: { value: '2026-12-31T20:00' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(api.patch).toHaveBeenCalled());
+      const [url, corps, config] = api.patch.mock.calls[0];
+      expect(url).toBe('/admin/formules/f1');
+      expect(config).toEqual({ silencieux: true });
+      expect(corps.promo).toEqual({
+        pourcentage: 25, libelle: 'Offre de lancement',
+        debut: new Date('2026-12-20T08:00').toISOString(), fin: new Date('2026-12-31T20:00').toISOString(),
+      });
+    });
+
+    it('sans promo saisie, le PATCH n\'envoie pas de promo', async () => {
+      api.get.mockResolvedValue({ data: { formules: [formule()] } });
+      api.patch.mockResolvedValue({ data: { formule: formule() } });
+      render(<Formules />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier Essentiel' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(api.patch).toHaveBeenCalled());
+      expect(api.patch.mock.calls[0][1]).not.toHaveProperty('promo');
+    });
+
+    it('« Retirer la promo » demande confirmation puis envoie promo: null', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+      api.get.mockResolvedValue({ data: { formules: [formule({ promo: promo() })] } });
+      api.patch.mockResolvedValue({ data: { formule: formule() } });
+      render(<Formules />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier Essentiel' }));
+      expect(screen.getByLabelText('Réduction (%)')).toHaveValue(20);
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer la promo' }));
+      expect(api.patch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer la promo' }));
+      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/admin/formules/f1', { promo: null }, { silencieux: true }));
+    });
+  });
 });

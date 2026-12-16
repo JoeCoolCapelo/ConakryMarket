@@ -6,15 +6,42 @@ import { formatPrice } from '../../utils/formatPrice';
 import { erreursParChamp } from '../../utils/erreursChamps';
 import { Alerte, BOUTON, BOUTON_SECONDAIRE, CHAMP, Chargement, SILENCIEUX, texteErreur } from '../../components/admin/commun';
 
-const VIDE = { nom: '', prix_mensuel: '', prix_annuel: '', max_produits: '', retirer_mention: false, domaine_perso: false, actif: true, ordre: '0' };
+const VIDE = { nom: '', prix_mensuel: '', prix_annuel: '', max_produits: '', retirer_mention: false, domaine_perso: false, actif: true, ordre: '0', promo_pourcentage: '', promo_libelle: '', promo_debut: '', promo_fin: '' };
+
+// ISO (UTC) → valeur d'un champ datetime-local (heure locale du navigateur).
+const versChampLocal = (iso) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const versIso = (local) => {
+  const d = new Date(local);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+};
+
+// Etat d'une promo d'après ses dates : programmée, en cours ou terminée.
+const etatPromo = (promo, maintenant = Date.now()) => {
+  if (new Date(promo.debut).getTime() > maintenant) return 'programmée';
+  if (new Date(promo.fin).getTime() <= maintenant) return 'terminée';
+  return 'en cours';
+};
+
+const dateHeure = (d) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 const versFormulaire = (f) => ({
   nom: f.nom, prix_mensuel: String(f.prix_mensuel), prix_annuel: String(f.prix_annuel),
   max_produits: f.max_produits === null ? '' : String(f.max_produits),
   retirer_mention: f.retirer_mention, domaine_perso: f.domaine_perso, actif: f.actif, ordre: String(f.ordre),
+  promo_pourcentage: f.promo ? String(f.promo.pourcentage) : '', promo_libelle: f.promo?.libelle || '',
+  promo_debut: f.promo ? versChampLocal(f.promo.debut) : '', promo_fin: f.promo ? versChampLocal(f.promo.fin) : '',
 });
 
 // Prix vide : champ omis (le serveur répond 400) ; ordre vide : 0 ; max_produits vide : illimité (null).
+// Promo : envoyée seulement si un pourcentage est saisi (sinon la promo existante reste telle quelle).
+const versPromo = (f) => (f.promo_pourcentage.trim() === '' ? undefined : {
+  pourcentage: Number(f.promo_pourcentage), libelle: f.promo_libelle.trim(),
+  debut: versIso(f.promo_debut), fin: versIso(f.promo_fin),
+});
+
 const versCorps = (f) => ({
   nom: f.nom.trim(),
   prix_mensuel: f.prix_mensuel.trim() === '' ? undefined : Number(f.prix_mensuel),
@@ -24,6 +51,7 @@ const versCorps = (f) => ({
   domaine_perso: f.domaine_perso,
   actif: f.actif,
   ordre: f.ordre.trim() === '' ? 0 : Number(f.ordre),
+  ...(versPromo(f) ? { promo: versPromo(f) } : {}),
 });
 
 const Formulaire = ({ formule, onTermine, onAnnuler }) => {
@@ -31,6 +59,19 @@ const Formulaire = ({ formule, onTermine, onAnnuler }) => {
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState('');
   const [champs, setChamps] = useState({});
+  const retirerPromo = async () => {
+    if (!window.confirm(`Retirer la promo de la formule ${formule.nom} ? Les prix normaux s'appliqueront immédiatement.`)) return;
+    setOccupe(true);
+    setErreur('');
+    try {
+      await modifierFormule(formule.id, { promo: null }, SILENCIEUX);
+      toast.success('Promo retirée');
+      await onTermine();
+    } catch (err) {
+      setErreur(texteErreur(err, 'Retrait impossible.'));
+      setOccupe(false);
+    }
+  };
   const maj = (nom) => (e) => setValeurs((v) => ({ ...v, [nom]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
   const soumettre = async (e) => {
@@ -80,6 +121,37 @@ const Formulaire = ({ formule, onTermine, onAnnuler }) => {
         {case_('domaine_perso', 'Domaine personnalisé')}
         {case_('actif', 'Formule active')}
       </div>
+      {formule && (
+        <fieldset className="border border-gray-200 rounded-xl p-4 space-y-4">
+          <legend className="px-2 text-sm font-bold text-accent-dark">Promotion</legend>
+          <p className="text-sm text-gray-600">
+            {formule.promo
+              ? `Promo ${etatPromo(formule.promo)} : -${formule.promo.pourcentage} %, du ${dateHeure(formule.promo.debut)} au ${dateHeure(formule.promo.fin)}.`
+              : 'Aucune promotion'}
+          </p>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="formule-promo_pourcentage" className="block text-sm font-bold text-gray-700 mb-1">Réduction (%)</label>
+              <input id="formule-promo_pourcentage" type="number" min={5} max={90} value={valeurs.promo_pourcentage} onChange={maj('promo_pourcentage')} className={CHAMP} />
+              {champs.promo && <p className="text-sm text-red-600 mt-1">{champs.promo}</p>}
+            </div>
+            <div>
+              <label htmlFor="formule-promo_libelle" className="block text-sm font-bold text-gray-700 mb-1">Libellé de la promo</label>
+              <input id="formule-promo_libelle" type="text" maxLength={40} value={valeurs.promo_libelle} onChange={maj('promo_libelle')} className={CHAMP} placeholder="Offre de lancement" />
+            </div>
+            <div>
+              <label htmlFor="formule-promo_debut" className="block text-sm font-bold text-gray-700 mb-1">Début de la promo</label>
+              <input id="formule-promo_debut" type="datetime-local" value={valeurs.promo_debut} onChange={maj('promo_debut')} className={CHAMP} />
+            </div>
+            <div>
+              <label htmlFor="formule-promo_fin" className="block text-sm font-bold text-gray-700 mb-1">Fin de la promo</label>
+              <input id="formule-promo_fin" type="datetime-local" value={valeurs.promo_fin} onChange={maj('promo_fin')} className={CHAMP} />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500">De 5 à 90 %, pendant 90 jours au plus. Valable pour tous les marchands.</p>
+          {formule.promo && <button type="button" onClick={retirerPromo} disabled={occupe} className={BOUTON_SECONDAIRE}>Retirer la promo</button>}
+        </fieldset>
+      )}
       <div className="flex gap-3">
         <button type="submit" disabled={occupe} className={BOUTON}>Enregistrer</button>
         <button type="button" onClick={onAnnuler} disabled={occupe} className={BOUTON_SECONDAIRE}>Annuler</button>
@@ -120,7 +192,7 @@ const Formules = () => {
           <table className="w-full text-sm text-left">
             <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
               <tr>
-                <th className="px-4 py-3">Nom</th><th className="px-4 py-3">Mensuel</th><th className="px-4 py-3">Annuel</th>
+                <th className="px-4 py-3">Nom</th><th className="px-4 py-3">Mensuel</th><th className="px-4 py-3">Annuel</th><th className="px-4 py-3">Promo</th>
                 <th className="px-4 py-3">Produits max.</th><th className="px-4 py-3">Options</th><th className="px-4 py-3">Ordre</th>
                 <th className="px-4 py-3">Boutiques</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
@@ -131,6 +203,7 @@ const Formules = () => {
                   <td className="px-4 py-3 font-bold text-gray-900">{f.nom}</td>
                   <td className="px-4 py-3">{formatPrice(f.prix_mensuel)}</td>
                   <td className="px-4 py-3">{formatPrice(f.prix_annuel)}</td>
+                  <td className="px-4 py-3 text-xs text-gray-600">{f.promo ? `-${f.promo.pourcentage} % · ${etatPromo(f.promo)}` : '—'}</td>
                   <td className="px-4 py-3">{f.max_produits === null ? 'Illimité' : f.max_produits}</td>
                   <td className="px-4 py-3 text-xs text-gray-600">{[f.retirer_mention && 'Sans mention', f.domaine_perso && 'Domaine perso'].filter(Boolean).join(', ') || '—'}</td>
                   <td className="px-4 py-3">{f.ordre}</td>

@@ -24,9 +24,9 @@ const FORMULES = [
   { id: 'f2', nom: 'Pro', prix_mensuel: 150000, prix_annuel: 1500000, max_produits: null, retirer_mention: true },
 ];
 
-const reponses = ({ vitrine } = {}) => {
+const reponses = ({ vitrine, formules = FORMULES } = {}) => {
   api.get.mockImplementation(async (url) => {
-    if (url === '/public/formules') return { data: { formules: FORMULES } };
+    if (url === '/public/formules') return { data: { formules } };
     if (url === '/public/chiffres') return { data: { boutiques: 42, produits: 1234, commandes: 567 } };
     if (url.startsWith('/vitrine/')) {
       if (!vitrine) throw Object.assign(new Error('introuvable'), { response: { status: 404 } });
@@ -78,6 +78,17 @@ describe("page d'accueil", () => {
     expect(screen.getByText('1 500 000 GNF')).toBeInTheDocument();
     expect(screen.getByText('Produits illimités')).toBeInTheDocument();
     expect(screen.getByText('Jusqu\'à 20 produits')).toBeInTheDocument();
+  });
+
+  it('formule en promo : prix normal barré, prix réduit et badge avec la date de fin', async () => {
+    reponses({ formules: [{ ...FORMULES[0], promo: { pourcentage: 20, libelle: 'Offre de lancement', fin: '2026-12-31T20:00:00.000Z' }, prix_mensuel_promo: 40000, prix_annuel_promo: 400000 }, FORMULES[1]] });
+    monter();
+    expect(await screen.findByText('40 000 GNF')).toBeInTheDocument();
+    expect(screen.getByText('50 000 GNF')).toHaveClass('line-through');
+    expect(screen.getByText('400 000 GNF')).toBeInTheDocument();
+    expect(screen.getByText('500 000 GNF')).toHaveClass('line-through');
+    expect(screen.getByText(/Offre de lancement · jusqu'au 31 déc\./)).toBeInTheDocument();
+    expect(screen.getByText('150 000 GNF')).not.toHaveClass('line-through');
   });
 
   it('visiteur sans boutique visitée : aucune boutique affichée, aucune liste demandée', async () => {

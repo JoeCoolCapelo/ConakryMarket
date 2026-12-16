@@ -6,6 +6,7 @@ import { lireAbonnement, demanderAbonnement } from '../../services/marchand';
 import { erreursParChamp } from '../../utils/erreursChamps';
 import { formatDate } from '../../utils/formatDate';
 import { formatPrice } from '../../utils/formatPrice';
+import { PrixFormule, BadgePromo } from '../../components/PrixFormule';
 
 const SILENCIEUX = { silencieux: true };
 const STATUTS = {
@@ -27,7 +28,11 @@ const Pastille = ({ de, valeur }) => {
   return <span className={`px-3 py-1 rounded-full text-xs font-bold ${classes}`}>{libelle}</span>;
 };
 
-const montantDe = (formule, duree) => (duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel);
+const prixDe = (formule, duree) => (duree === 'annuel' ? formule.prix_annuel : formule.prix_mensuel);
+// Prix réduit de la durée choisie ; null sans promo (ou si la réduction ne s'applique pas à cette durée).
+const prixPromoDe = (formule, duree) => (duree === 'annuel' ? formule.prix_annuel_promo : formule.prix_mensuel_promo) ?? null;
+// Montant réellement demandé : le prix promo quand il existe.
+const montantDe = (formule, duree) => prixPromoDe(formule, duree) ?? prixDe(formule, duree);
 
 const Abonnement = () => {
   const [abo, setAbo] = useState(null);
@@ -83,6 +88,7 @@ const Abonnement = () => {
   const echeance = abo.statut === 'essai' ? abo.date_fin_essai : abo.statut === 'suspendue' ? null : abo.date_fin_abonnement;
   const formule = abo.formules.find((f) => f.id === formuleId);
   const montant = formule ? montantDe(formule, duree) : null;
+  const promoAffichee = formule?.promo && prixPromoDe(formule, duree) !== null ? formule.promo : null;
   const numero = abo.paiement?.numero_orange_money;
   const Icone = abo.statut === 'suspendue' ? FiAlertCircle : abo.statut === 'alerte' ? FiClock : FiCheckCircle;
 
@@ -139,7 +145,8 @@ const Abonnement = () => {
           </div>
           {montant !== null && (
             <div className="bg-primary/5 rounded-xl p-4">
-              <p className="text-2xl font-black text-primary">{formatPrice(montant)}</p>
+              <p><PrixFormule prix={prixDe(formule, duree)} prixPromo={prixPromoDe(formule, duree)} classePrincipal="text-2xl font-black text-primary" classeBarre="text-base text-gray-400" /></p>
+              {promoAffichee && <p className="mt-1"><BadgePromo promo={promoAffichee} /></p>}
               <p className="text-sm text-gray-700 mt-1">{`Envoyez ${formatPrice(montant)} par Orange Money au ${numero}`}</p>
               <p className="text-xs text-gray-500 mt-1">Puis saisissez ci-dessous la référence de la transaction reçue par SMS.</p>
             </div>
