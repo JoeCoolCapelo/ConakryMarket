@@ -134,18 +134,22 @@ const Formulaire = ({ formule, onTermine, onAnnuler }) => {
               <label htmlFor="formule-promo_pourcentage" className="block text-sm font-bold text-gray-700 mb-1">Réduction (%)</label>
               <input id="formule-promo_pourcentage" type="number" min={5} max={90} value={valeurs.promo_pourcentage} onChange={maj('promo_pourcentage')} className={CHAMP} />
               {champs.promo && <p className="text-sm text-red-600 mt-1">{champs.promo}</p>}
+              {champs['promo.pourcentage'] && <p className="text-sm text-red-600 mt-1">{champs['promo.pourcentage']}</p>}
             </div>
             <div>
               <label htmlFor="formule-promo_libelle" className="block text-sm font-bold text-gray-700 mb-1">Libellé de la promo</label>
               <input id="formule-promo_libelle" type="text" maxLength={40} value={valeurs.promo_libelle} onChange={maj('promo_libelle')} className={CHAMP} placeholder="Offre de lancement" />
+              {champs['promo.libelle'] && <p className="text-sm text-red-600 mt-1">{champs['promo.libelle']}</p>}
             </div>
             <div>
               <label htmlFor="formule-promo_debut" className="block text-sm font-bold text-gray-700 mb-1">Début de la promo</label>
               <input id="formule-promo_debut" type="datetime-local" value={valeurs.promo_debut} onChange={maj('promo_debut')} className={CHAMP} />
+              {champs['promo.debut'] && <p className="text-sm text-red-600 mt-1">{champs['promo.debut']}</p>}
             </div>
             <div>
               <label htmlFor="formule-promo_fin" className="block text-sm font-bold text-gray-700 mb-1">Fin de la promo</label>
               <input id="formule-promo_fin" type="datetime-local" value={valeurs.promo_fin} onChange={maj('promo_fin')} className={CHAMP} />
+              {champs['promo.fin'] && <p className="text-sm text-red-600 mt-1">{champs['promo.fin']}</p>}
             </div>
           </div>
           <p className="text-xs text-gray-500">De 5 à 90 %, pendant 90 jours au plus. Valable pour tous les marchands.</p>

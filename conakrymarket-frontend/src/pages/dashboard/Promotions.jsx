@@ -229,7 +229,7 @@ const Promotions = () => {
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="promo-debut" className="block text-sm font-semibold text-gray-700 mb-1">Début (vide = maintenant)</label>
+            <label htmlFor="promo-debut" className="block text-sm font-semibold text-gray-700 mb-1">{edition ? 'Début' : 'Début (vide = maintenant)'}</label>
             <input id="promo-debut" type="datetime-local" value={form.debut} onChange={(e) => maj('debut', e.target.value)} className={classeChamp} />
             {erreur('debut')}
           </div>

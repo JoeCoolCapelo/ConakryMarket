@@ -31,7 +31,10 @@ const cartSlice = createSlice({
       const lignes = state.parSlug[slug] || (state.parSlug[slug] = []);
       const quantite = article.quantite || 1;
       const existante = lignes.find((l) => l.produit_id === article.produit_id);
-      if (existante) existante.quantite += quantite;
+      if (existante) {
+        existante.quantite += quantite;
+        existante.prix = article.prix; // prix du moment (promo apparue ou terminée depuis le premier ajout)
+      }
       else lignes.push({ ...article, quantite });
       persister(slug, lignes);
     },

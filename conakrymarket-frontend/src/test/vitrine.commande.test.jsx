@@ -160,7 +160,7 @@ describe('commande', () => {
     monter('/b/b/commande', { paniers: paniers() });
     await remplir();
     valider();
-    expect(await screen.findByText('Le prix a changé : la promo est terminée ou a commencé. Nouveau total : 24 000 GNF. Vérifiez et confirmez à nouveau.')).toBeInTheDocument();
+    expect(await screen.findByText('Les prix de certains articles ont changé. Votre panier a été mis à jour : nouveau total 24 000 GNF. Vérifiez puis confirmez à nouveau.')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('panier:b'))).toEqual([expect.objectContaining({ produit_id: UUID_B, prix: 12000, quantite: 2 })]);
     expect(screen.getByLabelText(/Nom complet/)).toHaveValue('Mariama Diallo');
     expect(api.post).toHaveBeenCalledTimes(1);

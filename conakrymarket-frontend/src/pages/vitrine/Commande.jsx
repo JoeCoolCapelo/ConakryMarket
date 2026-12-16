@@ -70,7 +70,7 @@ const Commande = () => {
       const prix = {};
       for (const { produit_id, prix_effectif } of data.details?.articles || []) prix[produit_id] = prix_effectif;
       majPrix(prix);
-      setMessages([`Le prix a changé : la promo est terminée ou a commencé. Nouveau total : ${formatPrice(data.details?.total)}. Vérifiez et confirmez à nouveau.`]);
+      setMessages([`Les prix de certains articles ont changé. Votre panier a été mis à jour : nouveau total ${formatPrice(data.details?.total)}. Vérifiez puis confirmez à nouveau.`]);
     } else if (code === 'PRODUIT_INDISPONIBLE') {
       for (const { produit_id } of data.details || []) retirer(produit_id);
       setMessages(['Un ou plusieurs produits ne sont plus disponibles : ils ont été retirés de votre panier.']);

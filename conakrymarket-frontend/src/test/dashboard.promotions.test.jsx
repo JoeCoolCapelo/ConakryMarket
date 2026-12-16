@@ -168,6 +168,8 @@ describe('Promotions', () => {
     monter();
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier la promo Rentrée' }));
     expect(screen.getByLabelText('Titre de la promo')).toHaveValue('Rentrée');
+    expect(screen.getByLabelText('Début')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Début (vide = maintenant)')).toBeNull();
     fireEvent.change(screen.getByLabelText('Titre de la promo'), { target: { value: 'Rentrée 2027' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith(

@@ -111,6 +111,29 @@ describe('Formules (admin)', () => {
       expect(api.patch.mock.calls[0][1]).not.toHaveProperty('promo');
     });
 
+    it('affiche chaque erreur de validation de la promo sous son champ', async () => {
+      api.get.mockResolvedValue({ data: { formules: [formule()] } });
+      api.patch.mockRejectedValue(erreurApi(400, {
+        code: 'VALIDATION', message: 'Données invalides',
+        erreurs: [
+          { champ: 'body.promo.pourcentage', message: 'Le pourcentage doit être compris entre 5 et 90.' },
+          { champ: 'body.promo.debut', message: 'Date invalide (format ISO attendu).' },
+          { champ: 'body.promo.fin', message: 'La fin doit être postérieure au début.' },
+          { champ: 'body.promo.libelle', message: 'Le libellé ne peut pas dépasser 40 caractères.' },
+        ],
+      }));
+      render(<Formules />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier Essentiel' }));
+      fireEvent.change(screen.getByLabelText('Réduction (%)'), { target: { value: '50' } });
+      fireEvent.change(screen.getByLabelText('Début de la promo'), { target: { value: '2026-12-20T08:00' } });
+      fireEvent.change(screen.getByLabelText('Fin de la promo'), { target: { value: '2026-12-31T20:00' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      expect(await screen.findByText('Le pourcentage doit être compris entre 5 et 90.')).toBeInTheDocument();
+      expect(screen.getByText('Date invalide (format ISO attendu).')).toBeInTheDocument();
+      expect(screen.getByText('La fin doit être postérieure au début.')).toBeInTheDocument();
+      expect(screen.getByText('Le libellé ne peut pas dépasser 40 caractères.')).toBeInTheDocument();
+    });
+
     it('« Retirer la promo » demande confirmation puis envoie promo: null', async () => {
       vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
       api.get.mockResolvedValue({ data: { formules: [formule({ promo: promo() })] } });

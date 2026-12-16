@@ -16,6 +16,16 @@ describe('cartSlice (un panier par boutique)', () => {
     expect(selectPanier('c')(store.getState())).toEqual([]);
   });
 
+  it('réajouter un produit déjà au panier rafraîchit son prix (et le panier persisté)', () => {
+    const store = creerStore();
+    store.dispatch(ajouter({ slug: 'a', article: article('1', 1000) }));
+    store.dispatch(ajouter({ slug: 'a', article: article('1', 800) }));
+    const ligne = selectPanier('a')(store.getState())[0];
+    expect(ligne.quantite).toBe(2);
+    expect(ligne.prix).toBe(800);
+    expect(JSON.parse(localStorage.getItem('panier:a'))[0].prix).toBe(800);
+  });
+
   it('cumule la quantité d\'un même produit et la modifie', () => {
     const store = creerStore();
     store.dispatch(ajouter({ slug: 'a', article: article('1') }));
