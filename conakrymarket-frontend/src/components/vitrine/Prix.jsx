@@ -14,7 +14,7 @@ const Prix = ({ prix, prixEffectif, reduction, prixBarre, taille = 'carte' }) =>
       <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className={t.principal}>{formatPrice(prixEffectif)}</span>
         <span className={`${t.barre} line-through`}>{formatPrice(prix)}</span>
-        <span className={`${t.badge} rounded-full bg-red-600 text-white font-bold`}>-{reduction.pourcentage} %</span>
+        <span className={`${t.badge} rounded-full bg-red-600 text-white font-bold`}>-{reduction} %</span>
       </span>
     );
   }

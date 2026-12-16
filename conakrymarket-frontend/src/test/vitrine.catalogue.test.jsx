@@ -146,6 +146,14 @@ describe('catalogue et fiche produit', () => {
       expect(within(accueil).queryByRole('button', { name: /Photo 1/ })).not.toBeInTheDocument();
     });
 
+    it('accueil : le bandeau de promo lit `promotion` au niveau racine de la réponse (forme réelle de l\'API)', async () => {
+      const fin = new Date(Date.now() + 3 * 86400000).toISOString();
+      monterAccueil(infosBoutique({ promotion: { id: 'pr1', titre: 'Soldes de fin d\'année', pourcentage: 20, portee: 'boutique', fin } }));
+      const bandeau = await screen.findByRole('region', { name: 'Promotion en cours' });
+      expect(within(bandeau).getByText('Soldes de fin d\'année')).toBeInTheDocument();
+      expect(within(bandeau).getByText('-20 %')).toBeInTheDocument();
+    });
+
     it('accueil sans photo : photo par défaut avec voile, couleur de la boutique en attendant', async () => {
       monterAccueil(infosBoutique());
       const titre = await screen.findByRole('heading', { level: 1 });

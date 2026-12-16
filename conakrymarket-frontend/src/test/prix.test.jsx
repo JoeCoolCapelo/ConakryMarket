@@ -5,7 +5,7 @@ import Prix from '../components/vitrine/Prix';
 
 describe('<Prix>', () => {
   it('avec réduction : prix réduit, prix normal barré et badge ; prix_barre ignoré', () => {
-    render(<Prix prix={150000} prixEffectif={120000} reduction={{ pourcentage: 20, titre: 'Soldes' }} prixBarre={200000} taille="fiche" />);
+    render(<Prix prix={150000} prixEffectif={120000} reduction={20} prixBarre={200000} taille="fiche" />);
     expect(screen.getByText('120 000 GNF')).toBeInTheDocument();
     expect(screen.getByText('150 000 GNF').className).toContain('line-through');
     expect(screen.getByText('-20 %')).toBeInTheDocument();

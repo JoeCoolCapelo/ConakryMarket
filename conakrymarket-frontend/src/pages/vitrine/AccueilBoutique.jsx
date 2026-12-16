@@ -26,7 +26,7 @@ const Rangee = ({ titre, produits, lien }) =>
 
 const AccueilBoutique = () => {
   const { slug } = useParams();
-  const { boutique, moyens_paiement } = useBoutique();
+  const { boutique, moyens_paiement, promotion } = useBoutique();
   const [cats, setCats] = useState([]);
   const [misEnAvant, setMisEnAvant] = useState([]);
   const [nouveautes, setNouveautes] = useState([]);
@@ -61,7 +61,7 @@ const AccueilBoutique = () => {
         </div>
       </DiaporamaAccueil>
 
-      <BandeauPromo promotion={boutique.promotion} slug={slug} />
+      <BandeauPromo promotion={promotion} slug={slug} />
 
       {categoriesVisibles.length > 0 && (
         <nav aria-label="Catégories" className="max-w-7xl mx-auto px-4 mt-10">
