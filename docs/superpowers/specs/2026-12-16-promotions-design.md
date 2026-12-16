@@ -66,8 +66,9 @@ Choix fait par moi (l'utilisateur m'a laissé le « comment »).
 ### Règles de prix communes
 
 - Réduction en **pourcentage entier de 5 à 90**.
-- Prix réduit = `prix × (100 − %) / 100`, **arrondi au multiple de 500 GNF inférieur** (prix ronds pour
-  le paiement en espèces ; arrondi en faveur de l'acheteur), jamais en dessous de 500 GNF. *(mon choix)*
+- Prix réduit = `prix × (100 − %) / 100`, **arrondi au multiple inférieur de 500 GNF** si le prix normal
+  est d'au moins 10 000 GNF, **de 50 GNF** sinon (prix ronds pour le paiement en espèces, arrondi en faveur
+  de l'acheteur, sans fausser la réduction sur les petits prix). *(mon choix)*
 - Une promo est **active** si `actif = true` et `debut <= now() < fin`.
 
 ### 1. Promo du vendeur
@@ -104,8 +105,8 @@ masqué. Hors promo, `prix_barre` reste affiché comme aujourd'hui.
   « Voir les produits en promo » (liste filtrée). Entrée animée (glissement + léger effet de brillance une
   fois), couleur de la boutique ; aucune animation si prefers-reduced-motion. Disparaît dès la fin.
 - **Cartes et fiche produit** : badge « -20 % », prix réduit en grand, prix normal barré.
-- **Panier** : affiche les prix effectifs reçus du serveur (le panier local garde l'id et la quantité ; les
-  prix sont rechargés).
+- **Panier** : enregistre le prix effectif au moment de l'ajout ; si ce prix n'est plus le bon au moment de
+  commander, la réponse `PRIX_MODIFIE` met à jour les prix du panier (voir Commande).
 - Filtre catalogue `?promo=1` pour « Voir les produits en promo ».
 
 **Commande** :
@@ -141,7 +142,7 @@ finit avant validation). Les abonnements déjà créés ne changent pas.
 ## Précisions (relecture du constructeur — mes choix)
 
 - **Arrondi** : par unité ; `sous_total = prix_effectif × quantité`. Si l'arrondi donne un prix ≥ au prix
-  normal ou < 500 GNF (produits très bon marché), la promo ne s'applique pas à ce produit.
+  normal ou < 50 GNF, la promo ne s'applique pas à ce produit.
 - **Contrôle du total** : le frontend envoie obligatoirement `total_attendu` (le total affiché). Le serveur
   calcule les prix effectifs dans la transaction existante ; si son total diffère, il lève `PRIX_MODIFIE`
   (409, avec le nouveau total et les prix par article) et la transaction est annulée (stock et numéro
