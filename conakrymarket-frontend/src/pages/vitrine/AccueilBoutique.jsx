@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import TroisGestes from '../../components/vitrine/TroisGestes';
 import DiaporamaAccueil from '../../components/vitrine/DiaporamaAccueil';
+import BandeauPromo from '../../components/vitrine/BandeauPromo';
 import InfosPratiques from '../../components/vitrine/InfosPratiques';
 import { useBoutique } from '../../hooks/useBoutique';
 import { categories as chargerCategories, produits as chargerProduits } from '../../services/vitrine';
@@ -59,6 +60,8 @@ const AccueilBoutique = () => {
           </Link>
         </div>
       </DiaporamaAccueil>
+
+      <BandeauPromo promotion={boutique.promotion} slug={slug} />
 
       {categoriesVisibles.length > 0 && (
         <nav aria-label="Catégories" className="max-w-7xl mx-auto px-4 mt-10">

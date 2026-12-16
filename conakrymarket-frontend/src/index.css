@@ -47,3 +47,19 @@
 .border-boutique { border-color: var(--couleur-boutique, #EA580C); }
 /* Texte posé sur la couleur de la boutique : sombre si la couleur est claire (--texte-sur-boutique). */
 .text-sur-boutique { color: var(--texte-sur-boutique, #FFFFFF); }
+
+/* Bandeau de promo : un seul passage de reflet à l'arrivée ; rien ne bouge sous prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .bandeau-promo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: bandeau-reflet 1.2s ease-out 0.5s 1 both;
+    pointer-events: none;
+  }
+  @keyframes bandeau-reflet {
+    to { transform: translateX(100%); }
+  }
+}
