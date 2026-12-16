@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { imageOptimisee } from '../../utils/imageCloudinary';
+import { imageOptimisee, srcsetOptimise } from '../../utils/imageCloudinary';
 
 // Photos de l'accueil de la vitrine. Avec plusieurs photos, elles défilent toutes seules ; un doigt (ou un clic)
 // posé sur la photo arrête le défilement, qui reprend quelques secondes après qu'on l'a relâché.
@@ -93,6 +93,9 @@ const DiaporamaAccueil = ({ photos, cadrage = 'centre', assombrissement = 'moyen
           />
           <img
             src={imageOptimisee(url, 1600)}
+            srcSet={srcsetOptimise(url, [640, 960, 1280, 1600, 2000])}
+            sizes="100vw"
+            decoding="async"
             alt=""
             aria-hidden={i !== index}
             draggable={false}

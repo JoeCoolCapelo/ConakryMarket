@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FiPlus } from 'react-icons/fi';
 import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
-import { imageOptimisee } from '../utils/imageCloudinary';
+import { imageOptimisee, srcsetOptimise } from '../utils/imageCloudinary';
 import { IMAGE_INDISPONIBLE } from '../utils/imageIndisponible';
 import toast from 'react-hot-toast';
 
@@ -35,8 +35,11 @@ const ProductCard = ({ product }) => {
       <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-stone-100">
         <img
           src={mainImage}
+          srcSet={srcsetOptimise(image, [300, 450, 600, 900])}
+          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
           alt={product.nom}
           loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           onError={(e) => {
             // Une seule substitution : si le remplaçant échoue aussi, on ne relance pas l'événement en boucle.

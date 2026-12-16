@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FiChevronLeft, FiChevronRight, FiImage, FiX } from 'react-icons/fi';
 import { televerserImage } from '../../services/marchand';
 import { imageOptimisee } from '../../utils/imageCloudinary';
+import { compresserImage } from '../../utils/compresserImage';
 
 const messageErreur = (err) => {
   const code = err?.response?.data?.code;
@@ -25,7 +26,7 @@ const TeleverseurImage = ({ images, onChange, max = 5, erreur, id = 'televerseur
     const ajoutees = [];
     try {
       for (const fichier of fichiers) {
-        const { url } = await televerserImage(fichier, { silencieux: true });
+        const { url } = await televerserImage(await compresserImage(fichier), { silencieux: true });
         ajoutees.push(url);
       }
     } catch (err) {
