@@ -5,7 +5,7 @@ import { useCart } from '../../hooks/useCart';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 import PanneauRecherche from './PanneauRecherche';
 
-// Nom centré (logo rond à sa gauche s'il existe) ; liens Produits et Panier à droite dès md.
+// Nom centré (logo rond à sa gauche s'il existe) ; liens Produits, Mes commandes et Panier à droite dès md.
 // Recherche : « Rechercher » à gauche dès md, loupe ronde à droite sur téléphone.
 const EnTeteBoutique = ({ slug, boutique }) => {
   const { count } = useCart(slug);
@@ -13,6 +13,7 @@ const EnTeteBoutique = ({ slug, boutique }) => {
   const sur = (chemin) => pathname === chemin || pathname.startsWith(`${chemin}/`);
   const surProduits = sur(`/b/${slug}/produits`);
   const surPanier = sur(`/b/${slug}/panier`);
+  const surCommandes = sur(`/b/${slug}/commandes`);
   const [recherche, setRecherche] = useState(false);
   const fermerRecherche = useCallback(() => setRecherche(false), []);
   return (
@@ -39,6 +40,7 @@ const EnTeteBoutique = ({ slug, boutique }) => {
         </div>
         <nav className="hidden md:flex items-center justify-end gap-6 text-sm font-medium text-gray-700">
           <Link to={`/b/${slug}/produits`} aria-current={surProduits ? 'page' : undefined} className="hover:text-boutique transition-colors">Produits</Link>
+          <Link to={`/b/${slug}/commandes`} aria-current={surCommandes ? 'page' : undefined} className="hover:text-boutique transition-colors">Mes commandes</Link>
           <Link to={`/b/${slug}/panier`} aria-current={surPanier ? 'page' : undefined} className="relative flex items-center gap-1.5 hover:text-boutique transition-colors" aria-label={count > 0 ? `Panier, ${count} ${count > 1 ? 'articles' : 'article'}` : 'Panier'}>
             <FiShoppingCart size={20} />
             <span>Panier</span>

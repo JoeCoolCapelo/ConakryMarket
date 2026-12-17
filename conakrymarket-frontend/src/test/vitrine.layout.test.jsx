@@ -104,16 +104,17 @@ describe('VitrineLayout', () => {
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Panier, 2 articles' })).toBeInTheDocument();
   });
 
-  it('onglets mobiles : Accueil, Produits, Panier et WhatsApp', async () => {
+  it('onglets mobiles : Accueil, Produits, Panier, Commandes et WhatsApp', async () => {
     repondre({ '/vitrine/x': infosBoutique() });
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
     const liens = within(nav).getAllByRole('link');
-    expect(liens).toHaveLength(4);
+    expect(liens).toHaveLength(5);
     expect(within(nav).getByRole('link', { name: /Accueil/ })).toHaveAttribute('href', '/b/x');
     expect(within(nav).getByRole('link', { name: /Produits/ })).toHaveAttribute('href', '/b/x/produits');
     expect(within(nav).getByRole('link', { name: /Panier/ })).toHaveAttribute('href', '/b/x/panier');
+    expect(within(nav).getByRole('link', { name: 'Commandes' })).toHaveAttribute('href', '/b/x/commandes');
     expect(within(nav).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/224/);
   });
 
@@ -124,7 +125,7 @@ describe('VitrineLayout', () => {
     monter('/b/x');
     await screen.findByText('Page accueil');
     const nav = screen.getByRole('navigation', { name: 'Navigation de la boutique' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    expect(within(nav).getAllByRole('link')).toHaveLength(4);
   });
 
   it("le compteur du panier apparaît dans l'en-tête et dans l'onglet Panier", async () => {

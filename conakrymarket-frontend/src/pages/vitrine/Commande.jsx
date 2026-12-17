@@ -5,6 +5,7 @@ import { useBoutique } from '../../hooks/useBoutique';
 import { passerCommande } from '../../services/vitrine';
 import { erreursParChamp } from '../../utils/erreursChamps';
 import { formatPrice } from '../../utils/formatPrice';
+import { retenirCommande } from '../../utils/mesCommandes';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 import ChampTelephone, { telephoneValide } from '../../components/formulaires/ChampTelephone';
 
@@ -113,6 +114,8 @@ const Commande = () => {
         { client, mode_paiement: mode, total_attendu: total, articles: items.map((l) => ({ produit_id: l.produit_id, quantite: l.quantite })) },
         { silencieux: true }
       );
+      const c = reponse.commande || {};
+      retenirCommande(slug, { jeton: c.jeton_suivi, reference: c.reference, montant_total: c.montant_total, cree_le: c.cree_le });
       navigate(`/b/${slug}/commande/confirmation`, { state: { ...reponse, articles: recap } });
       vider(); // seulement après le succès, et seulement le panier de cette boutique
     } catch (err) {

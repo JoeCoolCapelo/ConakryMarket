@@ -61,6 +61,10 @@ describe('commande', () => {
     expect(config).toMatchObject({ silencieux: true });
     expect(localStorage.getItem('panier:b')).toBeNull();
     expect(JSON.parse(localStorage.getItem('panier:a'))).toHaveLength(1);
+    // La commande est retenue pour l'onglet « Commandes » de ce téléphone.
+    expect(JSON.parse(localStorage.getItem('commandes:b'))).toEqual([
+      { jeton: 'J'.repeat(32), reference: 'CMD-0042', montant_total: 20000 },
+    ]);
     // Confirmation : instructions avec le numéro Orange Money et le montant formaté
     expect(screen.getByText(/Envoyez 20 000 GNF par Orange Money au 622 11 22 33 en indiquant CMD-0042/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copier/ })).toBeInTheDocument();

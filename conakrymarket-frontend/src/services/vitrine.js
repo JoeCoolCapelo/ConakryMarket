@@ -9,6 +9,6 @@ export const produit = async (slug, produitSlug) => (await api.get(`${base(slug)
 export const avisProduit = async (slug, produitSlug, params) =>
   (await api.get(`${base(slug)}/produits/${encodeURIComponent(produitSlug)}/avis`, { params })).data;
 export const passerCommande = async (slug, commande, config) => (await api.post(`${base(slug)}/commandes`, commande, config)).data;
-export const suivi = async (slug, jeton) => (await api.get(`${base(slug)}/suivi/${encodeURIComponent(jeton)}`)).data;
+export const suivi = async (slug, jeton, config) => (await api.get(`${base(slug)}/suivi/${encodeURIComponent(jeton)}`, config)).data;
 export const deposerAvis = async (slug, jeton, avis, config) =>
   (await api.post(`${base(slug)}/suivi/${encodeURIComponent(jeton)}/avis`, avis, config)).data;

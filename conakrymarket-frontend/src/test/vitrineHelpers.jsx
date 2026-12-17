@@ -11,6 +11,7 @@ import Panier from '../pages/vitrine/Panier';
 import Commande from '../pages/vitrine/Commande';
 import Confirmation from '../pages/vitrine/Confirmation';
 import Suivi from '../pages/vitrine/Suivi';
+import MesCommandes from '../pages/vitrine/MesCommandes';
 import Produits from '../pages/vitrine/Produits';
 import FicheProduit from '../pages/vitrine/FicheProduit';
 import AccueilBoutique from '../pages/vitrine/AccueilBoutique';
@@ -70,6 +71,7 @@ export const monter = (chemin, { paniers = {}, state } = {}) => {
             <Route path="panier" element={<Panier />} />
             <Route path="commande" element={<Commande />} />
             <Route path="commande/confirmation" element={<Confirmation />} />
+            <Route path="commandes" element={<MesCommandes />} />
             <Route path="suivi/:jeton" element={<Suivi />} />
             <Route path="*" element={<PageIntrouvable />} />
           </Route>

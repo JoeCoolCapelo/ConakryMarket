@@ -4,6 +4,7 @@ import { FiStar } from 'react-icons/fi';
 import InstructionsPaiement from '../../components/vitrine/InstructionsPaiement';
 import { suivi as chargerSuivi, deposerAvis } from '../../services/vitrine';
 import { formatPrice } from '../../utils/formatPrice';
+import { retenirCommande } from '../../utils/mesCommandes';
 
 export const STATUTS = {
   nouvelle: 'Nouvelle',
@@ -90,6 +91,8 @@ const Suivi = () => {
       .then((d) => {
         if (annule) return;
         setDonnees(d);
+        const { reference, montant_total, cree_le } = d.commande || {};
+        retenirCommande(slug, { jeton, reference, montant_total, cree_le });
         setAvisRestants(d.avis_possibles || []);
       })
       .catch((e) => !annule && setErreur(e?.response?.status === 404 ? 'introuvable' : 'autre'));

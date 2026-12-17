@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiHome, FiGrid, FiShoppingBag } from 'react-icons/fi';
+import { FiHome, FiGrid, FiShoppingBag, FiPackage } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useCart } from '../../hooks/useCart';
 import { lienWhatsApp } from './BoutonWhatsApp';
@@ -26,7 +26,7 @@ const Onglet = ({ actif, icone, libelle, badge }) => (
 const classeOnglet = (actif) =>
   `flex-1 flex flex-col items-center justify-center gap-1 h-16 text-[11px] tracking-wide transition-colors ${actif ? 'font-semibold text-boutique' : 'font-medium text-stone-500 active:text-stone-800'}`;
 
-// Barre d'onglets fixe en bas sur téléphone (masquée dès md) : Accueil, Produits, Panier, WhatsApp.
+// Barre d'onglets fixe en bas sur téléphone (masquée dès md) : Accueil, Produits, Panier, Commandes, WhatsApp.
 // La recherche est dans l'en-tête (loupe en haut à droite).
 const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
   const { pathname } = useLocation();
@@ -38,6 +38,7 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
   const accueil = pathname === base || pathname === `${base}/`;
   const surProduits = sur(`${base}/produits`);
   const surPanier = sur(`${base}/panier`);
+  const surCommandes = sur(`${base}/commandes`) || sur(`${base}/suivi`);
 
   const badge = count > 0 && (
     <span className="absolute top-0 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-boutique text-sur-boutique text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
@@ -63,6 +64,9 @@ const OngletsVitrine = ({ slug, whatsapp, nomBoutique }) => {
           className={classeOnglet(surPanier)}
         >
           <Onglet actif={surPanier} icone={<FiShoppingBag size={21} aria-hidden="true" />} libelle="Panier" badge={badge} />
+        </Link>
+        <Link to={`${base}/commandes`} aria-current={surCommandes ? 'page' : undefined} className={classeOnglet(surCommandes)}>
+          <Onglet actif={surCommandes} icone={<FiPackage size={21} aria-hidden="true" />} libelle="Commandes" />
         </Link>
         {lien && (
           <a href={lien} target="_blank" rel="noopener noreferrer" className={classeOnglet(false)}>
