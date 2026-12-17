@@ -4,10 +4,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../store/authSlice';
+import authReducer, { connecte, deconnecte } from '../store/authSlice';
 import MonEspace from '../pages/MonEspace';
 import BoutonInstaller from '../components/BoutonInstaller';
-import { lireBoutiquesVisitees, retenirBoutiqueVisitee } from '../utils/boutiquesVisitees';
+import { lireBoutiqueVendeur, lireBoutiquesVisitees, retenirBoutiqueVendeur, retenirBoutiqueVisitee } from '../utils/boutiquesVisitees';
 import { infosBoutique, monter as monterVitrine, repondre } from './vitrineHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -51,15 +51,17 @@ describe('boutiques visitées', () => {
 describe('page Mon espace', () => {
   beforeEach(() => localStorage.clear());
 
-  it('sans boutique : explique comment en ajouter ; accès vendeur par connexion seulement', () => {
+  it('téléphone client sans boutique : explique comment en ajouter, aucun tableau de bord', () => {
     monterEspace();
     expect(screen.getByRole('heading', { level: 1, name: 'Boutiques visitées' })).toBeInTheDocument();
     expect(screen.getByText("Aucune boutique pour l'instant")).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
+    expect(screen.queryByText(/tableau de bord/i)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Créer ma boutique' })).toBeNull();
+    // Seul un lien discret permet à un vendeur sur un nouveau téléphone de s'identifier.
+    expect(screen.getByRole('link', { name: 'Vous êtes vendeur ?' })).toHaveAttribute('href', '/connexion');
   });
 
-  it('liste les boutiques visitées avec un lien vers chacune, et permet d’en retirer une', () => {
+  it('téléphone client : liste les boutiques visitées avec un lien vers chacune, et permet d’en retirer une', () => {
     retenirBoutiqueVisitee({ slug: 'mode-fanta', nom: 'Mode Fanta' });
     retenirBoutiqueVisitee({ slug: 'tech-kaloum', nom: 'Tech Kaloum' });
     monterEspace();
@@ -70,9 +72,33 @@ describe('page Mon espace', () => {
     expect(lireBoutiquesVisitees().map((b) => b.slug)).toEqual(['tech-kaloum']);
   });
 
-  it('vendeur connecté : ouvre son tableau de bord', () => {
+  it('téléphone vendeur déconnecté : seulement sa boutique et « Se connecter », pas les boutiques visitées', () => {
+    retenirBoutiqueVisitee({ slug: 'tech-kaloum', nom: 'Tech Kaloum' });
+    retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
+    monterEspace();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ma boutique' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mode Fanta/ })).toHaveAttribute('href', '/b/mode-fanta');
+    expect(screen.queryByText('Tech Kaloum')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
+  });
+
+  it('téléphone vendeur connecté : ouvre son tableau de bord', () => {
+    retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
     monterEspace({ token: 't', utilisateur: { role: 'marchand' }, boutique: null });
     expect(screen.getByRole('link', { name: 'Ouvrir mon tableau de bord' })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('la connexion d’un vendeur retient sa boutique sur le téléphone, même après déconnexion', () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(connecte({ token: 't', utilisateur: { role: 'marchand' }, boutique: { slug: 'mode-fanta', nom: 'Mode Fanta', logo_url: null } }));
+    store.dispatch(deconnecte());
+    expect(lireBoutiqueVendeur()).toMatchObject({ slug: 'mode-fanta', nom: 'Mode Fanta' });
+  });
+
+  it('la connexion d’un admin ne marque pas le téléphone comme celui d’un vendeur', () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(connecte({ token: 't', utilisateur: { role: 'admin' }, boutique: { slug: 'x', nom: 'X' } }));
+    expect(lireBoutiqueVendeur()).toBeNull();
   });
 });
 

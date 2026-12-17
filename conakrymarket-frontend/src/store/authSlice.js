@@ -1,4 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { retenirBoutiqueVendeur } from '../utils/boutiquesVisitees';
 
 const lireUtilisateur = () => {
   try {
@@ -22,6 +23,7 @@ const authSlice = createSlice({
       state.token = payload.token;
       state.utilisateur = payload.utilisateur;
       state.boutique = payload.boutique ?? null;
+      if (payload.utilisateur?.role === 'marchand') retenirBoutiqueVendeur(payload.boutique);
       localStorage.setItem('token', payload.token);
       localStorage.setItem('utilisateur', JSON.stringify(payload.utilisateur));
     },
@@ -39,6 +41,7 @@ const authSlice = createSlice({
     },
     boutiqueChargee: (state, { payload }) => {
       state.boutique = payload;
+      if (state.utilisateur?.role === 'marchand') retenirBoutiqueVendeur(payload);
     },
     utilisateurMisAJour: (state, { payload }) => {
       state.utilisateur = payload;

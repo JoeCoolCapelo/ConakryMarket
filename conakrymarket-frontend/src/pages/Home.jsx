@@ -9,6 +9,7 @@ import LineupBoutiques from '../components/accueil/LineupBoutiques';
 import QuestionFaq from '../components/accueil/QuestionFaq';
 import { infosBoutique } from '../services/vitrine';
 import { lireDerniereBoutique, oublierBoutique } from '../utils/derniereBoutique';
+import { lireBoutiqueVendeur } from '../utils/boutiquesVisitees';
 
 // Hook d'animation de compteur
 const useCounter = (target, duration = 1500, started = false) => {
@@ -63,8 +64,8 @@ const Home = () => {
     // Chaque bloc se charge seul : l'échec d'un appel ne vide pas les autres sections.
     plateforme.formules().then((d) => actif && setFormules(d.formules || [])).catch(() => actif && setFormules([]));
     plateforme.chiffres().then((d) => actif && setChiffres(d)).catch(() => {});
-    // Aucune liste publique : seule la boutique visitée par ce navigateur est rappelée.
-    const slug = lireDerniereBoutique();
+    // Aucune liste publique : seule la boutique du vendeur de ce téléphone, sinon la dernière visitée, est rappelée.
+    const slug = lireBoutiqueVendeur()?.slug || lireDerniereBoutique();
     if (slug) {
       infosBoutique(slug, { silencieux: true })
         .then((d) => {

@@ -27,3 +27,29 @@ export function oublierBoutiqueVisitee(slug) {
     localStorage.setItem(CLE, JSON.stringify(lireBoutiquesVisitees().filter((b) => b.slug !== slug)));
   } catch { /* rien */ }
 }
+
+// Boutique du vendeur qui utilise ce téléphone : gardée après la déconnexion, pour que l'appli et l'accueil
+// lui remontrent toujours sa boutique (et seulement elle) à la réouverture.
+const CLE_VENDEUR = 'cm:boutique-vendeur';
+
+export function retenirBoutiqueVendeur(boutique) {
+  if (!boutique || !SLUG.test(boutique.slug || '')) return;
+  try {
+    const actuelle = lireBoutiqueVendeur();
+    const nom = boutique.nom || (actuelle?.slug === boutique.slug ? actuelle.nom : null);
+    localStorage.setItem(CLE_VENDEUR, JSON.stringify({
+      slug: boutique.slug,
+      nom: nom || boutique.slug,
+      logo_url: boutique.logo_url ?? (actuelle?.slug === boutique.slug ? actuelle.logo_url : null) ?? null,
+    }));
+  } catch { /* stockage indisponible : rien à retenir */ }
+}
+
+export function lireBoutiqueVendeur() {
+  try {
+    const b = JSON.parse(localStorage.getItem(CLE_VENDEUR));
+    return b && SLUG.test(b.slug) && typeof b.nom === 'string' ? b : null;
+  } catch {
+    return null;
+  }
+}

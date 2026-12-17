@@ -110,6 +110,17 @@ describe("page d'accueil", () => {
     expect(api.get).toHaveBeenCalledWith('/vitrine/chez-fanta', { silencieux: true });
   });
 
+  it('téléphone d\'un vendeur : sa boutique passe avant la dernière visitée', async () => {
+    localStorage.setItem('cm:derniere-boutique', 'autre-boutique');
+    localStorage.setItem('cm:boutique-vendeur', JSON.stringify({ slug: 'chez-fanta', nom: 'Chez Fanta', logo_url: null }));
+    reponses({ vitrine: { disponible: true, boutique: { nom: 'Chez Fanta', slug: 'chez-fanta', logo_url: null, banniere_url: null, couleur_principale: '#ea580c', description: 'Mode', ville: 'Conakry' } } });
+    monter();
+    const vitrine = await screen.findByTestId('lineup');
+    expect(within(vitrine).getAllByRole('link')[0]).toHaveAttribute('href', '/b/chez-fanta');
+    expect(api.get).toHaveBeenCalledWith('/vitrine/chez-fanta', { silencieux: true });
+    expect(api.get).not.toHaveBeenCalledWith('/vitrine/autre-boutique', expect.anything());
+  });
+
   it('boutique visitée devenue indisponible ou supprimée : rien affiché, et elle est oubliée', async () => {
     localStorage.setItem('cm:derniere-boutique', 'disparue');
     reponses();
