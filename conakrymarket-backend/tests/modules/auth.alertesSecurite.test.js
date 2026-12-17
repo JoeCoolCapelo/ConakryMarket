@@ -123,3 +123,19 @@ describe('purge du journal', () => {
     expect(await prismaAdmin.echecConnexion.count()).toBe(1);
   });
 });
+
+describe('attaque en masse : coût maîtrisé', () => {
+  test('les comptes visés ne sont comptés qu’au seuil, en SQL, et une seule fois par heure', async () => {
+    const findMany = jest.spyOn(prismaAdmin.echecConnexion, 'findMany');
+    const v = await vendeur();
+    await echecsPasses(v.id, 25, 60_000); // 25 échecs récents sur 1 compte
+    await connexion('inconnu@mail.com');
+    const [alerte] = await notifs('securite.attaque_masse');
+    expect(alerte.contenu).toContain('26 échecs');
+    expect(alerte.contenu).toContain('visant 1 compte(s)');
+    const requetes = jest.spyOn(prismaAdmin, '$queryRaw');
+    await connexion('inconnu2@mail.com'); // alerte de l'heure déjà en file : pas de nouveau calcul
+    expect(requetes).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

@@ -98,9 +98,10 @@ function creerAdaptateurCallMeBot({ telephone, apiKey, fetch: fetchFn = global.f
       const controleur = new AbortController();
       const minuterie = setTimeout(() => controleur.abort(), delaiMs);
       let reponse;
+      let corps = '';
       try {
         reponse = await fetchFn(url.toString(), { signal: controleur.signal });
-        await reponse.text().catch(() => '');
+        corps = await reponse.text().catch(() => '');
       } catch (err) {
         const cause = err.name === 'AbortError' ? `délai de ${delaiMs} ms dépassé` : 'erreur réseau';
         throw new ErreurEnvoi(`CallMeBot injoignable : ${cause}`, { permanente: false });
@@ -109,6 +110,9 @@ function creerAdaptateurCallMeBot({ telephone, apiKey, fetch: fetchFn = global.f
       }
       // Toute réponse non 2xx est réessayée (clé à corriger sur Render, service saturé…) dans la limite des tentatives.
       if (!reponse.ok) throw new ErreurEnvoi(`CallMeBot a répondu ${reponse.status}`, { permanente: false });
+      // CallMeBot peut répondre 200 avec un texte d'erreur (clé invalide, numéro non activé) : on exige sa
+      // confirmation. Le corps n'est jamais recopié (il pourrait contenir la clé).
+      if (!/queued|sent/i.test(corps)) throw new ErreurEnvoi('CallMeBot n\'a pas confirmé l\'envoi', { permanente: false });
     },
   };
 }

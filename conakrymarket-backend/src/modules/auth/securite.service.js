@@ -25,17 +25,20 @@ async function evaluerCompte(utilisateur, maintenant) {
   }
 }
 
+// Pendant une attaque, chaque échec repasse ici : un simple comptage indexé, puis rien de plus tant que
+// l'alerte de l'heure est déjà en file. Les comptes visés ne sont comptés (en SQL) qu'au moment d'alerter.
 async function evaluerMasse(maintenant) {
   const depuis = new Date(maintenant - FENETRE_MASSE_MS);
-  const [echecs, comptes] = await Promise.all([
-    prismaAdmin.echecConnexion.count({ where: { cree_le: { gt: depuis } } }),
-    prismaAdmin.echecConnexion.findMany({
-      where: { cree_le: { gt: depuis }, utilisateur_id: { not: null } }, distinct: ['utilisateur_id'], select: { utilisateur_id: true },
-    }),
-  ]);
-  if (echecs >= SEUIL_MASSE) {
-    await evenements.attaqueMasse(prismaAdmin, { echecs, comptes: comptes.length, heure: heureDe(maintenant) });
-  }
+  const echecs = await prismaAdmin.echecConnexion.count({ where: { cree_le: { gt: depuis } } });
+  if (echecs < SEUIL_MASSE) return;
+  const heure = heureDe(maintenant);
+  const dejaAlerte = await prismaAdmin.notification.findUnique({
+    where: { cle_unicite: `securite.attaque_masse:${heure}` }, select: { id: true },
+  });
+  if (dejaAlerte) return;
+  const [{ comptes }] = await prismaAdmin.$queryRaw`
+    SELECT COUNT(DISTINCT utilisateur_id)::int AS comptes FROM echecs_connexion WHERE cree_le > ${depuis}`;
+  await evenements.attaqueMasse(prismaAdmin, { echecs, comptes, heure });
 }
 
 // Une connexion ratée : `utilisateur` = { id, nom, role } du compte visé, ou null si l'email est inconnu.

@@ -102,3 +102,12 @@ describe('adaptateur CallMeBot', () => {
     expect(err.message).not.toContain(CLE);
   });
 });
+
+test('CallMeBot répond 200 avec un message d’erreur → erreur temporaire, sans le corps', async () => {
+  const fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => `APIKey is invalid ${CLE}` });
+  const err = await creerAdaptateurCallMeBot({ telephone: TEL, apiKey: CLE, fetch }).envoyer({ texte: 'x' }).catch((e) => e);
+  expect(err).toBeInstanceOf(Error);
+  expect(err.permanente).toBe(false);
+  expect(err.message).not.toContain(CLE);
+  expect(err.message).not.toContain('APIKey');
+});
