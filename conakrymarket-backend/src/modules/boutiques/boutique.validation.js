@@ -67,7 +67,7 @@ const moyen = z
     const numero = brut === null ? null : normaliserTelephone(brut);
     if ((brut !== null || m.actif) && numero === null) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['numero'],
         message: brut === null ? 'Numéro requis pour un moyen de paiement actif.' : 'Numéro de téléphone guinéen invalide.',
       });

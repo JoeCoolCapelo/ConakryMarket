@@ -40,9 +40,9 @@ const commandeBody = z
         email: optionnel(z.string().email('Adresse e-mail invalide')),
         ville: optionnel(z.string().max(100)),
         // Le vendeur doit savoir où livrer : quartier et description du lieu obligatoires.
-        quartier: z.string({ required_error: 'Indiquez votre quartier.' }).trim()
+        quartier: z.string({ error: (iss) => (iss.input === undefined ? 'Indiquez votre quartier.' : undefined) }).trim()
           .min(2, 'Indiquez votre quartier.').max(100),
-        details: z.string({ required_error: 'Décrivez où livrer votre commande.' }).trim()
+        details: z.string({ error: (iss) => (iss.input === undefined ? 'Décrivez où livrer votre commande.' : undefined) }).trim()
           .min(10, 'Décrivez où livrer : un repère, une rue, la couleur du portail…').max(500),
       })
       .strict(),

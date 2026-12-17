@@ -9,7 +9,7 @@ const uuid = z.string().uuid('Identifiant invalide.');
 
 const champs = {
   titre: z.string().trim().min(2, 'Le titre doit faire au moins 2 caractères.').max(60, 'Le titre ne peut pas dépasser 60 caractères.'),
-  pourcentage: z.number({ invalid_type_error: 'Pourcentage invalide.' }).int('Le pourcentage doit être un entier.')
+  pourcentage: z.number({ error: 'Pourcentage invalide.' }).int('Le pourcentage doit être un entier.')
     .min(5, 'Le pourcentage doit être compris entre 5 et 90.').max(90, 'Le pourcentage doit être compris entre 5 et 90.'),
   portee: z.enum(['boutique', 'categorie', 'produits'], { message: 'Portée invalide.' }),
   categorie_id: uuid.nullable().optional(),

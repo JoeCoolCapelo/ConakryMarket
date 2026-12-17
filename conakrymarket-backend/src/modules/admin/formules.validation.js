@@ -5,7 +5,7 @@ const idParams = z.object({ id: z.string().uuid() });
 // Prix en GNF : entier de 0 à 100 000 000, en nombre ou en chaîne de chiffres.
 const prix = z.preprocess(
   (v) => (typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : v),
-  z.number({ invalid_type_error: 'Entier attendu' }).int('Entier attendu').min(0).max(100000000)
+  z.number({ error: 'Entier attendu' }).int('Entier attendu').min(0).max(100000000)
 );
 
 const champs = {
@@ -26,7 +26,7 @@ const date = z.string().datetime({ offset: true, message: 'Date invalide (format
 // Promo de la plateforme sur une formule : null la retire.
 const promo = z
   .object({
-    pourcentage: z.number({ invalid_type_error: 'Pourcentage invalide.' }).int('Le pourcentage doit être un entier.')
+    pourcentage: z.number({ error: 'Pourcentage invalide.' }).int('Le pourcentage doit être un entier.')
       .min(5, 'Le pourcentage doit être compris entre 5 et 90.').max(90, 'Le pourcentage doit être compris entre 5 et 90.'),
     libelle: z.string().trim().max(40, 'Le libellé ne peut pas dépasser 40 caractères.').nullable().optional(),
     debut: date,

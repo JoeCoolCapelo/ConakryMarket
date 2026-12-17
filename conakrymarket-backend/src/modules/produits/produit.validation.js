@@ -28,7 +28,7 @@ const champs = {
 // contre la valeur finale en PATCH.
 const prixBarreCoherent = (d, ctx) => {
   if (d.prix_barre !== undefined && d.prix_barre !== null && d.prix !== undefined && d.prix_barre <= d.prix) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['prix_barre'], message: MESSAGE_PRIX_BARRE });
+    ctx.addIssue({ code: 'custom', path: ['prix_barre'], message: MESSAGE_PRIX_BARRE });
   }
 };
 

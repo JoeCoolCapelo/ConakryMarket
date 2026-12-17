@@ -9,8 +9,8 @@ const entier = (min, max) =>
   );
 
 const pagination = (parPageDefaut, parPageMax) => ({
-  page: entier(1, MAX_PAGE).optional().default('1'),
-  par_page: entier(1, parPageMax).optional().default(String(parPageDefaut)),
+  page: entier(1, MAX_PAGE).optional().prefault('1'),
+  par_page: entier(1, parPageMax).optional().prefault(String(parPageDefaut)),
 });
 
 // Champ effaçable : '' (après rognage) → null, undefined → absent, sinon valeur rognée validée par schema.

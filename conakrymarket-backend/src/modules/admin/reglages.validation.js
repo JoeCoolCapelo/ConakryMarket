@@ -8,7 +8,7 @@ const numero = z
   .transform((v, ctx) => {
     if (v === '') return '';
     const n = normaliserTelephone(v);
-    if (!n) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Numéro de téléphone invalide' });
+    if (!n) ctx.addIssue({ code: 'custom', message: 'Numéro de téléphone invalide' });
     return n;
   });
 
