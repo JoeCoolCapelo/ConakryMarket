@@ -8,4 +8,6 @@ export const modifierProfil = async (donnees) => (await api.patch('/auth/moi', d
 // Renvoie { message, token } : le nouveau jeton remplace l'ancien.
 export const changerMotDePasse = async (donnees) => (await api.post('/auth/mot-de-passe', donnees)).data;
 export const motDePasseOublie = async (donnees, config) => (await api.post('/auth/mot-de-passe-oublie', donnees, config)).data;
+export const confirmerEmail = async (donnees, config) => (await api.post('/auth/confirmer-email', donnees, config)).data;
+export const renvoyerConfirmation = async (config) => (await api.post('/auth/renvoyer-confirmation', null, config)).data;
 export const reinitialiser = async (donnees, config) => (await api.post('/auth/reinitialiser-mot-de-passe', donnees, config)).data;

@@ -31,6 +31,8 @@ export const useAuth = () => {
     return data;
   };
 
+  const mettreAJourUtilisateur = (user) => dispatch(utilisateurMisAJour(user));
+
   const deconnexion = () => dispatch(deconnecte());
 
   return {
@@ -43,6 +45,7 @@ export const useAuth = () => {
     inscription,
     modifierProfil,
     changerMotDePasse,
+    mettreAJourUtilisateur,
     deconnexion,
   };
 };

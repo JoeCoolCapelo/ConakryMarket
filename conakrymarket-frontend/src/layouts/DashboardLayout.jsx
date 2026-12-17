@@ -5,6 +5,7 @@ import { FiMenu, FiX, FiLock, FiHome, FiShoppingBag } from 'react-icons/fi';
 import ErrorBoundary from '../components/ErrorBoundary';
 import BarreLaterale from '../components/dashboard/BarreLaterale';
 import BandeauAlerte from '../components/dashboard/BandeauAlerte';
+import BandeauConfirmationEmail from '../components/dashboard/BandeauConfirmationEmail';
 import PartagerLien from '../components/dashboard/PartagerLien';
 import MenuProfil from '../components/MenuProfil';
 import { BoutonReduire, classeAside } from '../components/BarreReduite';
@@ -134,6 +135,7 @@ const DashboardLayout = () => {
               </div>
             </div>
           )}
+          <BandeauConfirmationEmail />
           <BandeauAlerte jours={donnees?.alerteJours ?? null} />
         </div>
 

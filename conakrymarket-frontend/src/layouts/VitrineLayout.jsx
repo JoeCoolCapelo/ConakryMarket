@@ -80,7 +80,7 @@ const VitrineLayout = () => {
   if (erreur) return <Message titre="Boutique momentanément inaccessible" texte="Veuillez réessayer dans quelques instants." />;
   if (!valeur) return <div className="min-h-screen flex items-center justify-center text-stone-500">Chargement…</div>;
 
-  const { boutique, disponible, afficher_mention } = infos;
+  const { boutique, disponible, afficher_mention, en_preparation } = infos;
   const couleur = boutique.couleur_principale || COULEUR_PAR_DEFAUT;
 
   return (
@@ -89,7 +89,7 @@ const VitrineLayout = () => {
         {estProprietaire && <BarreProprietaire />}
         <EnTeteBoutique slug={slug} boutique={boutique} />
         <main className="flex-grow">
-          <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible />}</ErrorBoundary>
+          <ErrorBoundary>{disponible || surSuivi ? <Outlet /> : <Indisponible enPreparation={!!en_preparation} estProprietaire={estProprietaire} />}</ErrorBoundary>
         </main>
         <PiedBoutique boutique={boutique} afficherMention={afficher_mention} />
         <BoutonWhatsApp numero={boutique.whatsapp} nomBoutique={boutique.nom} />
