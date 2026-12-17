@@ -7,6 +7,7 @@ const { signerJeton2fa, verifierJeton2fa } = require('../../core/jwt');
 const { verifierMotDePasse } = require('../../core/password');
 const totp = require('../../core/totp');
 const evenements = require('../notifications/evenements');
+const securite = require('./securite.service');
 
 // auth.service importe ce module : on le charge à l'appel pour éviter une dépendance circulaire.
 const auth = () => require('./auth.service');
@@ -36,7 +37,10 @@ async function adminDuJeton(jeton) {
   return u;
 }
 
-const compterEchec = (id) => prismaAdmin.utilisateur.update({ where: { id }, data: { totp_echecs: { increment: 1 } } });
+async function compterEchec(u) {
+  await prismaAdmin.utilisateur.update({ where: { id: u.id }, data: { totp_echecs: { increment: 1 } } });
+  await securite.noterEchec({ utilisateur: u, type: 'code_2fa' });
+}
 
 async function preparer({ jeton_2fa }) {
   const u = await adminDuJeton(jeton_2fa);
@@ -54,7 +58,7 @@ async function activer({ jeton_2fa, code }) {
   }
   const pas = totp.verifierCode(totp.dechiffrer(u.totp_secret_attente), code);
   if (pas === null) {
-    await compterEchec(u.id);
+    await compterEchec(u);
     throw codeInvalide();
   }
   const { codes, hashes } = totp.genererCodesSecours();
@@ -97,7 +101,7 @@ async function verifier({ jeton_2fa, code }) {
   const u = await adminDuJeton(jeton_2fa);
   if (!u.totp_active_le) throw jetonInvalide();
   if (!(await consommerCode(u, code))) {
-    await compterEchec(u.id);
+    await compterEchec(u);
     throw codeInvalide('Code incorrect. Tapez le code à 6 chiffres de votre application, ou un code de secours.');
   }
   return auth().ouvrirSession(u);

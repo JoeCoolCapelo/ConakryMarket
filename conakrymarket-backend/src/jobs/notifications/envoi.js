@@ -128,4 +128,13 @@ async function purgerNotifications(maintenant = new Date()) {
   return { supprimees: count };
 }
 
-module.exports = { envoyerNotifications, purgerNotifications, BAIL_MS, DELAIS_MS, MAX_TENTATIVES };
+// Journal des connexions ratées : gardé 30 jours (il ne sert qu'aux alertes récentes).
+const RETENTION_ECHECS_MS = 30 * 24 * 3_600_000;
+async function purgerEchecsConnexion(maintenant = new Date()) {
+  const { count } = await prismaAdmin.echecConnexion.deleteMany({
+    where: { cree_le: { lt: new Date(maintenant.getTime() - RETENTION_ECHECS_MS) } },
+  });
+  return { supprimes: count };
+}
+
+module.exports = { envoyerNotifications, purgerNotifications, purgerEchecsConnexion, BAIL_MS, DELAIS_MS, MAX_TENTATIVES };

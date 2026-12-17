@@ -8,6 +8,7 @@ const { randomBytes, createHash } = require('crypto');
 const evenements = require('../notifications/evenements');
 const { slugifier, validerSlug, trouverSlugLibre } = require('../boutiques/slug');
 const deuxFacteurs = require('./deuxFacteurs.service');
+const securite = require('./securite.service');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const DUREE_ESSAI_PAR_DEFAUT = 14;
@@ -151,7 +152,10 @@ async function connecter({ email, mot_de_passe }) {
     select: { ...CHAMPS_USER, mot_de_passe_hash: true },
   });
   const valide = await verifierMotDePasse(mot_de_passe, trouve ? trouve.mot_de_passe_hash : await obtenirHashFactice());
-  if (!trouve || !valide) throw erreurIdentifiants();
+  if (!trouve || !valide) {
+    await securite.noterEchec({ utilisateur: trouve, type: 'mot_de_passe' });
+    throw erreurIdentifiants();
+  }
 
   const { mot_de_passe_hash, ...user } = trouve; // eslint-disable-line no-unused-vars
   // Admin : 2FA obligatoire, la session n'est ouverte qu'après le code (ou l'activation).

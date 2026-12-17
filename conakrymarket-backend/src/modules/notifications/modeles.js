@@ -172,6 +172,31 @@ function bienvenue(d) {
   });
 }
 
+const lienSecuriser = () => ({ libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') });
+
+function echecsRepetes(d) {
+  return composer('Tentatives de connexion sur votre compte', [
+    `Bonjour ${d.nom}, plusieurs mots de passe incorrects viennent d'être tapés pour entrer dans votre compte ConakryMarket.`,
+    'Si c\'est vous, vous n\'avez rien à faire.',
+    'Si ce n\'est pas vous, quelqu\'un essaie peut-être de deviner votre mot de passe : choisissez-en un nouveau, long et difficile à deviner.',
+  ], { lien: lienSecuriser() });
+}
+
+function adminVise(d) {
+  const quoi = d.type === 'code_2fa' ? 'un code de double authentification incorrect' : 'un mot de passe incorrect';
+  return composer('Alerte sécurité : compte admin visé', [
+    `Une tentative de connexion à un compte administrateur a échoué (${quoi}).`,
+    'Si ce n\'est pas vous, changez le mot de passe du compte admin. Les autres tentatives de l\'heure ne déclenchent pas de nouvel email.',
+  ], { lien: lienSecuriser() });
+}
+
+function attaqueMasse(d) {
+  return composer('Alerte sécurité : attaque en cours', [
+    `${d.echecs} échecs de connexion en 10 minutes sur ConakryMarket, visant ${d.comptes} compte(s) existant(s).`,
+    'Un robot essaie probablement des mots de passe volés. Les comptes restent protégés par les limites de tentatives ; surveillez les prochaines alertes.',
+  ]);
+}
+
 function deuxFacteursActive(d) {
   return composer('Double authentification activée', [
     `Bonjour ${d.nom}, la double authentification vient d'être activée sur votre compte ConakryMarket.`,
@@ -197,6 +222,7 @@ function confirmationEmail(d) {
 }
 
 module.exports = {
+  echecsRepetes, adminVise, attaqueMasse,
   bienvenue, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,

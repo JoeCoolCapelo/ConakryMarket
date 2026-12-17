@@ -1,7 +1,7 @@
 // Tâches périodiques du serveur. Chaque heure : statuts d'abonnement, expiration des commandes et purge des
 // notifications, chacune sous son verrou. Chaque minute : envoi des notifications (bail par ligne, sans verrou global).
 const { expirerCommandes } = require('./expirationCommandes');
-const { envoyerNotifications, purgerNotifications } = require('./notifications/envoi');
+const { envoyerNotifications, purgerNotifications, purgerEchecsConnexion } = require('./notifications/envoi');
 const { recalculerStatuts } = require('./statutsAbonnements');
 const { executerSousVerrou } = require('./verrou');
 
@@ -24,6 +24,7 @@ async function tachePurgeNotifications() {
   if (resultat && resultat.supprimees > 0) {
     console.log(`Purge des notifications : ${resultat.supprimees} supprimée(s)`);
   }
+  await executerSousVerrou('purge_echecs_connexion', () => purgerEchecsConnexion());
 }
 
 async function tacheEnvoiNotifications() {

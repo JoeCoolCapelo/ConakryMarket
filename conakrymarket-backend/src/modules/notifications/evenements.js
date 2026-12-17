@@ -126,6 +126,29 @@ async function confirmationEmail(db, { utilisateur_id, nom, jeton }) {
   });
 }
 
+// Alertes de sécurité (voir modules/auth/securite.service.js). Les clés portent une tranche de temps :
+// au plus une alerte par compte et par jour, ou par heure pour l'admin.
+async function echecsRepetes(db, { utilisateur_id, nom, jour }) {
+  await enfiler(db, {
+    type: 'auth.echecs_repetes', destinataire: { utilisateur_id },
+    modele: modeles.echecsRepetes({ nom }), cle: `auth.echecs_repetes:${utilisateur_id}:${jour}`,
+  });
+}
+
+async function adminVise(db, { type, heure }) {
+  await enfiler(db, {
+    type: 'securite.admin_vise', destinataire: { role: 'admin' },
+    modele: modeles.adminVise({ type }), cle: `securite.admin_vise:${heure}`,
+  });
+}
+
+async function attaqueMasse(db, { echecs, comptes, heure }) {
+  await enfiler(db, {
+    type: 'securite.attaque_masse', destinataire: { role: 'admin' },
+    modele: modeles.attaqueMasse({ echecs, comptes }), cle: `securite.attaque_masse:${heure}`,
+  });
+}
+
 // Alertes 2FA : le titulaire voit tout de suite si quelqu'un d'autre a modifié la protection de son compte.
 async function deuxFacteursActive(db, { utilisateur_id, nom }) {
   await enfiler(db, { type: 'auth.2fa_active', destinataire: { utilisateur_id }, modele: modeles.deuxFacteursActive({ nom }), cle: null });
@@ -143,6 +166,7 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
+  echecsRepetes, adminVise, attaqueMasse,
   boutiqueCreee, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };

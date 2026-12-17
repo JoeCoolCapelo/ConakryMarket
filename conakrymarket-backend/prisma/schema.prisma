@@ -104,6 +104,7 @@ model Utilisateur {
   boutiques           Boutique[]
   abonnements_valides Abonnement[]
   notifications       Notification[]
+  echecs_connexion    EchecConnexion[]
 
   @@map("utilisateurs")
 }
@@ -468,4 +469,18 @@ model PromotionProduit {
   @@id([promotion_id, produit_id])
   @@index([boutique_id, produit_id])
   @@map("promotion_produits")
+}
+
+// Journal des connexions ratées (mot de passe ou code 2FA) : sert aux alertes de sécurité. Ni IP ni email.
+model EchecConnexion {
+  id             String   @id @default(uuid()) @db.Uuid
+  utilisateur_id String?  @db.Uuid
+  type           String
+  cree_le        DateTime @default(now()) @db.Timestamptz(6)
+
+  utilisateur Utilisateur? @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([cree_le])
+  @@index([utilisateur_id, cree_le])
+  @@map("echecs_connexion")
 }

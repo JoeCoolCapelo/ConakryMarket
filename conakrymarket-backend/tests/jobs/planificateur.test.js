@@ -1,6 +1,6 @@
 jest.mock('../../src/jobs/expirationCommandes', () => ({ expirerCommandes: jest.fn() }));
 jest.mock('../../src/jobs/statutsAbonnements', () => ({ recalculerStatuts: jest.fn() }));
-jest.mock('../../src/jobs/notifications/envoi', () => ({ envoyerNotifications: jest.fn(), purgerNotifications: jest.fn() }));
+jest.mock('../../src/jobs/notifications/envoi', () => ({ envoyerNotifications: jest.fn(), purgerNotifications: jest.fn(), purgerEchecsConnexion: jest.fn() }));
 jest.mock('../../src/jobs/verrou', () => ({ executerSousVerrou: jest.fn(async (nom, fn) => ({ execute: true, resultat: await fn() })) }));
 const { expirerCommandes } = require('../../src/jobs/expirationCommandes');
 const { recalculerStatuts } = require('../../src/jobs/statutsAbonnements');
@@ -68,7 +68,7 @@ test('les tâches horaires tournent à chaque passage, chacune sous son verrou',
   expect(recalculerStatuts).toHaveBeenCalledTimes(1);
   expect(expirerCommandes).toHaveBeenCalledTimes(1);
   expect(purgerNotifications).toHaveBeenCalledTimes(1);
-  expect(executerSousVerrou.mock.calls.map((c) => c[0])).toEqual(['statuts_abonnements', 'expiration_commandes', 'purge_notifications']);
+  expect(executerSousVerrou.mock.calls.map((c) => c[0])).toEqual(['statuts_abonnements', 'expiration_commandes', 'purge_notifications', 'purge_echecs_connexion']);
 });
 
 test("le rejet de la première tâche n'empêche pas la seconde", async () => {
