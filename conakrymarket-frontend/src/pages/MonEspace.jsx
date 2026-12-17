@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { FiChevronRight, FiShoppingBag, FiX } from 'react-icons/fi';
+import { FiChevronRight, FiHome, FiShoppingBag, FiX } from 'react-icons/fi';
 import BoutonInstaller from '../components/BoutonInstaller';
 import { espaceDuRole } from '../routes/Gardes';
 import { infosBoutique } from '../services/vitrine';
@@ -128,9 +128,16 @@ const MonEspace = () => {
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className="bg-white border-b border-stone-100">
-        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center gap-3">
-          <img src="/icones/icone-192.png" alt="" className="w-9 h-9 rounded-xl" />
-          <span className="font-bold text-lg">ConakryMarket</span>
+        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          {/* Dans l'appli installée il n'y a pas de barre d'adresse : ce lien est le seul retour vers l'accueil public. */}
+          <Link to="/" className="flex items-center gap-3">
+            <img src="/icones/icone-192.png" alt="" className="w-9 h-9 rounded-xl" />
+            <span className="font-bold text-lg">ConakryMarket</span>
+          </Link>
+          <Link to="/" className="flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-primary px-3 py-2 rounded-full hover:bg-stone-100">
+            <FiHome aria-hidden="true" />
+            Accueil
+          </Link>
         </div>
       </header>
 

@@ -193,3 +193,12 @@ describe('Retrouver une boutique', () => {
     expect(screen.getByLabelText('Retrouver une boutique')).toBeInTheDocument();
   });
 });
+
+describe('Espace client : retour vers l’accueil public', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('un lien « Accueil » ramène à la page d’accueil publique', () => {
+    monterEspace();
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
+  });
+});
