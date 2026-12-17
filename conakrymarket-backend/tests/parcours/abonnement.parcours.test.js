@@ -40,6 +40,11 @@ describe('parcours abonnement', () => {
     const boutique = await prismaAdmin.boutique.findUniqueOrThrow({ where: { slug } });
     const m = (chemin) => request(app).get(`/api/marchand${chemin}`).set('Authorization', auth);
 
+    // Boutique cachée tant que l'adresse n'est pas confirmée ; le lien de l'email de bienvenue l'ouvre.
+    expect((await request(app).get(`/api/vitrine/${slug}`)).body.en_preparation).toBe(true);
+    const bienvenue = await prismaAdmin.notification.findFirstOrThrow({ where: { type: 'boutique.bienvenue' } });
+    const jeton = bienvenue.contenu_html.match(/confirmer-email#([A-Za-z0-9_-]+)/)[1];
+    expect((await request(app).post('/api/auth/confirmer-email').send({ jeton })).status).toBe(200);
     expect((await request(app).get(`/api/vitrine/${slug}`)).body.disponible).toBe(true);
     const creation = await request(app).post('/api/marchand/produits').set('Authorization', auth)
       .send({ nom: 'Pagne wax', prix: 15000, stock: 20 });

@@ -11,7 +11,7 @@ const handler = (fn, statut = 200) => async (req, res, next) => {
   }
 };
 
-const infosBoutique = handler((req) => service.lireInfosPubliques(req.boutique, req.boutiqueDisponible));
+const infosBoutique = handler((req) => service.lireInfosPubliques(req.boutique, req.boutiqueDisponible, req.boutiqueEnPreparation));
 const categories = handler((req) => catalogue.listerCategories(req.boutique));
 const produits = handler((req) => catalogue.listerProduits(req.boutique, req.query));
 const produit = handler((req) => catalogue.lireProduit(req.boutique, req.params.produitSlug));

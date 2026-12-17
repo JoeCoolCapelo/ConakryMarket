@@ -10,7 +10,7 @@ const CHAMPS_PUBLICS = [
   'photos_accueil', 'cadrage_accueil', 'assombrissement_accueil', 'horaires', 'infos_livraison',
 ];
 
-async function lireInfosPubliques(boutique, disponible) {
+async function lireInfosPubliques(boutique, disponible, enPreparation = false) {
   return withBoutique(boutique.id, async (tx) => {
     const formule = boutique.formule_id
       ? await tx.formule.findUnique({ where: { id: boutique.formule_id } })
@@ -28,6 +28,7 @@ async function lireInfosPubliques(boutique, disponible) {
     return {
       boutique: Object.fromEntries(CHAMPS_PUBLICS.map((k) => [k, boutique[k]])),
       disponible,
+      en_preparation: enPreparation,
       afficher_mention: !(formule && formule.retirer_mention),
       moyens_paiement: moyens,
       promotion: promo
