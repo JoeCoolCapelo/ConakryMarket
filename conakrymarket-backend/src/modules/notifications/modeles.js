@@ -13,7 +13,8 @@
 //  - boutiqueDebloquee : { boutique_nom }
 //  - motDePasseOublie : { nom, jeton }
 //  - motDePasseModifie : { nom }
-//  - bienvenue : { nom, boutique_nom, boutique_slug, date_fin_essai (Date), duree_essai_jours }
+//  - bienvenue : { nom, boutique_nom, boutique_slug, date_fin_essai (Date), duree_essai_jours, jeton }
+//  - confirmationEmail : { nom, jeton }
 const { echapperHtml: h, ligneSujet, formaterGnf, lienFrontend } = require('./format');
 
 const date = (d) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
@@ -147,13 +148,18 @@ function motDePasseModifie(d) {
   ], { lien: { libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') } });
 }
 
-// Envoyé à la création de la boutique (inscription du vendeur).
+// Lien de confirmation de l'adresse : jeton après « # » (jamais envoyé au serveur ni dans l'en-tête Referer).
+const lienConfirmation = (jeton) => lienFrontend(`/confirmer-email#${encodeURIComponent(jeton)}`);
+
+// Envoyé à la création de la boutique (inscription du vendeur). Porte le lien de confirmation de l'adresse :
+// la boutique reste cachée au public tant qu'elle n'est pas confirmée.
 function bienvenue(d) {
   const vitrine = lienFrontend(`/b/${encodeURIComponent(d.boutique_slug)}`);
   return composer(`Bienvenue sur ConakryMarket - ${d.boutique_nom}`, [
     `Bienvenue ${d.nom} ! Votre boutique ${d.boutique_nom} est créée.`,
     `Son adresse, à partager avec vos clients : ${vitrine}`,
     `Votre essai gratuit dure ${d.duree_essai_jours} jours, jusqu'au ${date(d.date_fin_essai)}. Profitez-en pour tout essayer.`,
+    'Confirmez d\'abord votre adresse email avec le bouton ci-dessous (lien valable 48 heures) : votre boutique ne sera visible par vos clients qu\'après cette confirmation.',
     'Pour bien démarrer :',
   ], {
     liste: [
@@ -162,12 +168,20 @@ function bienvenue(d) {
       'Partagez l\'adresse de votre boutique sur WhatsApp, Facebook et TikTok.',
     ],
     listeNumerotee: true,
-    lien: { libelle: 'Ouvrir mon tableau de bord', url: lienFrontend('/dashboard') },
+    lien: { libelle: 'Confirmer mon adresse', url: lienConfirmation(d.jeton) },
   });
 }
 
+// Renvoi du lien de confirmation, demandé depuis le tableau de bord.
+function confirmationEmail(d) {
+  return composer('Confirmez votre adresse email', [
+    `Bonjour ${d.nom}, confirmez votre adresse email pour publier votre boutique sur ConakryMarket.`,
+    'Ce lien est valable 48 heures. Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet email.',
+  ], { lien: { libelle: 'Confirmer mon adresse', url: lienConfirmation(d.jeton) } });
+}
+
 module.exports = {
-  bienvenue,
+  bienvenue, confirmationEmail,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,
   boutiqueBloquee, boutiqueDebloquee, motDePasseOublie, motDePasseModifie,

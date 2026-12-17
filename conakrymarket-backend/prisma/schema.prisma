@@ -88,6 +88,9 @@ model Utilisateur {
   reset_token_hash        String?
   reset_token_expire      DateTime? @db.Timestamptz(6)
   mot_de_passe_modifie_le DateTime? @db.Timestamptz(6)
+  email_verifie_le        DateTime? @db.Timestamptz(6) // null : adresse pas encore confirmée (boutique cachée)
+  verif_email_hash        String?
+  verif_email_expire      DateTime? @db.Timestamptz(6)
   cree_le                 DateTime  @default(now()) @db.Timestamptz(6)
   modifie_le              DateTime  @updatedAt @db.Timestamptz(6)
 

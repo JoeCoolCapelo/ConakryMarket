@@ -37,6 +37,7 @@ describe('POST /api/auth/inscription', () => {
       email: 'awa@mail.com',
       telephone: '+224620000000',
       role: 'marchand',
+      email_verifie: false,
     });
     expect(r.body.boutique.slug).toBe('epicerie-chez-fanta');
     expect(r.body.boutique.nom).toBe('Épicerie Chez Fanta');
@@ -327,7 +328,7 @@ describe('PATCH /api/auth/moi', () => {
     const { body } = await inscrire(p());
     const r = await modifier(body.token, { nom: 'Awa Diallo', telephone: '+224 621 11 22 33' });
     expect(r.status).toBe(200);
-    expect(r.body.user).toEqual({ id: body.user.id, nom: 'Awa Diallo', email: 'awa@mail.com', telephone: '+224 621 11 22 33', role: 'marchand' });
+    expect(r.body.user).toEqual({ id: body.user.id, nom: 'Awa Diallo', email: 'awa@mail.com', telephone: '+224 621 11 22 33', role: 'marchand', email_verifie: false });
     const bd = await prismaAdmin.utilisateur.findUnique({ where: { id: body.user.id } });
     expect(bd.nom).toBe('Awa Diallo');
     expect(bd.telephone).toBe('+224 621 11 22 33');

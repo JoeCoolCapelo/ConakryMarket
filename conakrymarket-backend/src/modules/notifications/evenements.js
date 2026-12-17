@@ -106,14 +106,23 @@ async function motDePasseOublie(db, { utilisateur_id, nom, jeton }) {
 }
 
 // Bienvenue au vendeur, enfilé dans la transaction d'inscription (rien n'est envoyé si l'inscription échoue).
-async function boutiqueCreee(db, { utilisateur, boutique, duree_essai_jours }) {
+// Sensible : il porte le lien de confirmation de l'adresse (contenu supprimé après l'envoi).
+async function boutiqueCreee(db, { utilisateur, boutique, duree_essai_jours, jeton }) {
   await enfiler(db, {
     type: 'boutique.bienvenue', destinataire: { utilisateur_id: utilisateur.id },
     modele: modeles.bienvenue({
       nom: utilisateur.nom, boutique_nom: boutique.nom, boutique_slug: boutique.slug,
-      date_fin_essai: boutique.date_fin_essai, duree_essai_jours,
+      date_fin_essai: boutique.date_fin_essai, duree_essai_jours, jeton,
     }),
-    cle: `boutique.bienvenue:${boutique.id}`,
+    cle: `boutique.bienvenue:${boutique.id}`, sensible: true,
+  });
+}
+
+// Renvoi du lien de confirmation de l'adresse : sensible, sans déduplication.
+async function confirmationEmail(db, { utilisateur_id, nom, jeton }) {
+  await enfiler(db, {
+    type: 'auth.confirmation_email', destinataire: { utilisateur_id },
+    modele: modeles.confirmationEmail({ nom, jeton }), cle: null, sensible: true,
   });
 }
 
@@ -125,6 +134,6 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
-  boutiqueCreee, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  boutiqueCreee, confirmationEmail, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };

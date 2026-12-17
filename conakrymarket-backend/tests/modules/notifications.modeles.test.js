@@ -105,14 +105,15 @@ describe('modèles', () => {
     expect(m.texte).toContain('http://localhost:5173/mot-de-passe-oublie');
   });
 
-  test('bienvenue : adresse de la boutique, fin de l’essai, étapes numérotées et bouton vers le tableau de bord', () => {
+  test('bienvenue : adresse de la boutique, fin de l’essai, étapes numérotées et bouton de confirmation de l’adresse', () => {
     const m = modeles.bienvenue({ nom: 'Fanta', boutique_nom: 'Mode <Fanta>', boutique_slug: 'mode-fanta',
-      date_fin_essai: new Date('2027-01-31T00:00:00Z'), duree_essai_jours: 14 });
+      date_fin_essai: new Date('2027-01-31T00:00:00Z'), duree_essai_jours: 14, jeton: 'abc_DEF-123' });
     expect(m.sujet).toBe('Bienvenue sur ConakryMarket - Mode <Fanta>');
     expect(m.texte).toContain('http://localhost:5173/b/mode-fanta');
     expect(m.texte).toContain('14 jours, jusqu\'au 31 janvier 2027');
     expect(m.texte).toContain('1. Ajoutez votre logo');
-    expect(m.texte).toContain('Ouvrir mon tableau de bord : http://localhost:5173/dashboard');
+    expect(m.texte).toContain('Confirmer mon adresse : http://localhost:5173/confirmer-email#abc_DEF-123');
+    expect(m.texte).toContain('ne sera visible par vos clients qu\'après cette confirmation');
     expect(m.html).toContain('<ol');
     expect(m.html).toContain('Mode &lt;Fanta&gt;');
     expect(m.html).not.toContain('Mode <Fanta>');

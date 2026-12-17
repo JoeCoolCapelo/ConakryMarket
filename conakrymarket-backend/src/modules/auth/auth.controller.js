@@ -31,4 +31,12 @@ const reinitialiserMotDePasse = capturer(async (req, res) => {
   res.status(200).json(await service.reinitialiserMotDePasse(req.body));
 });
 
-module.exports = { inscription, connexion, moi, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };
+const confirmerEmail = capturer(async (req, res) => {
+  res.status(200).json(await service.confirmerEmail(req.body));
+});
+
+const renvoyerConfirmation = capturer(async (req, res) => {
+  res.status(200).json(await service.renvoyerConfirmation(req.user));
+});
+
+module.exports = { confirmerEmail, renvoyerConfirmation, inscription, connexion, moi, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };

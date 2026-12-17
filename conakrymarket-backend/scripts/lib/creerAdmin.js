@@ -25,6 +25,7 @@ async function creerOuPromouvoirAdmin(prisma, { email, nom, motDePasse, reinitia
         email: mail,
         mot_de_passe_hash: await hacherMotDePasse(motDePasse),
         role: 'admin',
+        email_verifie_le: new Date(),
       },
       select,
     });

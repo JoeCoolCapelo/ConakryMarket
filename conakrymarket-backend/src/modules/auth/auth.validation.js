@@ -60,4 +60,6 @@ const reinitialiserMotDePasse = z
   })
   .strict();
 
-module.exports = { inscription, connexion, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };
+const confirmerEmail = z.object({ jeton: z.string().min(1).max(200) }).strict();
+
+module.exports = { inscription, connexion, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse, confirmerEmail };

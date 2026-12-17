@@ -27,7 +27,7 @@ async function creerBoutiqueDeBase(prisma, def, hash, donnees) {
   if (existante) return { boutique: existante, creee: false };
   const email = `${def.slug}@${DOMAINE_EMAIL}`;
   const proprietaire = (await prisma.utilisateur.findUnique({ where: { email } })) ?? await prisma.utilisateur.create({
-    data: { nom: `Marchand ${def.nom}`, email, telephone: def.telephone, mot_de_passe_hash: hash, role: 'marchand' },
+    data: { nom: `Marchand ${def.nom}`, email, telephone: def.telephone, mot_de_passe_hash: hash, role: 'marchand', email_verifie_le: new Date() },
   });
   const boutique = await prisma.boutique.create({
     data: {

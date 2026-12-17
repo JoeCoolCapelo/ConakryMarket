@@ -14,6 +14,7 @@ async function creerMarchand(overrides = {}) {
       email: `marchand-${u}@test.local`,
       mot_de_passe_hash: 'hash-de-test',
       role: 'marchand',
+      email_verifie_le: new Date(),
       ...overrides,
     },
   });

@@ -22,7 +22,17 @@ const DUREE_MIN_REPONSE_OUBLI_MS = process.env.NODE_ENV === 'test' ? 0 : 800;
 const patienterJusqua = (instant) => new Promise((r) => setTimeout(r, Math.max(0, instant - Date.now())));
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true };
+// Confirmation de l'adresse email : lien valable 48 h, au plus 5 renvois par 24 h.
+const VALIDITE_CONFIRMATION_MS = 48 * HEURE_MS;
+const MAX_CONFIRMATIONS_PAR_JOUR = 5;
+const PLAFOND_CONFIRMATION = Symbol('plafond_confirmation');
+const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true, email_verifie_le: true };
+
+// Forme publique du compte : la date de confirmation devient un simple booléen.
+function versCompte(user) {
+  const { email_verifie_le, ...reste } = user;
+  return { ...reste, email_verifie: !!email_verifie_le };
+}
 const CHAMPS_BOUTIQUE = { id: true, slug: true, nom: true, statut: true, date_fin_essai: true };
 
 const MESSAGES = {
@@ -50,6 +60,12 @@ async function lireDureeEssaiJours(tx) {
   return Number.isFinite(jours) && jours > 0 ? jours : DUREE_ESSAI_PAR_DEFAUT;
 }
 
+const hacherJeton = (jeton) => createHash('sha256').update(jeton).digest('hex');
+const nouveauJetonConfirmation = () => {
+  const jeton = randomBytes(32).toString('base64url');
+  return { jeton, data: { verif_email_hash: hacherJeton(jeton), verif_email_expire: new Date(Date.now() + VALIDITE_CONFIRMATION_MS) } };
+};
+
 function creerCompte({ nom, email, telephone, hash, boutique }) {
   return prismaAdmin.$transaction(async (tx) => {
     if (await tx.utilisateur.findUnique({ where: { email }, select: { id: true } })) throw erreurEmailUtilise();
@@ -68,8 +84,9 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
     }
     const dureeEssai = await lireDureeEssaiJours(tx);
 
+    const confirmation = nouveauJetonConfirmation();
     const user = await tx.utilisateur.create({
-      data: { nom, email, telephone, mot_de_passe_hash: hash, role: 'marchand' },
+      data: { nom, email, telephone, mot_de_passe_hash: hash, role: 'marchand', ...confirmation.data },
       select: CHAMPS_USER,
     });
     const nouvelleBoutique = await tx.boutique.create({
@@ -84,7 +101,9 @@ function creerCompte({ nom, email, telephone, hash, boutique }) {
       },
       select: CHAMPS_BOUTIQUE,
     });
-    await evenements.boutiqueCreee(tx, { utilisateur: user, boutique: nouvelleBoutique, duree_essai_jours: dureeEssai });
+    await evenements.boutiqueCreee(tx, {
+      utilisateur: user, boutique: nouvelleBoutique, duree_essai_jours: dureeEssai, jeton: confirmation.jeton,
+    });
     return { user, boutique: nouvelleBoutique };
   }, { maxWait: 5000, timeout: 10000 });
 }
@@ -99,7 +118,7 @@ async function inscrire({ nom, email, telephone, mot_de_passe, boutique }) {
   for (let tentative = 1; ; tentative++) {
     try {
       const { user, boutique: b } = await creerCompte({ nom, email, telephone, hash, boutique });
-      return { token: signerJeton({ sub: user.id, role: user.role }), user, boutique: b };
+      return { token: signerJeton({ sub: user.id, role: user.role }), user: versCompte(user), boutique: b };
     } catch (err) {
       const champ = champEnConflit(err);
       if (champ === 'email') throw erreurEmailUtilise();
@@ -134,11 +153,11 @@ async function connecter({ email, mot_de_passe }) {
   if (!trouve || !valide) throw erreurIdentifiants();
 
   const { mot_de_passe_hash, ...user } = trouve; // eslint-disable-line no-unused-vars
-  return { token: signerJeton({ sub: user.id, role: user.role }), user, boutique: await boutiqueDe(user.id) };
+  return { token: signerJeton({ sub: user.id, role: user.role }), user: versCompte(user), boutique: await boutiqueDe(user.id) };
 }
 
 async function profil(user) {
-  return { user, boutique: await boutiqueDe(user.id) };
+  return { user: versCompte(user), boutique: await boutiqueDe(user.id) };
 }
 
 async function modifierProfil(userId, { nom, telephone }) {
@@ -147,7 +166,7 @@ async function modifierProfil(userId, { nom, telephone }) {
     data: { ...(nom !== undefined && { nom }), ...(telephone !== undefined && { telephone }) },
     select: CHAMPS_USER,
   });
-  return { user };
+  return { user: versCompte(user) };
 }
 
 // 400 (et non 401) si l'actuel est faux : le frontend ne doit pas déconnecter l'utilisateur.
@@ -177,8 +196,6 @@ async function changerMotDePasse(userId, { actuel, nouveau }) {
 }
 
 const MESSAGE_LIEN_ENVOYE = 'Si un compte existe pour cet email, un lien de réinitialisation vient d’être envoyé.';
-const hacherJeton = (jeton) => createHash('sha256').update(jeton).digest('hex');
-
 // Réponse identique que le compte existe ou non. Seul le SHA-256 du jeton est stocké.
 async function demanderReinitialisation({ email }) {
   const finAuPlusTot = Date.now() + DUREE_MIN_REPONSE_OUBLI_MS;
@@ -244,6 +261,54 @@ async function reinitialiserMotDePasse({ jeton, mot_de_passe }) {
   return { message: 'Mot de passe modifié. Vous pouvez vous connecter.' };
 }
 
+// Usage unique : l'updateMany est gardé par le hash et l'expiration, un second clic ne trouve plus rien.
+async function confirmerEmail({ jeton }) {
+  const { count } = await prismaAdmin.utilisateur.updateMany({
+    where: { verif_email_hash: hacherJeton(jeton), verif_email_expire: { gt: new Date() } },
+    data: { email_verifie_le: new Date(), verif_email_hash: null, verif_email_expire: null },
+  });
+  if (count === 0) {
+    throw new AppError('Ce lien de confirmation n\'est plus valable. Demandez-en un nouveau depuis votre tableau de bord.', 400, 'LIEN_INVALIDE');
+  }
+  return { message: 'Adresse email confirmée : votre boutique est maintenant visible.' };
+}
+
+// Renvoi demandé depuis le tableau de bord. Même garde que la réinitialisation : 2 min entre deux envois
+// (vérifiée dans l'UPDATE, donc deux clics simultanés n'envoient qu'un email) et plafond sur 24 h glissantes.
+async function renvoyerConfirmation(user) {
+  if (user.email_verifie_le) return { message: 'Votre adresse email est déjà confirmée.' };
+  const tropTot = () => new AppError('Un email vient d\'être envoyé. Patientez quelques minutes avant d\'en demander un autre.', 429, 'TROP_DE_REQUETES');
+  const maintenant = Date.now();
+  const { jeton, data } = nouveauJetonConfirmation();
+  try {
+    await prismaAdmin.$transaction(async (tx) => {
+      const { count } = await tx.utilisateur.updateMany({
+        where: {
+          id: user.id,
+          email_verifie_le: null,
+          OR: [
+            { verif_email_expire: null },
+            { verif_email_expire: { lte: new Date(maintenant + VALIDITE_CONFIRMATION_MS - DELAI_ENTRE_DEMANDES_MS) } },
+          ],
+        },
+        data,
+      });
+      if (count === 0) throw tropTot();
+      const envoyes = await tx.notification.count({
+        where: { type: 'auth.confirmation_email', destinataire_utilisateur_id: user.id, cree_le: { gt: new Date(maintenant - 24 * HEURE_MS) } },
+      });
+      if (envoyes >= MAX_CONFIRMATIONS_PAR_JOUR) throw PLAFOND_CONFIRMATION;
+      await evenements.confirmationEmail(tx, { utilisateur_id: user.id, nom: user.nom, jeton });
+    });
+  } catch (err) {
+    if (err === PLAFOND_CONFIRMATION) {
+      throw new AppError('Trop d\'emails envoyés aujourd\'hui. Réessayez demain ou vérifiez vos courriers indésirables.', 429, 'TROP_DE_REQUETES');
+    }
+    throw err;
+  }
+  return { message: 'Email de confirmation envoyé.' };
+}
+
 // Utilisé par le middleware protect : null si l'id est invalide ou l'utilisateur supprimé.
 // iat (secondes) : un jeton émis avant le dernier changement de mot de passe est refusé.
 async function trouverUtilisateurActif(id, iat) {
@@ -257,5 +322,6 @@ async function trouverUtilisateurActif(id, iat) {
 
 module.exports = {
   inscrire, connecter, profil, modifierProfil, changerMotDePasse, demanderReinitialisation, reinitialiserMotDePasse,
+  confirmerEmail, renvoyerConfirmation,
   trouverUtilisateurActif,
 };
