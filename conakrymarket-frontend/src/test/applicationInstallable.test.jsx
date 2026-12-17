@@ -2,12 +2,15 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import api from '../services/api';
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer, { connecte, deconnecte } from '../store/authSlice';
 import MonEspace from '../pages/MonEspace';
 import BoutonInstaller from '../components/BoutonInstaller';
-import { lireBoutiqueVendeur, lireBoutiquesVisitees, retenirBoutiqueVendeur, retenirBoutiqueVisitee } from '../utils/boutiquesVisitees';
+import {
+  extraireSlugBoutique, lireBoutiqueVendeur, lireBoutiquesVisitees, retenirBoutiqueVendeur, retenirBoutiqueVisitee,
+} from '../utils/boutiquesVisitees';
 import { infosBoutique, monter as monterVitrine, repondre } from './vitrineHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -131,5 +134,69 @@ describe('bouton « Installer ConakryMarket »', () => {
     fireEvent.click(screen.getByRole('button', { name: /Installer ConakryMarket/ }));
     expect(screen.getByRole('dialog', { name: 'Installer ConakryMarket' })).toBeInTheDocument();
     expect(screen.getByText("Choisissez « Sur l'écran d'accueil ».")).toBeInTheDocument();
+  });
+});
+
+describe('Retrouver une boutique', () => {
+  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
+
+  const monterAvecRoutes = () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    return render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/app']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/app" element={<MonEspace />} />
+            <Route path="/b/:slug" element={<Lieu />} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    );
+  };
+  const Lieu = () => <p>Boutique ouverte : {useLocation().pathname}</p>;
+
+  it('lit le lien complet, le chemin ou l’identifiant seul', () => {
+    expect(extraireSlugBoutique('https://conakrymarket-mhku.onrender.com/b/capelo-s-shop')).toBe('capelo-s-shop');
+    expect(extraireSlugBoutique('conakrymarket-mhku.onrender.com/b/Capelo-S-Shop/produits?x=1')).toBe('capelo-s-shop');
+    expect(extraireSlugBoutique('  capelo-s-shop  ')).toBe('capelo-s-shop');
+    expect(extraireSlugBoutique('Capelo shop')).toBeNull();
+    expect(extraireSlugBoutique('')).toBeNull();
+  });
+
+  it('lien valide : vérifie la boutique puis l’ouvre', async () => {
+    repondre({ '/vitrine/mode-fanta': infosBoutique() });
+    monterAvecRoutes();
+    fireEvent.change(screen.getByLabelText('Retrouver une boutique'), { target: { value: 'https://exemple.com/b/mode-fanta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect(await screen.findByText('Boutique ouverte : /b/mode-fanta')).toBeInTheDocument();
+  });
+
+  it('texte qui n’est pas un lien : aide, sans appel au serveur', () => {
+    monterAvecRoutes();
+    fireEvent.change(screen.getByLabelText('Retrouver une boutique'), { target: { value: 'Mode Fanta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Collez le lien de la boutique');
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it('boutique inexistante : message clair, on reste sur la page', async () => {
+    repondre({ '/vitrine/inconnue': Object.assign(new Error('404'), { response: { status: 404 } }) });
+    monterAvecRoutes();
+    fireEvent.change(screen.getByLabelText('Retrouver une boutique'), { target: { value: '/b/inconnue' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Aucune boutique ne correspond à ce lien');
+    expect(screen.queryByText(/Boutique ouverte/)).toBeNull();
+  });
+
+  it('aussi proposé quand la liste contient déjà des boutiques', () => {
+    retenirBoutiqueVisitee({ slug: 'mode-fanta', nom: 'Mode Fanta' });
+    monterEspace();
+    expect(screen.getByLabelText('Retrouver une boutique')).toBeInTheDocument();
+  });
+
+  it('pas sur le téléphone d’un vendeur', () => {
+    retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
+    monterEspace();
+    expect(screen.queryByLabelText('Retrouver une boutique')).toBeNull();
   });
 });

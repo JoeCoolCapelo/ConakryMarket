@@ -53,3 +53,14 @@ export function lireBoutiqueVendeur() {
     return null;
   }
 }
+
+// « Retrouver une boutique » : accepte le lien reçu (avec ou sans https://, avec ou sans sous-page)
+// ou l'identifiant seul (ce qui suit /b/ dans le lien). Pas de recherche par nom : aucune liste publique.
+export function extraireSlugBoutique(saisie) {
+  const texte = (saisie || '').trim();
+  const lien = texte.match(/\/b\/([^/?#\s]+)/i);
+  let slug = lien ? lien[1] : texte;
+  try { slug = decodeURIComponent(slug); } catch { return null; }
+  slug = slug.toLowerCase();
+  return SLUG.test(slug) ? slug : null;
+}
