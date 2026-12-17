@@ -49,7 +49,8 @@ const Footer = () => {
             <h3 className="font-bold text-lg text-accent-dark mb-4">Liens rapides</h3>
             <ul className="space-y-3">
               <li><Link to="/" className="text-gray-500 hover:text-primary transition-colors">Accueil</Link></li>
-              <li><Link to="/connexion" className="text-gray-500 hover:text-primary transition-colors">Connexion</Link></li>
+              <li><Link to="/app" className="text-gray-500 hover:text-primary transition-colors">Espace client</Link></li>
+              <li><Link to="/connexion" className="text-gray-500 hover:text-primary transition-colors">Espace vendeur</Link></li>
               <li><Link to="/inscription" className="text-gray-500 hover:text-primary transition-colors">Créer ma boutique</Link></li>
               <li><Link to="/mot-de-passe-oublie" className="text-gray-500 hover:text-primary transition-colors">Mot de passe oublié</Link></li>
             </ul>

@@ -85,7 +85,9 @@ const Navbar = () => {
               </>
             ) : (
               <>
-                <Link to="/connexion" className={`${couleurLien} transition-colors font-bold text-sm`}>Connexion</Link>
+                {/* Les clients n'ont pas de compte : leur espace liste les boutiques ouvertes sur ce téléphone. */}
+                <Link to="/app" className={`${couleurLien} transition-colors font-bold text-sm`}>Espace client</Link>
+                <Link to="/connexion" className={`${couleurLien} transition-colors font-bold text-sm`}>Espace vendeur</Link>
                 <Link to="/inscription">
                   <motion.button
                     whileHover={{ scale: 1.05 }}
@@ -134,7 +136,8 @@ const Navbar = () => {
                 </div>
               ) : (
                 <div className="pt-6 mt-6 border-t border-gray-100 flex flex-col gap-3">
-                  <Link to="/connexion" className="block text-center px-4 py-3.5 bg-gray-100 text-gray-900 rounded-xl font-bold">Connexion</Link>
+                  <Link to="/app" className="block text-center px-4 py-3.5 bg-gray-100 text-gray-900 rounded-xl font-bold">Espace client</Link>
+                  <Link to="/connexion" className="block text-center px-4 py-3.5 bg-gray-100 text-gray-900 rounded-xl font-bold">Espace vendeur</Link>
                   <Link to="/inscription" className="block text-center px-4 py-3.5 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30">Créer ma boutique</Link>
                 </div>
               )}
