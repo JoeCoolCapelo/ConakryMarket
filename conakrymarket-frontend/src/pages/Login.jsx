@@ -4,6 +4,7 @@ import { FiEye, FiEyeOff } from 'react-icons/fi';
 import CadreAuth, { classeBoutonAuth, classeChampAuth, classeLibelleAuth } from '../components/auth/CadreAuth';
 import { useAuth } from '../hooks/useAuth';
 import { cibleApresConnexion } from '../routes/Gardes';
+import EtapeDeuxFacteurs from '../components/auth/EtapeDeuxFacteurs';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -11,18 +12,35 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [erreur, setErreur] = useState('');
-  const { connexion } = useAuth();
+  const { connexion, ouvrirSession } = useAuth();
+  const [etape2fa, setEtape2fa] = useState(null); // { deux_facteurs: 'requis' | 'a_configurer', jeton_2fa }
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  // URLSearchParams décode `retour`, qu'il arrive encodé (gardes) ou non (intercepteur axios).
+  const allerAuxPages = (user) => navigate(cibleApresConnexion(searchParams.get('retour'), user.role), { replace: true });
+
+  if (etape2fa) {
+    return (
+      <EtapeDeuxFacteurs
+        etape={etape2fa}
+        onSession={(data) => { ouvrirSession(data); allerAuxPages(data.user); }}
+        onRetour={(message) => { setEtape2fa(null); setPassword(''); setErreur(message || ''); }}
+      />
+    );
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setErreur('');
     try {
-      const { user } = await connexion({ email, mot_de_passe: password }, { silencieux: true });
-      // URLSearchParams décode `retour`, qu'il arrive encodé (gardes) ou non (intercepteur axios).
-      navigate(cibleApresConnexion(searchParams.get('retour'), user.role), { replace: true });
+      const data = await connexion({ email, mot_de_passe: password }, { silencieux: true });
+      if (data.deux_facteurs) {
+        setEtape2fa(data);
+        return;
+      }
+      allerAuxPages(data.user);
     } catch (error) {
       setErreur(error?.response?.data?.message || 'Connexion impossible pour le moment. Veuillez réessayer.');
     } finally {

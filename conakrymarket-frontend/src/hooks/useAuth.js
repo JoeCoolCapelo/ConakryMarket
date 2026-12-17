@@ -16,7 +16,11 @@ export const useAuth = () => {
     return data;
   };
 
-  const connexion = async (identifiants, config) => ouvrirSession(await authService.connexion(identifiants, config));
+  // Admin : la réponse ne contient qu'une étape 2FA ({ deux_facteurs, jeton_2fa }), la session s'ouvre après le code.
+  const connexion = async (identifiants, config) => {
+    const data = await authService.connexion(identifiants, config);
+    return data.deux_facteurs ? data : ouvrirSession(data);
+  };
   const inscription = async (donnees, config) => ouvrirSession(await authService.inscription(donnees, config));
 
   const modifierProfil = async (donnees) => {
@@ -46,6 +50,7 @@ export const useAuth = () => {
     modifierProfil,
     changerMotDePasse,
     mettreAJourUtilisateur,
+    ouvrirSession,
     deconnexion,
   };
 };
