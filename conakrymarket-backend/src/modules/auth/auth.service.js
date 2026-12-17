@@ -146,7 +146,7 @@ function boutiqueDe(utilisateurId) {
 let hashFactice;
 const obtenirHashFactice = () => (hashFactice ??= hacherMotDePasse('mot-de-passe-factice'));
 
-async function connecter({ email, mot_de_passe }) {
+async function connecter({ email, mot_de_passe }, contexte = {}) {
   const trouve = await prismaAdmin.utilisateur.findUnique({
     where: { email },
     select: { ...CHAMPS_USER, mot_de_passe_hash: true },
@@ -160,11 +160,13 @@ async function connecter({ email, mot_de_passe }) {
   const { mot_de_passe_hash, ...user } = trouve; // eslint-disable-line no-unused-vars
   // Admin : 2FA obligatoire, la session n'est ouverte qu'après le code (ou l'activation).
   if (user.role === 'admin') return deuxFacteurs.etapeConnexionAdmin(user);
-  return ouvrirSession(user);
+  return ouvrirSession(user, contexte);
 }
 
 // Session complète : jeton d'accès, compte public et boutique (null pour un admin).
-async function ouvrirSession(user) {
+// `contexte` = { appareil, userAgent } de la requête : contrôle « nouvel appareil ».
+async function ouvrirSession(user, contexte = {}) {
+  await securite.verifierAppareil({ utilisateur: user, ...contexte });
   const compte = Object.fromEntries(Object.keys(CHAMPS_USER).map((k) => [k, user[k]]));
   return { token: signerJeton({ sub: user.id, role: user.role }), user: versCompte(compte), boutique: await boutiqueDe(user.id) };
 }
@@ -174,11 +176,13 @@ async function profil(user) {
 }
 
 async function modifierProfil(userId, { nom, telephone }) {
+  const avant = await prismaAdmin.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true } });
   const user = await prismaAdmin.utilisateur.update({
     where: { id: userId },
     data: { ...(nom !== undefined && { nom }), ...(telephone !== undefined && { telephone }) },
     select: CHAMPS_USER,
   });
+  if (telephone !== undefined) await securite.telephoneModifie({ utilisateur: user, ancien: avant?.telephone, nouveau: user.telephone });
   return { user: versCompte(user) };
 }
 

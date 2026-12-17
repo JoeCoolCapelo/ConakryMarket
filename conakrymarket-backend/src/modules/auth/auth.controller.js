@@ -8,8 +8,11 @@ const inscription = capturer(async (req, res) => {
   res.status(201).json(await service.inscrire(req.body));
 });
 
+// Appareil et navigateur de la requête, pour l'alerte « nouvel appareil ».
+const contexte = (req) => ({ appareil: req.get('X-Appareil'), userAgent: req.get('User-Agent') });
+
 const connexion = capturer(async (req, res) => {
-  res.status(200).json(await service.connecter(req.body));
+  res.status(200).json(await service.connecter(req.body, contexte(req)));
 });
 
 const moi = capturer(async (req, res) => {
@@ -42,8 +45,8 @@ const renvoyerConfirmation = capturer(async (req, res) => {
 
 const ok = (fn) => capturer(async (req, res) => { res.status(200).json(await fn(req)); });
 const preparer2fa = ok((req) => deuxFacteurs.preparer(req.body));
-const activer2fa = ok((req) => deuxFacteurs.activer(req.body));
-const verifier2fa = ok((req) => deuxFacteurs.verifier(req.body));
+const activer2fa = ok((req) => deuxFacteurs.activer(req.body, contexte(req)));
+const verifier2fa = ok((req) => deuxFacteurs.verifier(req.body, contexte(req)));
 const codesSecours2fa = ok((req) => deuxFacteurs.regenererCodesSecours(req.user, req.body));
 const desactiver2fa = ok((req) => deuxFacteurs.desactiver(req.user, req.body));
 

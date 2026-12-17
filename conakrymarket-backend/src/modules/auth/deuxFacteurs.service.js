@@ -51,7 +51,7 @@ async function preparer({ jeton_2fa }) {
   return { qr, cle };
 }
 
-async function activer({ jeton_2fa, code }) {
+async function activer({ jeton_2fa, code }, contexte = {}) {
   const u = await adminDuJeton(jeton_2fa);
   if (u.totp_active_le || !u.totp_secret_attente) {
     throw new AppError('Recommencez l’activation : affichez à nouveau le QR code.', 400, 'ACTIVATION_NON_PREPAREE');
@@ -73,7 +73,7 @@ async function activer({ jeton_2fa, code }) {
     await evenements.deuxFacteursActive(tx, { utilisateur_id: u.id, nom: u.nom });
     return maj;
   });
-  return { ...(await auth().ouvrirSession(active)), codes_secours: codes };
+  return { ...(await auth().ouvrirSession(active, contexte)), codes_secours: codes };
 }
 
 // Vérifie un code de l'appli (anti-rejeu) ou, si `secoursAccepte`, un code de secours (consommé).
@@ -97,14 +97,14 @@ async function consommerCode(u, code, { secoursAccepte = true } = {}) {
   return count === 1;
 }
 
-async function verifier({ jeton_2fa, code }) {
+async function verifier({ jeton_2fa, code }, contexte = {}) {
   const u = await adminDuJeton(jeton_2fa);
   if (!u.totp_active_le) throw jetonInvalide();
   if (!(await consommerCode(u, code))) {
     await compterEchec(u);
     throw codeInvalide('Code incorrect. Tapez le code à 6 chiffres de votre application, ou un code de secours.');
   }
-  return auth().ouvrirSession(u);
+  return auth().ouvrirSession(u, contexte);
 }
 
 const lireAdmin = (id) => prismaAdmin.utilisateur.findUniqueOrThrow({ where: { id } });

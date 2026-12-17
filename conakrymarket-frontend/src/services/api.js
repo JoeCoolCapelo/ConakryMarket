@@ -9,7 +9,28 @@ const api = axios.create({
 // Routes d'authentification publiques : jamais de jeton (un mauvais mot de passe ne doit pas toucher à la session ouverte).
 const ROUTES_SANS_JETON = ['/auth/connexion', '/auth/inscription', '/auth/mot-de-passe-oublie', '/auth/reinitialiser-mot-de-passe'];
 
+// Identifiant aléatoire de cet appareil (alerte « nouvel appareil ») : envoyé seulement aux routes d'authentification.
+const CLE_APPAREIL = 'cm_appareil';
+const nouvelIdentifiant = () => (crypto.randomUUID ? crypto.randomUUID()
+  : Array.from(crypto.getRandomValues(new Uint8Array(16)), (o) => o.toString(16).padStart(2, '0')).join(''));
+function identifiantAppareil() {
+  try {
+    let id = localStorage.getItem(CLE_APPAREIL);
+    if (!id) {
+      id = nouvelIdentifiant();
+      localStorage.setItem(CLE_APPAREIL, id);
+    }
+    return id;
+  } catch {
+    return null; // stockage indisponible (navigation privée stricte) : le serveur traite l'appareil comme inconnu
+  }
+}
+
 api.interceptors.request.use((config) => {
+  if (config.url?.startsWith('/auth/')) {
+    const appareil = identifiantAppareil();
+    if (appareil) config.headers['X-Appareil'] = appareil;
+  }
   const token = localStorage.getItem('token');
   if (token && !ROUTES_SANS_JETON.includes(config.url)) {
     config.headers.Authorization = `Bearer ${token}`;

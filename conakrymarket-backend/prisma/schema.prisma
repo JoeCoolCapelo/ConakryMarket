@@ -98,6 +98,8 @@ model Utilisateur {
   totp_dernier_pas        Int?
   totp_echecs             Int       @default(0)
   codes_secours           String[]  @default([])
+  // Empreintes sha256 des appareils déjà vus (10 au plus) : alerte « nouvel appareil ».
+  appareils_connus        String[]  @default([])
   cree_le                 DateTime  @default(now()) @db.Timestamptz(6)
   modifie_le              DateTime  @updatedAt @db.Timestamptz(6)
 

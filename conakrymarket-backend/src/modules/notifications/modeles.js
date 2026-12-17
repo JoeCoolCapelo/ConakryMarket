@@ -197,6 +197,30 @@ function attaqueMasse(d) {
   ]);
 }
 
+function nouvelAppareil(d) {
+  return composer('Nouvelle connexion à votre compte', [
+    `Bonjour ${d.nom}, une connexion à votre compte ConakryMarket vient d'avoir lieu depuis un appareil que nous ne connaissions pas.`,
+    `Appareil : ${d.appareil}. Date : ${d.le}.`,
+    'Si c\'est vous, vous n\'avez rien à faire.',
+    'Si ce n\'est pas vous, choisissez tout de suite un nouveau mot de passe : vos autres sessions seront déconnectées.',
+  ], { lien: lienSecuriser() });
+}
+
+function adminNouvelAppareil(d) {
+  return composer('Alerte sécurité : connexion admin depuis un nouvel appareil', [
+    `Un compte administrateur vient de se connecter depuis un nouvel appareil (${d.appareil}, le ${d.le}).`,
+    'Si ce n\'est pas vous, changez le mot de passe du compte admin et désactivez puis réactivez la double authentification.',
+  ], { lien: lienSecuriser() });
+}
+
+function telephoneModifie(d) {
+  return composer('Votre numéro de téléphone a été modifié', [
+    `Bonjour ${d.nom}, le numéro de téléphone de votre compte ConakryMarket a été modifié.`,
+    `Ancien numéro : ${d.ancien || 'aucun'}. Nouveau numéro : ${d.nouveau || 'aucun'}.`,
+    'Si ce n\'est pas vous, changez votre mot de passe puis remettez le bon numéro dans votre profil.',
+  ], { lien: lienSecuriser() });
+}
+
 function deuxFacteursActive(d) {
   return composer('Double authentification activée', [
     `Bonjour ${d.nom}, la double authentification vient d'être activée sur votre compte ConakryMarket.`,
@@ -222,7 +246,7 @@ function confirmationEmail(d) {
 }
 
 module.exports = {
-  echecsRepetes, adminVise, attaqueMasse,
+  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, telephoneModifie,
   bienvenue, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,

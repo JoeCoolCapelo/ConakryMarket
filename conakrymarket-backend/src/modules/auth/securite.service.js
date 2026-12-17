@@ -1,6 +1,7 @@
 // Alertes de sécurité : journal des connexions ratées et décisions d'alerte (titulaire du compte, admin).
 // Accès plateforme via prismaAdmin (zone autorisée : src/modules/auth/**). Ne lève jamais : une alerte en
 // panne ne doit pas bloquer une connexion.
+const { createHash } = require('crypto');
 const { prismaAdmin } = require('../../core/db/admin');
 const evenements = require('../notifications/evenements');
 
@@ -54,4 +55,53 @@ async function noterEchec({ utilisateur, type, maintenant = new Date() }) {
   await Promise.all(verifs);
 }
 
-module.exports = { noterEchec, SEUIL_COMPTE, SEUIL_MASSE };
+// --- Appareils -------------------------------------------------------------------------------------
+// Le site envoie un identifiant aléatoire (en-tête X-Appareil) ; seule son empreinte est gardée.
+const MAX_APPAREILS = 10;
+const APPAREIL_VALIDE = /^[A-Za-z0-9-]{1,100}$/;
+const empreinte = (appareil) => createHash('sha256').update(appareil).digest('hex');
+
+// « Chrome sur Android » à partir du User-Agent (ordre des tests : Edge et Opera se disent aussi Chrome).
+function decrireAppareil(userAgent) {
+  const ua = typeof userAgent === 'string' ? userAgent : '';
+  const navigateur = [[/Edg\//, 'Edge'], [/OPR\/|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'],
+    [/Firefox\/|FxiOS/, 'Firefox'], [/Chrome\/|CriOS/, 'Chrome'], [/Safari\//, 'Safari']].find(([re]) => re.test(ua))?.[1];
+  const systeme = [[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows'],
+    [/Mac OS X|Macintosh/, 'Mac'], [/Linux/, 'Linux']].find(([re]) => re.test(ua))?.[1];
+  if (!navigateur && !systeme) return 'Appareil inconnu';
+  if (!navigateur) return `Appareil ${systeme}`;
+  return systeme ? `${navigateur} sur ${systeme}` : navigateur;
+}
+
+const dateConakry = (d) => d.toLocaleString('fr-FR', { timeZone: 'Africa/Conakry', dateStyle: 'long', timeStyle: 'short' });
+
+// À l'ouverture d'une session. Compte sans appareil connu : le premier appareil est enregistré sans alerte
+// (pas d'alertes en série le jour de la mise en place). Sans identifiant valide : inconnu, jamais enregistré.
+async function verifierAppareil({ utilisateur, appareil, userAgent, maintenant = new Date() }) {
+  try {
+    const u = await prismaAdmin.utilisateur.findUnique({ where: { id: utilisateur.id }, select: { appareils_connus: true } });
+    if (!u) return;
+    const valide = typeof appareil === 'string' && APPAREIL_VALIDE.test(appareil);
+    const e = valide ? empreinte(appareil) : null;
+    if (e && u.appareils_connus.includes(e)) return;
+    if (e) {
+      await prismaAdmin.utilisateur.update({
+        where: { id: utilisateur.id }, data: { appareils_connus: [...u.appareils_connus, e].slice(-MAX_APPAREILS) },
+      });
+    }
+    if (u.appareils_connus.length === 0) return;
+    const details = { appareil: decrireAppareil(userAgent), le: dateConakry(maintenant) };
+    await evenements.nouvelAppareil(prismaAdmin, { utilisateur_id: utilisateur.id, nom: utilisateur.nom, ...details });
+    if (utilisateur.role === 'admin') await evenements.adminNouvelAppareil(prismaAdmin, details);
+  } catch (err) {
+    journaliser('nouvel appareil')(err);
+  }
+}
+
+async function telephoneModifie({ utilisateur, ancien, nouveau }) {
+  if ((ancien ?? '') === (nouveau ?? '')) return;
+  await evenements.telephoneModifie(prismaAdmin, { utilisateur_id: utilisateur.id, nom: utilisateur.nom, ancien, nouveau })
+    .catch(journaliser('téléphone modifié'));
+}
+
+module.exports = { noterEchec, verifierAppareil, telephoneModifie, decrireAppareil, SEUIL_COMPTE, SEUIL_MASSE };

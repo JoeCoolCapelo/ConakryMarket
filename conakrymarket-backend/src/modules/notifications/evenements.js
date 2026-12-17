@@ -149,6 +149,18 @@ async function attaqueMasse(db, { echecs, comptes, heure }) {
   });
 }
 
+async function nouvelAppareil(db, { utilisateur_id, nom, appareil, le }) {
+  await enfiler(db, { type: 'auth.nouvel_appareil', destinataire: { utilisateur_id }, modele: modeles.nouvelAppareil({ nom, appareil, le }) });
+}
+
+async function adminNouvelAppareil(db, { appareil, le }) {
+  await enfiler(db, { type: 'securite.admin_nouvel_appareil', destinataire: { role: 'admin' }, modele: modeles.adminNouvelAppareil({ appareil, le }) });
+}
+
+async function telephoneModifie(db, { utilisateur_id, nom, ancien, nouveau }) {
+  await enfiler(db, { type: 'auth.telephone_modifie', destinataire: { utilisateur_id }, modele: modeles.telephoneModifie({ nom, ancien, nouveau }) });
+}
+
 // Alertes 2FA : le titulaire voit tout de suite si quelqu'un d'autre a modifié la protection de son compte.
 async function deuxFacteursActive(db, { utilisateur_id, nom }) {
   await enfiler(db, { type: 'auth.2fa_active', destinataire: { utilisateur_id }, modele: modeles.deuxFacteursActive({ nom }), cle: null });
@@ -166,7 +178,7 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
-  echecsRepetes, adminVise, attaqueMasse,
+  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, telephoneModifie,
   boutiqueCreee, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };
