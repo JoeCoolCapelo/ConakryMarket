@@ -16,6 +16,7 @@ import { RouteMarchand, RouteAdmin } from './Gardes';
 const PlateformeLayout = lazy(() => import('../layouts/PlateformeLayout'));
 const NotFound = lazy(() => import('../pages/NotFound'));
 const Home = lazy(() => import('../pages/Home'));
+const MonEspace = lazy(() => import('../pages/MonEspace'));
 const Register = lazy(() => import('../pages/Register'));
 const Login = lazy(() => import('../pages/Login'));
 const PageLegale = lazy(() => import('../pages/PageLegale'));
@@ -50,6 +51,7 @@ const Chargement = () => <div className="p-8 text-center text-stone-500">Chargem
 const AppRoutes = () => (
   <Suspense fallback={<Chargement />}>
     <Routes>
+      <Route path="/app" element={<MonEspace />} />
       <Route element={<PlateformeLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/inscription" element={<Register />} />

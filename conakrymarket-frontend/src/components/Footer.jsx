@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import * as plateforme from '../services/plateforme';
 import { Link } from 'react-router-dom';
 import { FiFacebook, FiTwitter, FiInstagram, FiMail, FiPhone, FiMapPin } from 'react-icons/fi';
+import BoutonInstaller from './BoutonInstaller';
 
 // « +224620112233 » → « +224 620 11 22 33 » ; tout autre format est affiché tel quel.
 const formaterTelephone = (t) => {
@@ -99,6 +100,7 @@ const Footer = () => {
           <div className="flex gap-4 text-sm text-gray-500">
             <Link to="/conditions-generales" className="hover:text-primary transition-colors">Conditions générales</Link>
             <Link to="/confidentialite" className="hover:text-primary transition-colors">Confidentialité</Link>
+            <BoutonInstaller libelle="Installer l'appli" className="text-primary hover:underline" />
           </div>
         </div>
       </div>

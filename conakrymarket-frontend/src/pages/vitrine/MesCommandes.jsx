@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FiChevronRight, FiPackage } from 'react-icons/fi';
+import BoutonInstaller from '../../components/BoutonInstaller';
 import { suivi as chargerSuivi } from '../../services/vitrine';
 import { formatPrice } from '../../utils/formatPrice';
 import { formatDate } from '../../utils/formatDate';
@@ -114,6 +115,9 @@ const MesCommandes = () => {
 
       <div className="mt-8">
         <RetrouverCommande slug={slug} />
+      </div>
+      <div className="mt-6 text-center">
+        <BoutonInstaller className="text-sm text-boutique underline underline-offset-4 py-2" />
       </div>
     </div>
   );

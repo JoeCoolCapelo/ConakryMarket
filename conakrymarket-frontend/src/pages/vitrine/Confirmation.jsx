@@ -1,9 +1,18 @@
 import React from 'react';
+import BoutonInstaller from '../../components/BoutonInstaller';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { FiCheckCircle, FiCopy } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import InstructionsPaiement from '../../components/vitrine/InstructionsPaiement';
 import { formatPrice } from '../../utils/formatPrice';
+
+// Moment idéal : le client vient de commander et voudra suivre sa commande.
+const EncartInstallation = () => (
+  <BoutonInstaller
+    libelle="Installer ConakryMarket pour retrouver cette boutique en un geste"
+    className="w-full text-sm text-stone-800 bg-white border border-stone-200 rounded-2xl px-4 py-3 hover:bg-stone-50"
+  />
+);
 
 const Confirmation = () => {
   const { slug } = useParams();
@@ -66,6 +75,8 @@ const Confirmation = () => {
           </button>
         </div>
       </section>
+
+      <EncartInstallation />
 
       <div className="text-center">
         <Link to={`/b/${slug}/produits`} className="text-boutique font-semibold hover:underline">Continuer mes achats</Link>

@@ -29,7 +29,11 @@ function monterFrontend(app, { dossier }) {
     setHeaders: (res, fichier) => {
       if (path.relative(dossier, fichier).split(path.sep)[0] === 'assets') {
         res.setHeader('Cache-Control', `public, max-age=${UN_AN_S}, immutable`);
+      } else if (['sw.js', 'manifest.webmanifest'].includes(path.basename(fichier))) {
+        // Application installable : le téléphone revérifie toujours le service worker et la fiche de l'appli.
+        res.setHeader('Cache-Control', 'no-cache');
       }
+      if (path.extname(fichier) === '.webmanifest') res.setHeader('Content-Type', 'application/manifest+json');
     },
   }));
 

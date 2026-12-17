@@ -2,6 +2,7 @@ import React from 'react';
 import { FiClock, FiMail, FiMapPin, FiPhone } from 'react-icons/fi';
 import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa';
 import LienTelephone from '../LienTelephone';
+import BoutonInstaller from '../BoutonInstaller';
 
 const RESEAUX = [
   { cle: 'facebook_url', nom: 'Facebook', Icone: FaFacebookF },
@@ -53,6 +54,9 @@ const PiedBoutique = ({ boutique, afficherMention }) => {
             <p className="flex items-start gap-2"><FiClock aria-hidden="true" className="mt-0.5 shrink-0" /> <span className="whitespace-pre-line">{boutique.horaires}</span></p>
           )}
         </div>
+      </div>
+      <div className="border-t border-white/10 py-5 text-center">
+        <BoutonInstaller className="text-sm text-white/90 hover:text-white underline underline-offset-4 py-2" />
       </div>
       {afficherMention && (
         <div className="border-t border-white/10 py-6 text-center text-xs text-gray-500">Propulsé par ConakryMarket</div>

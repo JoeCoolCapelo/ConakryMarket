@@ -6,9 +6,11 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.jsx'
 import { store } from './store/store'
 import { brancherStore } from './services/api'
+import { brancherInstallation } from './utils/installation'
 import './index.css'
 
 brancherStore(store)
+brancherInstallation()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

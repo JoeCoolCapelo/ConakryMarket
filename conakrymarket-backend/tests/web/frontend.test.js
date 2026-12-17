@@ -92,3 +92,14 @@ test('sans dossier construit → 404 JSON comme avant', () => {
     expect(r.body.code).toBe('ROUTE_INTROUVABLE');
   });
 });
+
+test('application installable : service worker et fiche de l’appli toujours revérifiés', async () => {
+  const sw = await request(app).get('/sw.js');
+  expect(sw.status).toBe(200);
+  expect(sw.headers['cache-control']).toBe('no-cache');
+  expect(sw.headers['content-type']).toMatch(/javascript/);
+  const m = await request(app).get('/manifest.webmanifest');
+  expect(m.status).toBe(200);
+  expect(m.headers['cache-control']).toBe('no-cache');
+  expect(m.headers['content-type']).toMatch(/application\/manifest\+json/);
+});

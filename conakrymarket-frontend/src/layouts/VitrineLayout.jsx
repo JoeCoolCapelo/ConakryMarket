@@ -13,6 +13,7 @@ import { texteSurCouleur, couleurTexteSurClair } from '../utils/contraste';
 import * as vitrine from '../services/vitrine';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import { retenirBoutique } from '../utils/derniereBoutique';
+import { retenirBoutiqueVisitee } from '../utils/boutiquesVisitees';
 
 const COULEUR_PAR_DEFAUT = '#EA580C';
 
@@ -36,7 +37,11 @@ const VitrineLayout = () => {
       const donnees = await vitrine.infosBoutique(slug, { silencieux: true });
       setInfos(donnees);
       // Retenue pour l'accueil public, qui ne montrera que cette boutique.
-      if (donnees?.disponible) retenirBoutique(slug);
+      if (donnees?.disponible) {
+        retenirBoutique(slug);
+        // Et pour « Mon espace » de l'application installée.
+        retenirBoutiqueVisitee({ slug, nom: donnees.boutique?.nom, logo_url: donnees.boutique?.logo_url });
+      }
       setErreur(null);
     } catch (e) {
       setErreur(e?.response?.status === 404 ? 'introuvable' : 'autre');
