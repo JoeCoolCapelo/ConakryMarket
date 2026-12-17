@@ -51,11 +51,12 @@ describe('boutiques visitées', () => {
 describe('page Mon espace', () => {
   beforeEach(() => localStorage.clear());
 
-  it('sans boutique : explique comment en ajouter, et propose de se connecter ou de créer sa boutique', () => {
+  it('sans boutique : explique comment en ajouter ; accès vendeur par connexion seulement', () => {
     monterEspace();
+    expect(screen.getByRole('heading', { level: 1, name: 'Boutiques visitées' })).toBeInTheDocument();
     expect(screen.getByText("Aucune boutique pour l'instant")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
-    expect(screen.getByRole('link', { name: 'Créer ma boutique' })).toHaveAttribute('href', '/inscription');
+    expect(screen.queryByRole('link', { name: 'Créer ma boutique' })).toBeNull();
   });
 
   it('liste les boutiques visitées avec un lien vers chacune, et permet d’en retirer une', () => {
@@ -64,7 +65,7 @@ describe('page Mon espace', () => {
     monterEspace();
     expect(screen.getByRole('link', { name: /Tech Kaloum/ })).toHaveAttribute('href', '/b/tech-kaloum');
     expect(screen.getByRole('link', { name: /Mode Fanta/ })).toHaveAttribute('href', '/b/mode-fanta');
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer Mode Fanta de mes boutiques' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Mode Fanta de la liste' }));
     expect(screen.queryByRole('link', { name: /Mode Fanta/ })).toBeNull();
     expect(lireBoutiquesVisitees().map((b) => b.slug)).toEqual(['tech-kaloum']);
   });

@@ -7,7 +7,8 @@ import { espaceDuRole } from '../routes/Gardes';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import { lireBoutiquesVisitees, oublierBoutiqueVisitee } from '../utils/boutiquesVisitees';
 
-// Page d'ouverture de l'application installée : les boutiques visitées depuis ce téléphone et l'accès vendeur.
+// Page d'ouverture de l'application installée, pour le client : les boutiques dont il a ouvert le lien sur ce
+// téléphone (une boutique par vendeur, rien à créer ici) et un accès « Se connecter » pour les vendeurs.
 // Les commandes restent dans chaque boutique (onglet « Commandes »).
 const MonEspace = () => {
   const [boutiques, setBoutiques] = useState(lireBoutiquesVisitees);
@@ -30,7 +31,8 @@ const MonEspace = () => {
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
         <section aria-labelledby="titre-boutiques">
-          <h1 id="titre-boutiques" className="text-2xl font-bold mb-4">Mes boutiques</h1>
+          <h1 id="titre-boutiques" className="text-2xl font-bold mb-1">Boutiques visitées</h1>
+          <p className="text-sm text-stone-600 mb-4">Les boutiques dont vous avez ouvert le lien sur ce téléphone.</p>
           {boutiques.length === 0 ? (
             <div className="bg-white rounded-2xl border border-stone-200 p-6 text-center">
               <FiShoppingBag size={40} className="mx-auto text-stone-300 mb-3" aria-hidden="true" />
@@ -53,7 +55,7 @@ const MonEspace = () => {
                     <FiChevronRight className="shrink-0 text-stone-400" aria-hidden="true" />
                   </Link>
                   <button
-                    type="button" onClick={() => retirer(b.slug)} aria-label={`Retirer ${b.nom} de mes boutiques`}
+                    type="button" onClick={() => retirer(b.slug)} aria-label={`Retirer ${b.nom} de la liste`}
                     className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                   >
                     <FiX aria-hidden="true" />
@@ -66,16 +68,13 @@ const MonEspace = () => {
 
         <section aria-labelledby="titre-vendeur" className="bg-white rounded-2xl border border-stone-200 p-5">
           <h2 id="titre-vendeur" className="font-bold text-lg mb-1">Espace vendeur</h2>
-          <p className="text-sm text-stone-600 mb-4">Gérez votre boutique, vos produits et vos commandes.</p>
+          <p className="text-sm text-stone-600 mb-4">Vous vendez sur ConakryMarket ? Gérez votre boutique, vos produits et vos commandes.</p>
           {connecte ? (
             <Link to={espaceDuRole(utilisateur.role)} className="block text-center bg-primary text-white font-semibold rounded-full py-3 hover:opacity-90">
               Ouvrir mon tableau de bord
             </Link>
           ) : (
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Link to="/connexion" className="flex-1 text-center bg-primary text-white font-semibold rounded-full py-3 hover:opacity-90">Se connecter</Link>
-              <Link to="/inscription" className="flex-1 text-center border border-stone-300 font-semibold rounded-full py-3 hover:bg-stone-50">Créer ma boutique</Link>
-            </div>
+            <Link to="/connexion" className="block text-center bg-primary text-white font-semibold rounded-full py-3 hover:opacity-90">Se connecter</Link>
           )}
         </section>
 
