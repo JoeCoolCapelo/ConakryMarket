@@ -54,17 +54,17 @@ describe('boutiques visitées', () => {
 describe('page Mon espace', () => {
   beforeEach(() => localStorage.clear());
 
-  it('téléphone client sans boutique : explique comment en ajouter, aucun tableau de bord', () => {
+  it('sans boutique : explique comment en ajouter, aucun tableau de bord', () => {
     monterEspace();
     expect(screen.getByRole('heading', { level: 1, name: 'Boutiques visitées' })).toBeInTheDocument();
     expect(screen.getByText("Aucune boutique pour l'instant")).toBeInTheDocument();
     expect(screen.queryByText(/tableau de bord/i)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Créer ma boutique' })).toBeNull();
-    // Seul un lien discret permet à un vendeur sur un nouveau téléphone de s'identifier.
-    expect(screen.getByRole('link', { name: 'Vous êtes vendeur ?' })).toHaveAttribute('href', '/connexion');
+    // Seul un lien discret mène à la gestion d'une boutique.
+    expect(screen.getByRole('link', { name: 'Espace vendeur' })).toHaveAttribute('href', '/connexion');
   });
 
-  it('téléphone client : liste les boutiques visitées avec un lien vers chacune, et permet d’en retirer une', () => {
+  it('liste les boutiques visitées avec un lien vers chacune, et permet d’en retirer une', () => {
     retenirBoutiqueVisitee({ slug: 'mode-fanta', nom: 'Mode Fanta' });
     retenirBoutiqueVisitee({ slug: 'tech-kaloum', nom: 'Tech Kaloum' });
     monterEspace();
@@ -75,20 +75,19 @@ describe('page Mon espace', () => {
     expect(lireBoutiquesVisitees().map((b) => b.slug)).toEqual(['tech-kaloum']);
   });
 
-  it('téléphone vendeur déconnecté : seulement sa boutique et « Se connecter », pas les boutiques visitées', () => {
+  it('téléphone d’un vendeur : le même espace client (boutiques visitées), pas « Ma boutique »', () => {
     retenirBoutiqueVisitee({ slug: 'tech-kaloum', nom: 'Tech Kaloum' });
     retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
     monterEspace();
-    expect(screen.getByRole('heading', { level: 1, name: 'Ma boutique' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Mode Fanta/ })).toHaveAttribute('href', '/b/mode-fanta');
-    expect(screen.queryByText('Tech Kaloum')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
+    expect(screen.getByRole('heading', { level: 1, name: 'Boutiques visitées' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Tech Kaloum/ })).toHaveAttribute('href', '/b/tech-kaloum');
+    expect(screen.queryByText('Ma boutique')).toBeNull();
+    expect(screen.getByLabelText('Retrouver une boutique')).toBeInTheDocument();
   });
 
-  it('téléphone vendeur connecté : ouvre son tableau de bord', () => {
-    retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
+  it('vendeur connecté : « Espace vendeur » mène directement à son tableau de bord', () => {
     monterEspace({ token: 't', utilisateur: { role: 'marchand' }, boutique: null });
-    expect(screen.getByRole('link', { name: 'Ouvrir mon tableau de bord' })).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('link', { name: 'Espace vendeur' })).toHaveAttribute('href', '/dashboard');
   });
 
   it('la connexion d’un vendeur retient sa boutique sur le téléphone, même après déconnexion', () => {
@@ -192,11 +191,5 @@ describe('Retrouver une boutique', () => {
     retenirBoutiqueVisitee({ slug: 'mode-fanta', nom: 'Mode Fanta' });
     monterEspace();
     expect(screen.getByLabelText('Retrouver une boutique')).toBeInTheDocument();
-  });
-
-  it('pas sur le téléphone d’un vendeur', () => {
-    retenirBoutiqueVendeur({ slug: 'mode-fanta', nom: 'Mode Fanta' });
-    monterEspace();
-    expect(screen.queryByLabelText('Retrouver une boutique')).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { espaceDuRole } from '../routes/Gardes';
 import { infosBoutique } from '../services/vitrine';
 import { imageOptimisee } from '../utils/imageCloudinary';
 import {
-  extraireSlugBoutique, lireBoutiqueVendeur, lireBoutiquesVisitees, oublierBoutiqueVisitee,
+  extraireSlugBoutique, lireBoutiquesVisitees, oublierBoutiqueVisitee,
 } from '../utils/boutiquesVisitees';
 
 // Le client colle (ou tape) le lien d'une boutique reçu par WhatsApp, SMS… : la boutique s'ouvre et
@@ -74,28 +74,7 @@ const Pastille = ({ boutique }) => (boutique.logo_url ? (
   </span>
 ));
 
-// Téléphone d'un vendeur : sa boutique, et seulement elle, même après déconnexion.
-const EspaceVendeur = ({ boutique, connecte, role }) => (
-  <section aria-labelledby="titre-ma-boutique" className="space-y-4">
-    <h1 id="titre-ma-boutique" className="text-2xl font-bold">Ma boutique</h1>
-    <Link to={`/b/${boutique.slug}`} className="flex items-center gap-4 bg-white rounded-2xl border border-stone-200 p-4">
-      <Pastille boutique={boutique} />
-      <span className="flex-1 min-w-0">
-        <span className="block font-semibold truncate">{boutique.nom}</span>
-        <span className="block text-sm text-stone-500">Voir ma boutique</span>
-      </span>
-      <FiChevronRight className="shrink-0 text-stone-400" aria-hidden="true" />
-    </Link>
-    <Link
-      to={connecte ? espaceDuRole(role) : '/connexion'}
-      className="block text-center bg-primary text-white font-semibold rounded-full py-3 hover:opacity-90"
-    >
-      {connecte ? 'Ouvrir mon tableau de bord' : 'Se connecter'}
-    </Link>
-  </section>
-);
-
-// Téléphone d'un client : uniquement les boutiques dont il a ouvert le lien, pour y revenir.
+// Uniquement les boutiques dont on a ouvert le lien sur ce téléphone, pour y revenir.
 const EspaceClient = () => {
   const [boutiques, setBoutiques] = useState(lireBoutiquesVisitees);
   const retirer = (slug) => {
@@ -140,11 +119,11 @@ const EspaceClient = () => {
   );
 };
 
-// Page d'ouverture de l'application installée. Les commandes restent dans chaque boutique (onglet « Commandes »).
+// Espace client (bouton de l'accueil public et page d'ouverture de l'appli installée) : le même pour tout le monde,
+// vendeur compris ; la gestion d'une boutique passe par « Espace vendeur ». Les commandes restent dans chaque boutique.
 const MonEspace = () => {
   const { token, utilisateur } = useSelector((state) => state.auth);
   const connecte = !!(token && utilisateur);
-  const boutiqueVendeur = lireBoutiqueVendeur();
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -156,20 +135,16 @@ const MonEspace = () => {
       </header>
 
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-6 space-y-8">
-        {boutiqueVendeur
-          ? <EspaceVendeur boutique={boutiqueVendeur} connecte={connecte} role={utilisateur?.role} />
-          : <EspaceClient />}
+        <EspaceClient />
         <div className="text-center">
           <BoutonInstaller className="text-primary underline underline-offset-4 py-2" />
         </div>
       </main>
 
-      {/* Discret : un vendeur qui installe l'appli sur un nouveau téléphone doit pouvoir s'identifier. */}
-      {!boutiqueVendeur && (
-        <footer className="py-4 text-center text-xs text-stone-400">
-          <Link to="/connexion" className="hover:text-stone-600 underline underline-offset-2">Vous êtes vendeur ?</Link>
-        </footer>
-      )}
+      {/* Discret : dans l'appli installée, c'est le seul chemin du vendeur vers la gestion de sa boutique. */}
+      <footer className="py-4 text-center text-xs text-stone-400">
+        <Link to={connecte ? espaceDuRole(utilisateur.role) : '/connexion'} className="hover:text-stone-600 underline underline-offset-2">Espace vendeur</Link>
+      </footer>
     </div>
   );
 };
