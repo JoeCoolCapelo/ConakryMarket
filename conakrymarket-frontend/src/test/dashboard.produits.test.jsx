@@ -9,7 +9,6 @@ import { erreurApi, repondreGet } from './dashboardHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
-const future = { v7_startTransition: true, v7_relativeSplatPath: true };
 const categories = { categories: [{ id: 'c1', nom: 'Robes', ordre: 0, nb_produits: 1 }] };
 const produit = (extra = {}) => ({
   id: 'p1', nom: 'Robe wax', prix: 150000, stock: 4, categorie_id: 'c1', images: [], caracteristiques: [], actif: true,
@@ -17,13 +16,13 @@ const produit = (extra = {}) => ({
 });
 
 const monterListe = (chemin = '/dashboard/produits') => render(
-  <MemoryRouter initialEntries={[chemin]} future={future}>
+  <MemoryRouter initialEntries={[chemin]}>
     <Routes><Route path="/dashboard/produits" element={<Produits />} /></Routes>
   </MemoryRouter>
 );
 
 const monterFormulaire = (chemin) => render(
-  <MemoryRouter initialEntries={[chemin]} future={future}>
+  <MemoryRouter initialEntries={[chemin]}>
     <Routes>
       <Route path="/dashboard/produits" element={<div>Liste des produits</div>} />
       <Route path="/dashboard/produits/nouveau" element={<ProduitFormulaire />} />

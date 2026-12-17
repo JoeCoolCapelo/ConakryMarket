@@ -150,7 +150,7 @@ describe('DashboardLayout', () => {
   });
 });
 
-const rendre = (ui) => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
+const rendre = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('GuideDemarrage', () => {
   const etape = (texte) => screen.getByText(texte, { exact: false }).closest('li');

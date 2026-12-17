@@ -15,7 +15,7 @@ const monter = () => {
   const store = configureStore({ reducer: { auth: authReducer } });
   render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={['/inscription']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/inscription']}>
         <Routes>
           <Route path="/inscription" element={<Register />} />
           <Route path="/dashboard" element={<p>espace marchand</p>} />

@@ -15,7 +15,7 @@ const monter = (chemin) => {
   const store = configureStore({ reducer: { auth: authReducer } });
   render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={[chemin]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[chemin]}>
         <Routes>
           <Route path="/connexion" element={<Login />} />
           <Route path="/dashboard" element={<p>espace marchand</p>} />

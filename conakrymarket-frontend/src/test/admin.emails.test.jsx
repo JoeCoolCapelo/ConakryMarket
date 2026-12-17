@@ -13,7 +13,7 @@ const notif = (id, surcharge = {}) => ({
   erreur: 'SMTP indisponible', cree_le: '2026-12-01T10:00:00.000Z', envoye_le: null, ...surcharge,
 });
 const liste = (...notifications) => ({ data: { notifications, total: notifications.length, page: 1, par_page: 20 } });
-const monter = () => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Emails /></MemoryRouter>);
+const monter = () => render(<MemoryRouter><Emails /></MemoryRouter>);
 
 describe('Emails (admin)', () => {
   beforeEach(() => vi.clearAllMocks());

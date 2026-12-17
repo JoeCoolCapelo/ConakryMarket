@@ -9,7 +9,6 @@ import { erreurApi, repondreGet } from './dashboardHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
-const FUTUR = { v7_startTransition: true, v7_relativeSplatPath: true };
 const SILENCIEUX = { silencieux: true };
 
 const promo = (surcharge) => ({
@@ -28,7 +27,7 @@ const liste = () => ({
 const categories = () => ({ categories: [{ id: 'c1', nom: 'Robes', ordre: 0, nb_produits: 2 }] });
 const produits = () => ({ produits: [{ id: 'pr1', nom: 'Robe wax' }, { id: 'pr2', nom: 'Sac en cuir' }], total: 2, page: 1, par_page: 100 });
 
-const monter = () => render(<MemoryRouter future={FUTUR}><Promotions /></MemoryRouter>);
+const monter = () => render(<MemoryRouter><Promotions /></MemoryRouter>);
 
 describe('Promotions', () => {
   beforeEach(() => {
@@ -193,7 +192,7 @@ describe('CommandeDetail avec promo', () => {
       },
     });
     render(
-      <MemoryRouter initialEntries={['/dashboard/commandes/c1']} future={FUTUR}>
+      <MemoryRouter initialEntries={['/dashboard/commandes/c1']}>
         <Routes><Route path="/dashboard/commandes/:id" element={<CommandeDetail />} /></Routes>
       </MemoryRouter>
     );

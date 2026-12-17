@@ -17,7 +17,7 @@ const monter = () => {
     reducer: { auth: authReducer },
     preloadedState: { auth: { token: 'ancien', utilisateur: { id: 'u1', role: 'marchand', nom: 'Fanta', email: 'fanta@example.com', telephone: '+224620000000' }, boutique: null } },
   });
-  render(<Provider store={store}><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Profil /></MemoryRouter></Provider>);
+  render(<Provider store={store}><MemoryRouter><Profil /></MemoryRouter></Provider>);
   return store;
 };
 

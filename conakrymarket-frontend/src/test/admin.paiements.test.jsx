@@ -15,7 +15,7 @@ const demande = (id, surcharge = {}) => ({
 });
 const liste = (...abonnements) => ({ data: { abonnements, total: abonnements.length, page: 1, par_page: 20 } });
 
-const monter = () => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Paiements /></MemoryRouter>);
+const monter = () => render(<MemoryRouter><Paiements /></MemoryRouter>);
 const ligneDe = (nom) => screen.getByText(nom).closest('li');
 
 describe('Paiements (admin)', () => {

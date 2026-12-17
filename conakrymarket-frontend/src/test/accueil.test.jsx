@@ -40,7 +40,7 @@ const monter = () => {
   const store = configureStore({ reducer: { auth: authReducer } });
   render(
     <Provider store={store}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <Home />
       </MemoryRouter>
     </Provider>

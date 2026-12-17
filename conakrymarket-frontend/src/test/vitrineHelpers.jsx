@@ -61,7 +61,7 @@ export const monter = (chemin, { paniers = {}, state } = {}) => {
   }
   render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={[{ pathname: chemin.split('?')[0], search: chemin.includes('?') ? `?${chemin.split('?')[1]}` : '', state }]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[{ pathname: chemin.split('?')[0], search: chemin.includes('?') ? `?${chemin.split('?')[1]}` : '', state }]}>
         <Routes>
           <Route path="/b/:slug" element={<VitrineLayout />}>
             <Route index element={<div>Page accueil</div>} />

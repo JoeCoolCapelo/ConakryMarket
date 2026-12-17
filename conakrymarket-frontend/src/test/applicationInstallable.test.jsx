@@ -19,7 +19,7 @@ const monterEspace = (auth = { token: null, utilisateur: null, boutique: null })
   const store = configureStore({ reducer: { auth: authReducer }, preloadedState: { auth } });
   return render(
     <Provider store={store}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <MonEspace />
       </MemoryRouter>
     </Provider>,
@@ -143,7 +143,7 @@ describe('Retrouver une boutique', () => {
     const store = configureStore({ reducer: { auth: authReducer } });
     return render(
       <Provider store={store}>
-        <MemoryRouter initialEntries={['/app']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter initialEntries={['/app']}>
           <Routes>
             <Route path="/app" element={<MonEspace />} />
             <Route path="/b/:slug" element={<Lieu />} />

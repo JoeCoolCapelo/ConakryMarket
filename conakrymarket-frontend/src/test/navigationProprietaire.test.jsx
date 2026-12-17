@@ -20,7 +20,7 @@ const monterVitrine = (auth) => {
   const store = configureStore({ reducer: { auth: authReducer, cart: cartReducer }, preloadedState: { auth } });
   render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={['/b/chez-awa']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/b/chez-awa']}>
         <Routes>
           <Route path="/b/:slug" element={<VitrineLayout />}>
             <Route index element={<div>Page accueil</div>} />
@@ -94,7 +94,7 @@ describe('Navigation du propriétaire', () => {
     const store = configureStore({ reducer: { auth: authReducer }, preloadedState: { auth: marchand({ slug: 'chez-awa' }) } });
     render(
       <Provider store={store}>
-        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Navbar /></MemoryRouter>
+        <MemoryRouter><Navbar /></MemoryRouter>
       </Provider>
     );
     expect(screen.getByRole('link', { name: 'Ma boutique' })).toHaveAttribute('href', '/b/chez-awa');

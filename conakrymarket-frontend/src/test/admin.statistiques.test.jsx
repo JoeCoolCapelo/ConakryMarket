@@ -28,7 +28,7 @@ describe('Statistiques (admin)', () => {
         totaux: { produits: 40, commandes: 12, chiffre_affaires_boutiques: 2500000 },
       },
     });
-    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Statistiques /></MemoryRouter>);
+    render(<MemoryRouter><Statistiques /></MemoryRouter>);
     expect(await screen.findByText('2 500 000 GNF')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/admin/stats');
     expect(screen.getByRole('link', { name: /Paiements en attente/ })).toHaveAttribute('href', '/admin/abonnements');

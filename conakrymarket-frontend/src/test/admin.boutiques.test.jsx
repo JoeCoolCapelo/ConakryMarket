@@ -9,7 +9,6 @@ import { erreurApi } from './dashboardHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
-const FUTUR = { v7_startTransition: true, v7_relativeSplatPath: true };
 
 const Lieu = () => {
   const { pathname, search } = useLocation();
@@ -26,7 +25,7 @@ describe('Boutiques (admin)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   const monter = (chemin = '/admin/boutiques') => render(
-    <MemoryRouter initialEntries={[chemin]} future={FUTUR}>
+    <MemoryRouter initialEntries={[chemin]}>
       <Routes><Route path="/admin/boutiques" element={<><Boutiques /><Lieu /></>} /></Routes>
     </MemoryRouter>
   );
@@ -69,7 +68,7 @@ describe('BoutiqueFiche (admin)', () => {
   });
 
   const monter = () => render(
-    <MemoryRouter initialEntries={['/admin/boutiques/b1']} future={FUTUR}>
+    <MemoryRouter initialEntries={['/admin/boutiques/b1']}>
       <Routes><Route path="/admin/boutiques/:id" element={<BoutiqueFiche />} /></Routes>
     </MemoryRouter>
   );

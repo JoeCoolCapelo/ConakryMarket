@@ -35,7 +35,7 @@ export const monterDashboard = (chemin, pages, boutiqueStore = { id: 'b1', slug:
   });
   const { unmount } = render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={[chemin]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[chemin]}>
         <Routes>
           <Route path="/dashboard" element={<DashboardLayout />}>
             {pages}

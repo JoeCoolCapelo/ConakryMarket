@@ -11,7 +11,6 @@ import { erreurApi } from './dashboardHelpers';
 
 vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
-const FUTUR = { v7_startTransition: true, v7_relativeSplatPath: true };
 
 const commande = (statut = 'nouvelle') => ({
   commande: {
@@ -25,7 +24,7 @@ const commande = (statut = 'nouvelle') => ({
 });
 
 const monterDetail = () => render(
-  <MemoryRouter initialEntries={['/dashboard/commandes/c1']} future={FUTUR}>
+  <MemoryRouter initialEntries={['/dashboard/commandes/c1']}>
     <Routes><Route path="/dashboard/commandes/:id" element={<CommandeDetail />} /></Routes>
   </MemoryRouter>
 );
@@ -134,7 +133,7 @@ describe('Commandes', () => {
 
   it('liste les commandes avec un badge « Nouvelle » et un lien vers le détail', async () => {
     api.get.mockResolvedValue({ data: liste([ligne('c1', 1, 'nouvelle'), ligne('c2', 2, 'livree')]) });
-    render(<MemoryRouter future={FUTUR}><Commandes /></MemoryRouter>);
+    render(<MemoryRouter><Commandes /></MemoryRouter>);
     expect(await screen.findByText('CMD-0001')).toBeInTheDocument();
     const rangee = screen.getByText('CMD-0001').closest('[data-commande]');
     expect(within(rangee).getByText('Nouvelle')).toBeInTheDocument();
@@ -144,7 +143,7 @@ describe('Commandes', () => {
 
   it('filtre par statut et par recherche, et revient à la page 1', async () => {
     api.get.mockResolvedValue({ data: liste([ligne('c1', 1)], 45) });
-    render(<MemoryRouter future={FUTUR}><Commandes /></MemoryRouter>);
+    render(<MemoryRouter><Commandes /></MemoryRouter>);
     await screen.findByText('CMD-0001');
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/marchand/commandes', { params: { page: 2, par_page: 20 } }));
@@ -157,7 +156,7 @@ describe('Commandes', () => {
 
   it('sans commande, affiche un message vide', async () => {
     api.get.mockResolvedValue({ data: liste([]) });
-    render(<MemoryRouter future={FUTUR}><Commandes /></MemoryRouter>);
+    render(<MemoryRouter><Commandes /></MemoryRouter>);
     expect(await screen.findByText('Aucune commande')).toBeInTheDocument();
   });
 });
@@ -167,7 +166,7 @@ describe('Clients', () => {
 
   it('affiche nom, téléphone, nombre de commandes et total des achats, et cherche', async () => {
     api.get.mockResolvedValue({ data: { clients: [{ id: 'k1', nom: 'Aïssatou Diallo', telephone: '+224620000000', email: null, adresse: null, nb_commandes: 3, total_achats: 450000 }], total: 1, page: 1, par_page: 20 } });
-    render(<MemoryRouter future={FUTUR}><Clients /></MemoryRouter>);
+    render(<MemoryRouter><Clients /></MemoryRouter>);
     expect(await screen.findByText('Aïssatou Diallo')).toBeInTheDocument();
     expect(screen.getByText('+224620000000')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
@@ -186,7 +185,7 @@ describe('Avis', () => {
   it('masque un avis puis le réaffiche', async () => {
     api.get.mockResolvedValue({ data: { avis: [avis(false)], total: 1, page: 1, par_page: 20 } });
     api.patch.mockResolvedValue({ data: { avis: avis(true), note_moyenne: 0 } });
-    render(<MemoryRouter future={FUTUR}><Avis /></MemoryRouter>);
+    render(<MemoryRouter><Avis /></MemoryRouter>);
     expect(await screen.findByText('Très belle robe')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Masquer' }));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/marchand/avis/v1', { masque: true }, { silencieux: true }));
@@ -195,7 +194,7 @@ describe('Avis', () => {
 
   it('filtre les avis masqués', async () => {
     api.get.mockResolvedValue({ data: { avis: [], total: 0, page: 1, par_page: 20 } });
-    render(<MemoryRouter future={FUTUR}><Avis /></MemoryRouter>);
+    render(<MemoryRouter><Avis /></MemoryRouter>);
     await screen.findByText('Aucun avis');
     fireEvent.change(screen.getByLabelText('Filtrer les avis'), { target: { value: 'true' } });
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/marchand/avis', { params: { masque: 'true', page: 1, par_page: 20 } }));
