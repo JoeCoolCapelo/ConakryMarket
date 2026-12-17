@@ -151,6 +151,8 @@ model Notification {
   contenu                     String
   contenu_html                String             @default("")
   sensible                    Boolean            @default(false)
+  // 'email' ou 'whatsapp' (alertes de sécurité de l'admin, envoyées par CallMeBot).
+  canal                       String             @default("email")
   statut                      StatutNotification @default(en_attente)
   tentatives                  Int                @default(0)
   erreur                      String?

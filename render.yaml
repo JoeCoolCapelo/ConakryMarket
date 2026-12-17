@@ -43,5 +43,9 @@ services:
         sync: false
       - key: BREVO_EXPEDITEUR_NOM
         value: ConakryMarket
+      - key: CALLMEBOT_TELEPHONE
+        sync: false
+      - key: CALLMEBOT_APIKEY
+        sync: false
       - key: TACHES_ACTIVES
         value: "true"

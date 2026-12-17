@@ -4,6 +4,7 @@
 // Le commerçant est désigné par boutique.proprietaire_id (jamais de lecture de `utilisateurs` sous app_user).
 const { enfiler } = require('./file');
 const modeles = require('./modeles');
+const whatsapp = require('./whatsapp');
 
 const iso = (d) => new Date(d).toISOString();
 const marchand = (boutique) => ({ utilisateur_id: boutique.proprietaire_id });
@@ -128,6 +129,17 @@ async function confirmationEmail(db, { utilisateur_id, nom, jeton }) {
 
 // Alertes de sécurité (voir modules/auth/securite.service.js). Les clés portent une tranche de temps :
 // au plus une alerte par compte et par jour, ou par heure pour l'admin.
+// Alerte d'attaque pour l'admin : email, et WhatsApp (texte court, sans donnée personnelle) si configuré.
+async function alerteAdmin(db, { type, modele, cle = null, email = true }) {
+  if (email) await enfiler(db, { type, destinataire: { role: 'admin' }, modele, cle });
+  if (whatsapp.estActif()) {
+    await enfiler(db, {
+      type, destinataire: { role: 'admin' }, canal: 'whatsapp', cle: cle && `${cle}:wa`,
+      modele: { sujet: modele.sujet, texte: modele.whatsapp, html: '' },
+    });
+  }
+}
+
 async function echecsRepetes(db, { utilisateur_id, nom, jour }) {
   await enfiler(db, {
     type: 'auth.echecs_repetes', destinataire: { utilisateur_id },
@@ -136,17 +148,11 @@ async function echecsRepetes(db, { utilisateur_id, nom, jour }) {
 }
 
 async function adminVise(db, { type, heure }) {
-  await enfiler(db, {
-    type: 'securite.admin_vise', destinataire: { role: 'admin' },
-    modele: modeles.adminVise({ type }), cle: `securite.admin_vise:${heure}`,
-  });
+  await alerteAdmin(db, { type: 'securite.admin_vise', modele: modeles.adminVise({ type }), cle: `securite.admin_vise:${heure}` });
 }
 
 async function attaqueMasse(db, { echecs, comptes, heure }) {
-  await enfiler(db, {
-    type: 'securite.attaque_masse', destinataire: { role: 'admin' },
-    modele: modeles.attaqueMasse({ echecs, comptes }), cle: `securite.attaque_masse:${heure}`,
-  });
+  await alerteAdmin(db, { type: 'securite.attaque_masse', modele: modeles.attaqueMasse({ echecs, comptes }), cle: `securite.attaque_masse:${heure}` });
 }
 
 async function nouvelAppareil(db, { utilisateur_id, nom, appareil, le }) {
@@ -154,7 +160,12 @@ async function nouvelAppareil(db, { utilisateur_id, nom, appareil, le }) {
 }
 
 async function adminNouvelAppareil(db, { appareil, le }) {
-  await enfiler(db, { type: 'securite.admin_nouvel_appareil', destinataire: { role: 'admin' }, modele: modeles.adminNouvelAppareil({ appareil, le }) });
+  await alerteAdmin(db, { type: 'securite.admin_nouvel_appareil', modele: modeles.adminNouvelAppareil({ appareil, le }) });
+}
+
+// Le titulaire a déjà son email (deuxFacteursDesactive) : ici, seulement le WhatsApp de l'admin.
+async function admin2faDesactive(db) {
+  await alerteAdmin(db, { type: 'securite.admin_2fa_desactive', modele: modeles.admin2faDesactive(), email: false });
 }
 
 async function telephoneModifie(db, { utilisateur_id, nom, ancien, nouveau }) {
@@ -178,7 +189,7 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
-  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, telephoneModifie,
+  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, admin2faDesactive, telephoneModifie,
   boutiqueCreee, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };

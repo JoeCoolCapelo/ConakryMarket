@@ -3,7 +3,7 @@
 // Plusieurs instances peuvent tourner en même temps : FOR UPDATE SKIP LOCKED + bail → chaque ligne n'est
 // prise que par une seule d'entre elles.
 const { prismaAdmin } = require('../../core/db/admin');
-const { adaptateurCourant } = require('./adaptateurs');
+const { adaptateurCourant, adaptateurWhatsappCourant } = require('./adaptateurs');
 
 const MIN_MS = 60_000;
 const BAIL_MS = 5 * MIN_MS;
@@ -30,7 +30,7 @@ async function reserver(taille, maintenant, bail) {
     UPDATE notifications n SET verrouille_jusqu_a = ${bail}::timestamptz, modifie_le = now()
     FROM reservees r WHERE n.id = r.id
     RETURNING n.id, n.type, n.destinataire_email, n.destinataire_utilisateur_id, n.destinataire_role,
-              n.sujet, n.contenu, n.contenu_html, n.sensible, n.tentatives, n.prochain_essai_le`;
+              n.sujet, n.contenu, n.contenu_html, n.sensible, n.canal, n.tentatives, n.prochain_essai_le`;
 }
 
 // Adresses lues à l'envoi : un utilisateur qui a changé d'email reçoit à sa nouvelle adresse.
@@ -74,6 +74,16 @@ async function envoyerLigne(ligne, adresses, adaptateur) {
   return erreurs.find((e) => !e.permanente) ?? erreurs[0];
 }
 
+// WhatsApp de l'admin : un seul destinataire (le numéro configuré), pas d'adresse email à résoudre.
+async function envoyerWhatsapp(ligne, adaptateur) {
+  try {
+    await adaptateur.envoyer({ texte: ligne.contenu });
+    return null;
+  } catch (err) {
+    return { permanente: err && err.permanente === true, message: String((err && err.message) || err) };
+  }
+}
+
 function issue(ligne, erreur, maintenant) {
   const contenuPurge = ligne.sensible ? { contenu: CONTENU_SUPPRIME, contenu_html: CONTENU_SUPPRIME } : {};
   if (!erreur) return { bilan: 'envoyees', data: { statut: 'envoye', envoye_le: new Date(), ...contenuPurge } };
@@ -109,7 +119,9 @@ async function envoyerNotifications({ taille = 50, maintenant = new Date() } = {
       break;
     }
     const ligne = lignes[i];
-    const erreur = await envoyerLigne(ligne, adresses(ligne), adaptateur);
+    const erreur = ligne.canal === 'whatsapp'
+      ? await envoyerWhatsapp(ligne, adaptateurWhatsappCourant())
+      : await envoyerLigne(ligne, adresses(ligne), adaptateur);
     const { bilan: cle, data } = issue(ligne, erreur, maintenant);
     const { count } = await prismaAdmin.notification.updateMany({
       where: notreBail([ligne.id]), data: { ...data, verrouille_jusqu_a: null },

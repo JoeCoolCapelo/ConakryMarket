@@ -22,15 +22,15 @@ function lireDestinataire(destinataire) {
   };
 }
 
-async function enfiler(db, { type, destinataire, modele, cle = null, sensible = false }) {
+async function enfiler(db, { type, destinataire, modele, cle = null, sensible = false, canal = 'email' }) {
   const d = lireDestinataire(destinataire);
   await db.$executeRaw`
     INSERT INTO notifications
       (id, type, destinataire_email, destinataire_utilisateur_id, destinataire_role,
-       sujet, contenu, contenu_html, cle_unicite, sensible, modifie_le)
+       sujet, contenu, contenu_html, cle_unicite, sensible, canal, modifie_le)
     VALUES
       (gen_random_uuid(), ${type}, ${d.email}, ${d.utilisateur_id}::uuid, ${d.role},
-       ${ligneSujet(modele.sujet)}, ${modele.texte}, ${modele.html}, ${cle}, ${sensible}, now())
+       ${ligneSujet(modele.sujet)}, ${modele.texte}, ${modele.html}, ${cle}, ${sensible}, ${canal}, now())
     ON CONFLICT DO NOTHING`;
 }
 

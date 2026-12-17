@@ -85,4 +85,55 @@ function adaptateurCourant() {
   return courant;
 }
 
-module.exports = { ErreurEnvoi, creerAdaptateurBrevo, adaptateurParDefaut, definirAdaptateur, adaptateurCourant };
+// --- WhatsApp de l'admin (CallMeBot). Interface : envoyer({ texte }) → Promise<void>, lève ErreurEnvoi.
+// L'URL contient la clé : elle n'apparaît jamais dans un message d'erreur ni dans les logs.
+const URL_CALLMEBOT = 'https://api.callmebot.com/whatsapp.php';
+const DELAI_CALLMEBOT_MS = 15_000;
+
+function creerAdaptateurCallMeBot({ telephone, apiKey, fetch: fetchFn = global.fetch, delaiMs = DELAI_CALLMEBOT_MS }) {
+  return {
+    async envoyer({ texte }) {
+      const url = new URL(URL_CALLMEBOT);
+      url.search = new URLSearchParams({ phone: telephone, text: texte, apikey: apiKey }).toString();
+      const controleur = new AbortController();
+      const minuterie = setTimeout(() => controleur.abort(), delaiMs);
+      let reponse;
+      try {
+        reponse = await fetchFn(url.toString(), { signal: controleur.signal });
+        await reponse.text().catch(() => '');
+      } catch (err) {
+        const cause = err.name === 'AbortError' ? `délai de ${delaiMs} ms dépassé` : 'erreur réseau';
+        throw new ErreurEnvoi(`CallMeBot injoignable : ${cause}`, { permanente: false });
+      } finally {
+        clearTimeout(minuterie);
+      }
+      // Toute réponse non 2xx est réessayée (clé à corriger sur Render, service saturé…) dans la limite des tentatives.
+      if (!reponse.ok) throw new ErreurEnvoi(`CallMeBot a répondu ${reponse.status}`, { permanente: false });
+    },
+  };
+}
+
+// Sans configuration : rien n'est mis en file (voir notifications/whatsapp.js) ; par prudence, journal sans contenu.
+const adaptateurWhatsappJournal = {
+  async envoyer() {
+    if (config.env !== 'test') console.info('[whatsapp] CallMeBot non configuré : alerte non envoyée');
+  },
+};
+
+let whatsappCourant = null;
+
+function definirAdaptateurWhatsapp(adaptateur) {
+  whatsappCourant = adaptateur;
+}
+
+function adaptateurWhatsappCourant() {
+  if (!whatsappCourant) {
+    whatsappCourant = config.callmebot.apiKey ? creerAdaptateurCallMeBot(config.callmebot) : adaptateurWhatsappJournal;
+  }
+  return whatsappCourant;
+}
+
+module.exports = {
+  ErreurEnvoi, creerAdaptateurBrevo, adaptateurParDefaut, definirAdaptateur, adaptateurCourant,
+  creerAdaptateurCallMeBot, definirAdaptateurWhatsapp, adaptateurWhatsappCourant,
+};

@@ -129,6 +129,7 @@ async function desactiver(user, { mot_de_passe, code }) {
   await prismaAdmin.$transaction(async (tx) => {
     await tx.utilisateur.update({ where: { id: u.id }, data: CHAMPS_DESACTIVES });
     await evenements.deuxFacteursDesactive(tx, { utilisateur_id: u.id, nom: u.nom });
+    await evenements.admin2faDesactive(tx);
   });
   return { message: 'Double authentification désactivée. Vous devrez la réactiver à votre prochaine connexion.' };
 }

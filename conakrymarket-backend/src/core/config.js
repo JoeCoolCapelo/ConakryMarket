@@ -22,6 +22,13 @@ if (brevoApiKey && !brevoExpediteurEmail) {
   throw new Error('BREVO_EXPEDITEUR_EMAIL est obligatoire quand BREVO_API_KEY est défini');
 }
 
+// WhatsApp de l'admin par CallMeBot (alertes de sécurité) : facultatif, les deux valeurs ou aucune.
+const callmebotTelephone = (process.env.CALLMEBOT_TELEPHONE || '').trim();
+const callmebotApiKey = (process.env.CALLMEBOT_APIKEY || '').trim();
+if (Boolean(callmebotTelephone) !== Boolean(callmebotApiKey)) {
+  throw new Error('CALLMEBOT_TELEPHONE et CALLMEBOT_APIKEY vont ensemble : définissez les deux, ou aucun');
+}
+
 // Base des liens des emails : obligatoire en production (sinon les liens pointeraient vers localhost).
 const frontendBrut = process.env.FRONTEND_URL || '';
 if (env === 'production' && !/^https?:\/\/\S+$/.test(frontendBrut)) {
@@ -47,6 +54,7 @@ const config = Object.freeze({
     expediteurEmail: brevoExpediteurEmail,
     expediteurNom: process.env.BREVO_EXPEDITEUR_NOM || 'ConakryMarket',
   }),
+  callmebot: Object.freeze({ telephone: callmebotTelephone, apiKey: callmebotApiKey }),
   // Facultatif : sans ces trois valeurs, le téléversement d'images répond 503 IMAGES_INDISPONIBLES.
   cloudinary: Object.freeze({
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',

@@ -182,19 +182,24 @@ function echecsRepetes(d) {
   ], { lien: lienSecuriser() });
 }
 
+const ENTETE_WA = 'ConakryMarket — alerte sécurité :';
+
+// Les alertes de l'admin portent aussi `whatsapp` : texte court, sans donnée personnelle.
+const avecWhatsapp = (modele, texte) => ({ ...modele, whatsapp: `${ENTETE_WA} ${texte}` });
+
 function adminVise(d) {
   const quoi = d.type === 'code_2fa' ? 'un code de double authentification incorrect' : 'un mot de passe incorrect';
-  return composer('Alerte sécurité : compte admin visé', [
+  return avecWhatsapp(composer('Alerte sécurité : compte admin visé', [
     `Une tentative de connexion à un compte administrateur a échoué (${quoi}).`,
     'Si ce n\'est pas vous, changez le mot de passe du compte admin. Les autres tentatives de l\'heure ne déclenchent pas de nouvel email.',
-  ], { lien: lienSecuriser() });
+  ], { lien: lienSecuriser() }), `connexion ratée sur un compte admin (${d.type === 'code_2fa' ? 'code 2FA' : 'mot de passe'} incorrect). Détails par email.`);
 }
 
 function attaqueMasse(d) {
-  return composer('Alerte sécurité : attaque en cours', [
+  return avecWhatsapp(composer('Alerte sécurité : attaque en cours', [
     `${d.echecs} échecs de connexion en 10 minutes sur ConakryMarket, visant ${d.comptes} compte(s) existant(s).`,
     'Un robot essaie probablement des mots de passe volés. Les comptes restent protégés par les limites de tentatives ; surveillez les prochaines alertes.',
-  ]);
+  ]), `${d.echecs} échecs de connexion en 10 min (${d.comptes} compte(s) visé(s)). Détails par email.`);
 }
 
 function nouvelAppareil(d) {
@@ -207,10 +212,16 @@ function nouvelAppareil(d) {
 }
 
 function adminNouvelAppareil(d) {
-  return composer('Alerte sécurité : connexion admin depuis un nouvel appareil', [
+  return avecWhatsapp(composer('Alerte sécurité : connexion admin depuis un nouvel appareil', [
     `Un compte administrateur vient de se connecter depuis un nouvel appareil (${d.appareil}, le ${d.le}).`,
     'Si ce n\'est pas vous, changez le mot de passe du compte admin et désactivez puis réactivez la double authentification.',
-  ], { lien: lienSecuriser() });
+  ], { lien: lienSecuriser() }), `connexion admin depuis un nouvel appareil (${d.appareil}). Si ce n'est pas vous, agissez vite.`);
+}
+
+function admin2faDesactive() {
+  return avecWhatsapp(composer('Double authentification admin désactivée', [
+    'La double authentification d\'un compte administrateur vient d\'être désactivée.',
+  ]), 'la double authentification d\'un compte admin vient d\'être désactivée. Si ce n\'est pas vous, agissez vite.');
 }
 
 function telephoneModifie(d) {
@@ -246,7 +257,7 @@ function confirmationEmail(d) {
 }
 
 module.exports = {
-  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, telephoneModifie,
+  echecsRepetes, adminVise, attaqueMasse, nouvelAppareil, adminNouvelAppareil, admin2faDesactive, telephoneModifie,
   bienvenue, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,
