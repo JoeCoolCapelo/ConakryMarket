@@ -172,6 +172,22 @@ function bienvenue(d) {
   });
 }
 
+function deuxFacteursActive(d) {
+  return composer('Double authentification activée', [
+    `Bonjour ${d.nom}, la double authentification vient d'être activée sur votre compte ConakryMarket.`,
+    'Gardez vos codes de secours en lieu sûr : ils vous permettent d\'entrer si vous perdez votre téléphone.',
+    'Si ce n\'est pas vous, changez tout de suite votre mot de passe.',
+  ], { lien: { libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') } });
+}
+
+function deuxFacteursDesactive(d) {
+  return composer('Double authentification désactivée', [
+    `Bonjour ${d.nom}, la double authentification vient d'être désactivée sur votre compte ConakryMarket.`,
+    'Elle vous sera redemandée à la prochaine connexion.',
+    'Si ce n\'est pas vous, changez tout de suite votre mot de passe.',
+  ], { lien: { libelle: 'Sécuriser mon compte', url: lienFrontend('/mot-de-passe-oublie') } });
+}
+
 // Renvoi du lien de confirmation, demandé depuis le tableau de bord.
 function confirmationEmail(d) {
   return composer('Confirmez votre adresse email', [
@@ -181,7 +197,7 @@ function confirmationEmail(d) {
 }
 
 module.exports = {
-  bienvenue, confirmationEmail,
+  bienvenue, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive,
   commandeCreeeMarchand, commandeCreeeClient, commandeStatut,
   abonnementSoumis, abonnementValide, abonnementRefuse, abonnementAlerte, abonnementSuspendu,
   boutiqueBloquee, boutiqueDebloquee, motDePasseOublie, motDePasseModifie,

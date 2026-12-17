@@ -43,4 +43,19 @@ async function creerOuPromouvoirAdmin(prisma, { email, nom, motDePasse, reinitia
   return { ...u, action };
 }
 
-module.exports = { creerOuPromouvoirAdmin };
+// Dernier recours (téléphone et codes de secours perdus) : désactive le 2FA d'un admin.
+// L'activation lui sera redemandée à sa prochaine connexion ; ses sessions en cours tombent.
+async function desactiverDeuxFacteurs(prisma, { email }) {
+  const mail = String(email || '').trim().toLowerCase();
+  const existant = await prisma.utilisateur.findUnique({ where: { email: mail }, select: { id: true, role: true } });
+  if (!existant || existant.role !== 'admin') throw new Error(`Aucun administrateur avec l'email ${mail}.`);
+  return prisma.utilisateur.update({
+    where: { id: existant.id },
+    data: {
+      totp_secret: null, totp_secret_attente: null, totp_active_le: null, totp_dernier_pas: null, totp_echecs: 0, codes_secours: [],
+    },
+    select,
+  });
+}
+
+module.exports = { creerOuPromouvoirAdmin, desactiverDeuxFacteurs };

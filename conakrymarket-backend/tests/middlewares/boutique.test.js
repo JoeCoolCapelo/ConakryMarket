@@ -118,7 +118,7 @@ describe('chaîne marchand', () => {
 
   test('admin → 403 ACCES_INTERDIT', async () => {
     const a = await prismaAdmin.utilisateur.create({
-      data: { nom: 'Admin', email: 'admin@test.local', mot_de_passe_hash: 'x', role: 'admin' },
+      data: { nom: 'Admin', email: 'admin@test.local', mot_de_passe_hash: 'x', role: 'admin', totp_active_le: new Date(Date.now() - 86_400_000) },
     });
     const res = await get(a);
     expect(res.status).toBe(403);

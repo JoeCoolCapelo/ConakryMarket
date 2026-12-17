@@ -126,6 +126,15 @@ async function confirmationEmail(db, { utilisateur_id, nom, jeton }) {
   });
 }
 
+// Alertes 2FA : le titulaire voit tout de suite si quelqu'un d'autre a modifié la protection de son compte.
+async function deuxFacteursActive(db, { utilisateur_id, nom }) {
+  await enfiler(db, { type: 'auth.2fa_active', destinataire: { utilisateur_id }, modele: modeles.deuxFacteursActive({ nom }), cle: null });
+}
+
+async function deuxFacteursDesactive(db, { utilisateur_id, nom }) {
+  await enfiler(db, { type: 'auth.2fa_desactive', destinataire: { utilisateur_id }, modele: modeles.deuxFacteursDesactive({ nom }), cle: null });
+}
+
 async function motDePasseModifie(db, { utilisateur_id, nom }) {
   await enfiler(db, {
     type: 'auth.mot_de_passe_modifie', destinataire: { utilisateur_id },
@@ -134,6 +143,6 @@ async function motDePasseModifie(db, { utilisateur_id, nom }) {
 }
 
 module.exports = {
-  boutiqueCreee, confirmationEmail, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
+  boutiqueCreee, confirmationEmail, deuxFacteursActive, deuxFacteursDesactive, motDePasseOublie, motDePasseModifie, commandeCreee, commandeStatutChange, abonnementSoumis, abonnementValide, abonnementRefuse,
   transitionAbonnement, boutiqueBloquee, boutiqueDebloquee,
 };

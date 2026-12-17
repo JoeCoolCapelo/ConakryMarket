@@ -62,4 +62,11 @@ const reinitialiserMotDePasse = z
 
 const confirmerEmail = z.object({ jeton: z.string().min(1).max(200) }).strict();
 
-module.exports = { inscription, connexion, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse, confirmerEmail };
+const jeton2faChamp = z.string().min(1).max(1000);
+const codeChamp = z.string().trim().min(6, 'Code requis').max(20);
+const jeton2fa = z.object({ jeton_2fa: jeton2faChamp }).strict();
+const codeAvecJeton2fa = z.object({ jeton_2fa: jeton2faChamp, code: codeChamp }).strict();
+const code2fa = z.object({ code: codeChamp }).strict();
+const desactiver2fa = z.object({ mot_de_passe: z.string().min(1).max(72), code: codeChamp }).strict();
+
+module.exports = { inscription, connexion, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse, confirmerEmail, jeton2fa, codeAvecJeton2fa, code2fa, desactiver2fa };

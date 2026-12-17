@@ -7,6 +7,7 @@ const { hacherMotDePasse, verifierMotDePasse } = require('../../core/password');
 const { randomBytes, createHash } = require('crypto');
 const evenements = require('../notifications/evenements');
 const { slugifier, validerSlug, trouverSlugLibre } = require('../boutiques/slug');
+const deuxFacteurs = require('./deuxFacteurs.service');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const DUREE_ESSAI_PAR_DEFAUT = 14;
@@ -26,12 +27,12 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const VALIDITE_CONFIRMATION_MS = 48 * HEURE_MS;
 const MAX_CONFIRMATIONS_PAR_JOUR = 5;
 const PLAFOND_CONFIRMATION = Symbol('plafond_confirmation');
-const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true, email_verifie_le: true };
+const CHAMPS_USER = { id: true, nom: true, email: true, telephone: true, role: true, email_verifie_le: true, totp_active_le: true };
 
-// Forme publique du compte : la date de confirmation devient un simple booléen.
+// Forme publique du compte : dates de confirmation et d'activation du 2FA réduites à des booléens.
 function versCompte(user) {
-  const { email_verifie_le, ...reste } = user;
-  return { ...reste, email_verifie: !!email_verifie_le };
+  const { email_verifie_le, totp_active_le, ...reste } = user;
+  return { ...reste, email_verifie: !!email_verifie_le, deux_facteurs: !!totp_active_le };
 }
 const CHAMPS_BOUTIQUE = { id: true, slug: true, nom: true, statut: true, date_fin_essai: true };
 
@@ -153,7 +154,15 @@ async function connecter({ email, mot_de_passe }) {
   if (!trouve || !valide) throw erreurIdentifiants();
 
   const { mot_de_passe_hash, ...user } = trouve; // eslint-disable-line no-unused-vars
-  return { token: signerJeton({ sub: user.id, role: user.role }), user: versCompte(user), boutique: await boutiqueDe(user.id) };
+  // Admin : 2FA obligatoire, la session n'est ouverte qu'après le code (ou l'activation).
+  if (user.role === 'admin') return deuxFacteurs.etapeConnexionAdmin(user);
+  return ouvrirSession(user);
+}
+
+// Session complète : jeton d'accès, compte public et boutique (null pour un admin).
+async function ouvrirSession(user) {
+  const compte = Object.fromEntries(Object.keys(CHAMPS_USER).map((k) => [k, user[k]]));
+  return { token: signerJeton({ sub: user.id, role: user.role }), user: versCompte(compte), boutique: await boutiqueDe(user.id) };
 }
 
 async function profil(user) {
@@ -316,12 +325,15 @@ async function trouverUtilisateurActif(id, iat) {
   const trouve = await prismaAdmin.utilisateur.findUnique({ where: { id }, select: { ...CHAMPS_USER, mot_de_passe_modifie_le: true } });
   if (!trouve) return null;
   const { mot_de_passe_modifie_le, ...user } = trouve;
-  if (mot_de_passe_modifie_le && !(iat >= Math.floor(mot_de_passe_modifie_le.getTime() / 1000))) return null;
+  const emisAvant = (date) => !(iat >= Math.floor(date.getTime() / 1000));
+  if (mot_de_passe_modifie_le && emisAvant(mot_de_passe_modifie_le)) return null;
+  // Admin : 2FA obligatoire ; une session antérieure à son activation (ou sans 2FA) est refusée.
+  if (user.role === 'admin' && (!user.totp_active_le || emisAvant(user.totp_active_le))) return null;
   return user;
 }
 
 module.exports = {
   inscrire, connecter, profil, modifierProfil, changerMotDePasse, demanderReinitialisation, reinitialiserMotDePasse,
-  confirmerEmail, renvoyerConfirmation,
+  confirmerEmail, renvoyerConfirmation, ouvrirSession,
   trouverUtilisateurActif,
 };

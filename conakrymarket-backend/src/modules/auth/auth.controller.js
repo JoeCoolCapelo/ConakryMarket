@@ -1,4 +1,5 @@
 const service = require('./auth.service');
+const deuxFacteurs = require('./deuxFacteurs.service');
 
 // Express 4 : les rejets de promesse sont transmis à errorHandler.
 const capturer = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -39,4 +40,11 @@ const renvoyerConfirmation = capturer(async (req, res) => {
   res.status(200).json(await service.renvoyerConfirmation(req.user));
 });
 
-module.exports = { confirmerEmail, renvoyerConfirmation, inscription, connexion, moi, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };
+const ok = (fn) => capturer(async (req, res) => { res.status(200).json(await fn(req)); });
+const preparer2fa = ok((req) => deuxFacteurs.preparer(req.body));
+const activer2fa = ok((req) => deuxFacteurs.activer(req.body));
+const verifier2fa = ok((req) => deuxFacteurs.verifier(req.body));
+const codesSecours2fa = ok((req) => deuxFacteurs.regenererCodesSecours(req.user, req.body));
+const desactiver2fa = ok((req) => deuxFacteurs.desactiver(req.user, req.body));
+
+module.exports = { preparer2fa, activer2fa, verifier2fa, codesSecours2fa, desactiver2fa, confirmerEmail, renvoyerConfirmation, inscription, connexion, moi, modifierProfil, changerMotDePasse, motDePasseOublie, reinitialiserMotDePasse };

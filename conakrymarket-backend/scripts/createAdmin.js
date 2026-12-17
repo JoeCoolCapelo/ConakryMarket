@@ -1,9 +1,10 @@
 // Usage : ADMIN_PASSWORD=... node scripts/createAdmin.js --email <e> --nom <n> [--reset-password]
+//         node scripts/createAdmin.js --email <e> --desactiver-2fa   (téléphone et codes de secours perdus)
 // Le mot de passe est lu uniquement depuis ADMIN_PASSWORD (jamais en argument, jamais affiché).
 // Sans --reset-password, le mot de passe d'un utilisateur existant n'est pas modifié.
 require('dotenv').config();
 const { prismaAdmin } = require('../src/core/db/admin');
-const { creerOuPromouvoirAdmin } = require('./lib/creerAdmin');
+const { creerOuPromouvoirAdmin, desactiverDeuxFacteurs } = require('./lib/creerAdmin');
 
 const MESSAGES = {
   cree: 'Administrateur créé',
@@ -21,6 +22,11 @@ async function main() {
   const email = arg('email');
   if (!email) {
     throw new Error('Usage : ADMIN_PASSWORD=... node scripts/createAdmin.js --email <email> --nom <nom> [--reset-password]');
+  }
+  if (process.argv.includes('--desactiver-2fa')) {
+    const a = await desactiverDeuxFacteurs(prismaAdmin, { email });
+    console.log(`Double authentification désactivée : ${a.email} devra la réactiver à sa prochaine connexion.`);
+    return;
   }
   const u = await creerOuPromouvoirAdmin(prismaAdmin, {
     email,

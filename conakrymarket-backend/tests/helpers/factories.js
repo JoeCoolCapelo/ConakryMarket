@@ -2,6 +2,7 @@
 const { randomUUID } = require('crypto');
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { signerJeton } = require('../../src/core/jwt');
+const totp = require('../../src/core/totp');
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const unique = () => randomUUID().slice(0, 8);
@@ -20,8 +21,12 @@ async function creerMarchand(overrides = {}) {
   });
 }
 
+// Admin avec 2FA actif depuis la veille (obligatoire) : ses sessions récentes sont acceptées.
 async function creerAdmin(overrides = {}) {
-  return creerMarchand({ role: 'admin', ...overrides });
+  return creerMarchand({
+    role: 'admin', totp_secret: totp.chiffrer(totp.genererSecret()), totp_active_le: new Date(Date.now() - JOUR_MS),
+    ...overrides,
+  });
 }
 
 async function creerBoutique(overrides = {}) {

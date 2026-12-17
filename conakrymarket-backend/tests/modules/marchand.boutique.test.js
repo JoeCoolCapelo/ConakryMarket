@@ -34,7 +34,7 @@ describe('accès au routeur marchand', () => {
   });
 
   test('jeton admin → 403 ACCES_INTERDIT', async () => {
-    const admin = await creerMarchand({ role: 'admin' });
+    const admin = await creerMarchand({ role: 'admin', totp_active_le: new Date(Date.now() - 86_400_000) });
     const res = await get(jetonMarchand(admin));
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('ACCES_INTERDIT');

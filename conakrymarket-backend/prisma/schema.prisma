@@ -91,6 +91,13 @@ model Utilisateur {
   email_verifie_le        DateTime? @db.Timestamptz(6) // null : adresse pas encore confirmée (boutique cachée)
   verif_email_hash        String?
   verif_email_expire      DateTime? @db.Timestamptz(6)
+  // Double authentification (obligatoire pour les admins) : secrets chiffrés, voir src/core/totp.js.
+  totp_secret             String?
+  totp_secret_attente     String?
+  totp_active_le          DateTime? @db.Timestamptz(6)
+  totp_dernier_pas        Int?
+  totp_echecs             Int       @default(0)
+  codes_secours           String[]  @default([])
   cree_le                 DateTime  @default(now()) @db.Timestamptz(6)
   modifie_le              DateTime  @updatedAt @db.Timestamptz(6)
 
