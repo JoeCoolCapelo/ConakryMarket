@@ -221,3 +221,27 @@ describe('VitrineLayout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('retour dans l\'application installée', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('appli installée : une flèche ramène à « Mon espace »', async () => {
+    const avant = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q === '(display-mode: standalone)', media: q, addEventListener() {}, removeEventListener() {} });
+    try {
+      repondre({ '/vitrine/x': infosBoutique() });
+      monter('/b/x');
+      await screen.findByText('Page accueil');
+      expect(screen.getByRole('link', { name: 'Retour à mes boutiques' })).toHaveAttribute('href', '/app');
+    } finally {
+      window.matchMedia = avant;
+    }
+  });
+
+  it('dans le navigateur : pas de flèche (le navigateur a déjà son bouton retour)', async () => {
+    repondre({ '/vitrine/x': infosBoutique() });
+    monter('/b/x');
+    await screen.findByText('Page accueil');
+    expect(screen.queryByRole('link', { name: 'Retour à mes boutiques' })).toBeNull();
+  });
+});
