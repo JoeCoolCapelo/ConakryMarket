@@ -47,6 +47,12 @@ export const supprimerProduit = (id, config) => data(api.delete(`/marchand/produ
 // Commandes
 export const listerCommandes = (params) => data(api.get('/marchand/commandes', { params }));
 export const lireCommande = (id) => data(api.get(`/marchand/commandes/${id}`));
+// Reçu PDF d'une commande payée ou livrée : le fichier et son nom (donné par le serveur).
+export const recuCommande = async (id) => {
+  const r = await api.get(`/marchand/commandes/${id}/recu`, { responseType: 'blob', silencieux: true });
+  const nom = /filename="([^"]+)"/.exec(r.headers?.['content-disposition'] || '')?.[1] || `Recu-${id}.pdf`;
+  return { blob: r.data, nomFichier: nom };
+};
 export const changerStatutCommande = (id, corps, config) => data(api.patch(`/marchand/commandes/${id}/statut`, corps, config));
 
 // Clients

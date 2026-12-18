@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import api from '../services/api';
@@ -136,6 +136,83 @@ describe('CommandeDetail', () => {
     expect(lien).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('img', { name: 'Sac supprimé' })).not.toBeInTheDocument();
     expect(screen.getByTestId('sans-photo-a2')).toBeInTheDocument();
+  });
+});
+
+describe('Reçu PDF', () => {
+  const PDF = new Blob(['%PDF-1.3'], { type: 'application/pdf' });
+  const reponsePdf = { data: PDF, headers: { 'content-disposition': 'attachment; filename="Recu-CMD-0012-chez-fanta.pdf"' } };
+  const routes = (statut) => (url) => Promise.resolve(url.endsWith('/recu') ? reponsePdf : { data: commande(statut) });
+  const partage = (share, canShare = () => true) => {
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    delete navigator.share;
+    delete navigator.canShare;
+  });
+
+  it.each(['nouvelle', 'confirmee', 'annulee'])('commande %s : pas de bouton « Reçu PDF »', async (statut) => {
+    api.get.mockImplementation(routes(statut));
+    monterDetail();
+    await screen.findByText('Aïssatou Diallo');
+    expect(screen.queryByRole('button', { name: /Reçu PDF/ })).not.toBeInTheDocument();
+  });
+
+  it.each(['payee', 'livree'])('commande %s : le bouton ouvre le partage du téléphone avec le PDF joint', async (statut) => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    partage(share);
+    api.get.mockImplementation(routes(statut));
+    monterDetail();
+    fireEvent.click(await screen.findByRole('button', { name: /Reçu PDF/ }));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(api.get).toHaveBeenCalledWith('/marchand/commandes/c1/recu', { responseType: 'blob', silencieux: true });
+    const { files, title } = share.mock.calls[0][0];
+    expect(files).toHaveLength(1);
+    expect(files[0].name).toBe('Recu-CMD-0012-chez-fanta.pdf');
+    expect(files[0].type).toBe('application/pdf');
+    expect(title).toBe('Reçu CMD-0012');
+  });
+
+  it('sans partage de fichiers (ordinateur) : le reçu est téléchargé', async () => {
+    partage(undefined, undefined);
+    const creer = vi.fn(() => 'blob:recu');
+    const liberer = vi.fn();
+    Object.assign(URL, { createObjectURL: creer, revokeObjectURL: liberer });
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      expect(this.download).toBe('Recu-CMD-0012-chez-fanta.pdf');
+      expect(this.href).toBe('blob:recu');
+    });
+    api.get.mockImplementation(routes('payee'));
+    monterDetail();
+    fireEvent.click(await screen.findByRole('button', { name: /Reçu PDF/ }));
+    await waitFor(() => expect(clic).toHaveBeenCalledTimes(1));
+    expect(creer).toHaveBeenCalledWith(PDF);
+    clic.mockRestore();
+  });
+
+  it('partage refusé après le chargement : « Envoyer le reçu » le partage sans le recharger', async () => {
+    const refus = Object.assign(new Error('geste expiré'), { name: 'NotAllowedError' });
+    const share = vi.fn().mockRejectedValueOnce(refus).mockResolvedValueOnce(undefined);
+    partage(share);
+    api.get.mockImplementation(routes('livree'));
+    monterDetail();
+    fireEvent.click(await screen.findByRole('button', { name: /Reçu PDF/ }));
+    const envoyer = await screen.findByRole('button', { name: /Envoyer le reçu/ });
+    fireEvent.click(envoyer);
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+    expect(api.get.mock.calls.filter(([url]) => url.endsWith('/recu'))).toHaveLength(1);
+  });
+
+  it('partage annulé par le vendeur : aucune erreur affichée', async () => {
+    partage(vi.fn().mockRejectedValue(Object.assign(new Error('annulé'), { name: 'AbortError' })));
+    api.get.mockImplementation(routes('payee'));
+    monterDetail();
+    fireEvent.click(await screen.findByRole('button', { name: /Reçu PDF/ }));
+    await waitFor(() => expect(navigator.share).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Reçu PDF/ })).not.toBeDisabled();
   });
 });
 

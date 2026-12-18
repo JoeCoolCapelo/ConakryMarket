@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FiArrowLeft, FiPhone, FiMapPin, FiImage } from 'react-icons/fi';
+import { FiArrowLeft, FiPhone, FiMapPin, FiImage, FiFileText } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import { lireCommande, changerStatutCommande } from '../../services/marchand';
+import { lireCommande, changerStatutCommande, recuCommande } from '../../services/marchand';
+import { partagerOuTelecharger } from '../../utils/partagerFichier';
 import { formatPrice } from '../../utils/formatPrice';
 import { imageOptimisee } from '../../utils/imageCloudinary';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
@@ -20,6 +21,7 @@ export const lienWhatsAppClient = (telephone, nom, reference) => {
 };
 
 const SILENCIEUX = { silencieux: true };
+const RECU_POSSIBLE = ['payee', 'livree'];
 const ORDRE = { nouvelle: 0, confirmee: 1, payee: 2, livree: 3 };
 const ANNULABLES = ['nouvelle', 'confirmee', 'payee'];
 
@@ -38,12 +40,40 @@ const CommandeDetail = () => {
   const [erreur, setErreur] = useState('');
   const [avis, setAvis] = useState('');
   const [occupe, setOccupe] = useState(false);
+  const [recu, setRecu] = useState(null); // reçu déjà chargé, gardé si le partage a été refusé
+  const [recuEnCours, setRecuEnCours] = useState(false);
 
   const charger = useCallback(() => lireCommande(id).then((d) => setCommande(d.commande)), [id]);
 
   useEffect(() => {
     charger().catch(() => setErreur('Impossible de charger cette commande.'));
   }, [charger]);
+
+  // Un reçu chargé ne vaut que pour le statut d'alors (payée puis livrée : nouveau reçu).
+  useEffect(() => setRecu(null), [commande?.statut]);
+
+  // Reçu PDF : menu « Partager » du téléphone (WhatsApp), sinon téléchargement. Si le téléphone refuse le partage
+  // parce que le chargement a pris trop de temps, le reçu reste prêt et un second appui l'envoie.
+  const envoyerRecu = async () => {
+    setRecuEnCours(true);
+    let fichier = recu;
+    try {
+      if (!fichier) fichier = await recuCommande(id);
+      await partagerOuTelecharger(fichier.blob, fichier.nomFichier, `Reçu ${commande.reference}`);
+      setRecu(null);
+    } catch (err) {
+      if (fichier && err?.name === 'NotAllowedError') {
+        setRecu(fichier);
+        toast('Reçu prêt : touchez « Envoyer le reçu » pour le partager.');
+      } else {
+        toast.error(err?.response?.status === 409
+          ? 'Le reçu est disponible une fois la commande payée ou livrée.'
+          : 'Impossible de préparer le reçu. Réessayez.');
+      }
+    } finally {
+      setRecuEnCours(false);
+    }
+  };
 
   const changer = async (vers) => {
     if (vers === 'annulee' && !window.confirm("Annuler cette commande ? Le stock sera remis en vente et l'action est définitive.")) return;
@@ -82,7 +112,17 @@ const CommandeDetail = () => {
           <h1 className="text-3xl font-black text-accent-dark font-mono">{commande.reference}</h1>
           <p className="text-gray-500 text-sm">{dateHeure(commande.cree_le)} · {libelleMoyen(commande.mode_paiement)}</p>
         </div>
-        <StatutCommande statut={commande.statut} data-testid="statut-commande" />
+        <div className="flex flex-wrap items-center gap-3">
+          <StatutCommande statut={commande.statut} data-testid="statut-commande" />
+          {RECU_POSSIBLE.includes(commande.statut) && (
+            <button
+              type="button" onClick={envoyerRecu} disabled={recuEnCours}
+              className="inline-flex items-center gap-2 rounded-xl bg-gray-900 text-white px-4 py-2 text-sm font-semibold hover:bg-gray-700 disabled:opacity-60"
+            >
+              <FiFileText aria-hidden="true" /> {recuEnCours ? 'Préparation…' : recu ? 'Envoyer le reçu' : 'Reçu PDF'}
+            </button>
+          )}
+        </div>
       </div>
 
       {avis && <p role="alert" className="mb-4 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-xl px-4 py-3">{avis}</p>}
