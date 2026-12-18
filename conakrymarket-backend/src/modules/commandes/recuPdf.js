@@ -23,11 +23,11 @@ function contenuRecu({ boutique, commande, emisLe }) {
     nomFichier: `Recu-${commande.reference}-${slug}.pdf`,
     couleur: /^#[0-9a-f]{6}$/i.test(boutique.couleur_principale || '') ? boutique.couleur_principale : COULEUR_PAR_DEFAUT,
     boutique: { nom: boutique.nom, contact: [boutique.telephone || boutique.whatsapp, boutique.ville].filter(Boolean) },
-    titre: 'Reçu',
+    titre: 'Reçu de commande',
     infos: [
       ['Référence', commande.reference],
-      ['Commande du', dateConakry(commande.cree_le)],
-      ['Émis le', dateConakry(emisLe)],
+      ['Date de commande', dateConakry(commande.cree_le)],
+      ["Date d'émission", dateConakry(emisLe)],
     ],
     client: [client.nom, client.telephone, lieu, client.details].filter(Boolean),
     articles: commande.articles.map((a) => ({
@@ -69,107 +69,157 @@ async function chargerLogoBoutique(url) {
 // Les polices intégrées (Helvetica) ne connaissent que le latin occidental : tout autre caractère devient « ? ».
 const texte = (s) => String(s ?? '').replace(/[^ -ÿ‘’“”–—…Œœ€]/g, '?');
 
+// Mise en page du reçu (A4, marges 48 pt). Les textes viennent tous de contenuRecu : rien n'est recalculé ici.
+const ENCRE = '#1c1917';
+const DOUX = '#57534e';
+const PALE = '#a8a29e';
+const TRAIT = '#e7e5e4';
+const FOND = '#f7f6f4';
+const ORANGE_CM = '#EA580C';
+
 function genererRecuPdf({ contenu, logoBoutique }) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: `${contenu.titre} ${contenu.infos[0][1]}`, Author: texte(contenu.boutique.nom) } });
+    const reference = contenu.infos[0][1];
+    const doc = new PDFDocument({
+      size: 'A4', margin: 48, bufferPages: true,
+      info: { Title: `${contenu.titre} ${reference}`, Author: texte(contenu.boutique.nom), Creator: 'ConakryMarket' },
+    });
     const morceaux = [];
     doc.on('data', (m) => morceaux.push(m));
     doc.on('end', () => resolve(Buffer.concat(morceaux)));
     doc.on('error', reject);
 
-    const G = 50;
-    const D = doc.page.width - 50;
-    const LARGEUR = D - G;
-    const SOMBRE = '#1c1917';
-    const GRIS = '#78716c';
+    const G = 48;
+    const D = doc.page.width - 48;
+    const L = D - G;
+    const LIMITE = doc.page.height - 84; // le contenu s'arrête au-dessus du pied de page
+    const libelle = (t, x, y, opts = {}) => doc.font('Helvetica-Bold').fontSize(7).fillColor(PALE)
+      .text(t.toUpperCase(), x, y, { characterSpacing: 0.9, lineBreak: false, ...opts });
+    const filet = (y, couleur = TRAIT, epaisseur = 0.75) => doc.moveTo(G, y).lineTo(D, y).lineWidth(epaisseur).strokeColor(couleur).stroke();
 
-    // En-tête : logo et coordonnées de la boutique à gauche, titre à droite.
+    // ── En-tête : identité de la boutique à gauche, nature du document et référence à droite. ──
+    doc.rect(0, 0, doc.page.width, 5).fill(contenu.couleur);
+    let y = 44;
     let xNom = G;
     if (logoBoutique) {
       try {
-        doc.image(logoBoutique, G, 50, { fit: [56, 56] });
+        doc.image(logoBoutique, G, y, { fit: [54, 54], align: 'center', valign: 'center' });
         xNom = G + 68;
       } catch { /* image illisible : en-tête sans logo */ }
     }
-    doc.fillColor(SOMBRE).font('Helvetica-Bold').fontSize(18).text(texte(contenu.boutique.nom), xNom, 54, { width: 300 });
-    doc.font('Helvetica').fontSize(10).fillColor(GRIS);
-    contenu.boutique.contact.forEach((l) => doc.text(texte(l), xNom, doc.y + 2, { width: 300 }));
-    doc.font('Helvetica-Bold').fontSize(26).fillColor(contenu.couleur).text(contenu.titre, G, 52, { width: LARGEUR, align: 'right' });
+    const largeurNom = 270 - (xNom - G);
+    doc.font('Helvetica-Bold').fontSize(17).fillColor(ENCRE)
+      .text(texte(contenu.boutique.nom), xNom, y + 2, { width: largeurNom, height: 44, ellipsis: true, lineGap: 1 });
+    doc.font('Helvetica').fontSize(9).fillColor(DOUX);
+    contenu.boutique.contact.forEach((l) => doc.text(texte(l), xNom, doc.y + 3, { width: largeurNom, lineBreak: false, ellipsis: true }));
+    const basGauche = Math.max(doc.y, logoBoutique && xNom > G ? y + 54 : 0);
 
-    // Références et dates.
-    let y = 130;
-    doc.moveTo(G, y).lineTo(D, y).lineWidth(1).strokeColor('#e7e5e4').stroke();
-    y += 14;
-    contenu.infos.forEach(([libelle, valeur]) => {
-      doc.font('Helvetica').fontSize(10).fillColor(GRIS).text(libelle, G, y, { width: 110 });
-      doc.font('Helvetica-Bold').fillColor(SOMBRE).text(texte(valeur), G + 110, y, { width: 250 });
-      y += 16;
-    });
+    const X_DROITE = D - 210;
+    doc.image(LOGO_CM, D - 13, y, { width: 13, height: 13 });
+    doc.font('Helvetica').fontSize(7.5).fillColor(PALE).text('ConakryMarket', X_DROITE, y + 3, { width: 191, align: 'right', lineBreak: false });
+    libelle(contenu.titre, X_DROITE, y + 24, { width: 210, align: 'right' });
+    doc.font('Helvetica-Bold').fontSize(22).fillColor(ENCRE).text(texte(reference), X_DROITE, y + 36, { width: 210, align: 'right', lineBreak: false });
+    y = Math.max(basGauche, y + 62) + 20;
+    filet(y, ENCRE, 1);
 
-    // Client.
-    y += 10;
-    doc.font('Helvetica-Bold').fontSize(11).fillColor(contenu.couleur).text('Client', G, y);
-    y = doc.y + 4;
-    contenu.client.forEach((l, i) => {
-      doc.font(i === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(10).fillColor(i === 0 ? SOMBRE : GRIS).text(texte(l), G, y, { width: LARGEUR });
-      y = doc.y + 2;
-    });
-
-    // Articles.
-    const COLS = [
-      { titre: 'Article', x: G + 8, l: 235, align: 'left' },
-      { titre: 'Qté', x: G + 250, l: 40, align: 'right' },
-      { titre: 'Prix', x: G + 298, l: 95, align: 'right' },
-      { titre: 'Sous-total', x: G + 395, l: 92, align: 'right' },
-    ];
+    // ── Informations de commande : trois colonnes. ──
     y += 16;
-    const entete = () => {
-      doc.rect(G, y, LARGEUR, 22).fill('#f5f5f4');
-      doc.font('Helvetica-Bold').fontSize(9).fillColor(GRIS);
-      COLS.forEach((c) => doc.text(c.titre, c.x, y + 7, { width: c.l, align: c.align }));
-      y += 28;
-    };
-    entete();
-    contenu.articles.forEach((a) => {
-      const hauteur = Math.max(doc.font('Helvetica').fontSize(10).heightOfString(texte(a.nom), { width: COLS[0].l }), a.prixNormal ? 26 : 12);
-      if (y + hauteur > doc.page.height - 160) {
-        doc.addPage();
-        y = 50;
-        entete();
-      }
-      doc.font('Helvetica').fontSize(10).fillColor(SOMBRE).text(texte(a.nom), COLS[0].x, y, { width: COLS[0].l });
-      doc.text(a.quantite, COLS[1].x, y, { width: COLS[1].l, align: 'right' });
-      doc.text(a.prix, COLS[2].x, y, { width: COLS[2].l, align: 'right' });
-      if (a.prixNormal) doc.fontSize(8).fillColor(GRIS).text(a.prixNormal, COLS[2].x, y + 13, { width: COLS[2].l, align: 'right', strike: true });
-      doc.font('Helvetica-Bold').fontSize(10).fillColor(SOMBRE).text(a.sousTotal, COLS[3].x, y, { width: COLS[3].l, align: 'right' });
-      y += hauteur + 10;
-      doc.moveTo(G, y - 5).lineTo(D, y - 5).lineWidth(0.5).strokeColor('#e7e5e4').stroke();
+    const colonne = L / 3;
+    contenu.infos.forEach(([titre, valeur], i) => {
+      libelle(titre, G + i * colonne, y);
+      doc.font('Helvetica-Bold').fontSize(10).fillColor(ENCRE).text(texte(valeur), G + i * colonne, y + 13, { width: colonne - 12, lineBreak: false, ellipsis: true });
     });
+    y += 42;
 
-    // Promo, total, paiement et statut.
-    y += 6;
-    if (contenu.promotion) {
-      doc.font('Helvetica-Bold').fontSize(10).fillColor('#dc2626').text(texte(contenu.promotion), G, y, { width: LARGEUR, align: 'right' });
-      y = doc.y + 6;
-    }
-    doc.font('Helvetica-Bold').fontSize(16).fillColor(SOMBRE).text(`Total : ${contenu.total}`, G, y, { width: LARGEUR, align: 'right' });
-    y = doc.y + 18;
-    [['Paiement', contenu.paiement], ['Statut', contenu.statut]].forEach(([libelle, valeur]) => {
-      doc.font('Helvetica').fontSize(10).fillColor(GRIS).text(libelle, G, y, { width: 110 });
-      doc.font('Helvetica-Bold').fillColor(SOMBRE).text(texte(valeur), G + 110, y, { width: 250 });
-      y += 16;
-    });
-
-    // Pied de page : logo CM et mention de la plateforme, centrés en bas de la dernière page.
-    doc.page.margins.bottom = 0;
-    const yPied = doc.page.height - 48;
-    const mention = contenu.pied;
+    // ── Client : bloc dédié sur fond clair. ──
+    const [nomClient, ...detailsClient] = contenu.client;
     doc.font('Helvetica').fontSize(9);
-    const largeurMention = doc.widthOfString(mention);
-    const TAILLE_LOGO = 18;
-    const xDebut = (doc.page.width - (TAILLE_LOGO + 6 + largeurMention)) / 2;
-    doc.image(LOGO_CM, xDebut, yPied - 5, { width: TAILLE_LOGO, height: TAILLE_LOGO });
-    doc.fillColor(GRIS).text(mention, xDebut + TAILLE_LOGO + 6, yPied, { lineBreak: false });
+    const hautDetails = detailsClient.reduce((h, l) => h + doc.heightOfString(texte(l), { width: L - 32 }) + 3, 0);
+    const hautClient = 20 + 14 + 6 + hautDetails + 10;
+    doc.roundedRect(G, y, L, hautClient, 6).fill(FOND);
+    libelle('Client', G + 16, y + 12);
+    doc.font('Helvetica-Bold').fontSize(11).fillColor(ENCRE).text(texte(nomClient), G + 16, y + 25, { width: L - 32, lineBreak: false, ellipsis: true });
+    let yc = y + 43;
+    detailsClient.forEach((l) => {
+      doc.font('Helvetica').fontSize(9).fillColor(DOUX).text(texte(l), G + 16, yc, { width: L - 32 });
+      yc = doc.y + 3;
+    });
+    y += hautClient + 26;
+
+    // ── Articles : tableau à colonnes fixes, en-tête répété à chaque page. ──
+    const COLS = [
+      { titre: 'Désignation', x: G, l: L - 290, align: 'left' },
+      { titre: 'Qté', x: D - 290, l: 50, align: 'right' },
+      { titre: 'Prix unitaire', x: D - 230, l: 110, align: 'right' },
+      { titre: 'Sous-total', x: D - 110, l: 110, align: 'right' },
+    ];
+    const enteteTableau = () => {
+      COLS.forEach((c) => libelle(c.titre, c.x, y, { width: c.l, align: c.align }));
+      y += 14;
+      filet(y, ENCRE, 1);
+      y += 10;
+    };
+    const nouvellePage = () => {
+      doc.addPage();
+      doc.rect(0, 0, doc.page.width, 5).fill(contenu.couleur);
+      y = 44;
+      doc.font('Helvetica-Bold').fontSize(9).fillColor(ENCRE).text(texte(contenu.boutique.nom), G, y, { width: L / 2, lineBreak: false, ellipsis: true });
+      doc.font('Helvetica').fontSize(9).fillColor(DOUX).text(`${contenu.titre} ${reference} (suite)`, G + L / 2, y, { width: L / 2, align: 'right', lineBreak: false });
+      y += 30;
+    };
+    enteteTableau();
+    contenu.articles.forEach((a) => {
+      doc.font('Helvetica').fontSize(9.5);
+      const hautNom = doc.heightOfString(texte(a.nom), { width: COLS[0].l - 8, lineGap: 1 });
+      const hauteur = Math.max(hautNom, a.prixNormal ? 24 : 12);
+      if (y + hauteur + 12 > LIMITE) {
+        nouvellePage();
+        enteteTableau();
+      }
+      doc.font('Helvetica').fontSize(9.5).fillColor(ENCRE).text(texte(a.nom), COLS[0].x, y, { width: COLS[0].l - 8, lineGap: 1 });
+      doc.fillColor(DOUX).text(a.quantite, COLS[1].x, y, { width: COLS[1].l, align: 'right', lineBreak: false });
+      doc.text(a.prix, COLS[2].x, y, { width: COLS[2].l, align: 'right', lineBreak: false });
+      if (a.prixNormal) doc.fontSize(8).fillColor(PALE).text(a.prixNormal, COLS[2].x, y + 13, { width: COLS[2].l, align: 'right', strike: true, lineBreak: false });
+      doc.font('Helvetica-Bold').fontSize(9.5).fillColor(ENCRE).text(a.sousTotal, COLS[3].x, y, { width: COLS[3].l, align: 'right', lineBreak: false });
+      y += hauteur + 10;
+      filet(y - 1);
+      y += 9;
+    });
+
+    // ── Paiement (gauche) et récapitulatif (droite), toujours ensemble sur la même page. ──
+    const hautRecap = (contenu.promotion ? 22 : 0) + 58;
+    if (y + 10 + hautRecap > LIMITE) nouvellePage();
+    y += 10;
+    const X_RECAP = D - 250;
+    let yr = y;
+    if (contenu.promotion) {
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#b91c1c').text(texte(contenu.promotion), X_RECAP, yr, { width: 250, align: 'right', lineBreak: false, ellipsis: true });
+      yr += 22;
+    }
+    doc.roundedRect(X_RECAP, yr, 250, 58, 6).fill(ENCRE);
+    doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#d6d3d1').text('TOTAL', X_RECAP + 16, yr + 13, { characterSpacing: 1.2, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(19).fillColor('#ffffff').text(contenu.total, X_RECAP + 16, yr + 27, { width: 218, align: 'right', lineBreak: false });
+
+    libelle('Mode de paiement', G, y + 2);
+    doc.font('Helvetica-Bold').fontSize(10.5).fillColor(ENCRE).text(texte(contenu.paiement), G, y + 15, { width: X_RECAP - G - 20, lineBreak: false, ellipsis: true });
+    libelle('Statut', G, y + 40);
+    doc.font('Helvetica-Bold').fontSize(8.5);
+    const largeurBadge = doc.widthOfString(texte(contenu.statut)) + 22;
+    doc.roundedRect(G, y + 52, largeurBadge, 18, 9).fill('#dcfce7');
+    doc.circle(G + 9, y + 61, 2.5).fill('#16a34a');
+    doc.fillColor('#166534').text(texte(contenu.statut), G + 15, y + 57, { lineBreak: false });
+
+    // ── Pied de page sur chaque page : logo CM, mention de la plateforme et numéro de page. ──
+    const { start, count } = doc.bufferedPageRange();
+    for (let i = start; i < start + count; i += 1) {
+      doc.switchToPage(i);
+      doc.page.margins.bottom = 0;
+      const yPied = doc.page.height - 52;
+      doc.moveTo(G, yPied - 12).lineTo(D, yPied - 12).lineWidth(0.75).strokeColor(TRAIT).stroke();
+      doc.image(LOGO_CM, G, yPied - 3, { width: 14, height: 14 });
+      doc.font('Helvetica').fontSize(8).fillColor(DOUX).text(contenu.pied, G + 20, yPied, { lineBreak: false });
+      doc.fillColor(PALE).text(`Page ${i - start + 1} / ${count}`, D - 100, yPied, { width: 100, align: 'right', lineBreak: false });
+    }
 
     doc.end();
   });

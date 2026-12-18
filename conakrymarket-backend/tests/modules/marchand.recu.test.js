@@ -2,7 +2,7 @@ const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
-const { contenuRecu, chargerLogoBoutique } = require('../../src/modules/commandes/recuPdf');
+const { contenuRecu, chargerLogoBoutique, genererRecuPdf } = require('../../src/modules/commandes/recuPdf');
 const { resetDb, disconnect } = require('../helpers/db');
 const { jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCommande } = require('../helpers/factories');
 
@@ -95,11 +95,11 @@ describe('contenu du reçu', () => {
   test('en-tête, références et dates à l\'heure de Conakry', () => {
     expect(c.nomFichier).toBe('Recu-CMD-0012-chez-fanta.pdf');
     expect(c.boutique).toEqual({ nom: 'Chez Fanta', contact: ['+224621000001', 'Conakry'] });
-    expect(c.titre).toBe('Reçu');
+    expect(c.titre).toBe('Reçu de commande');
     expect(c.infos).toEqual([
       ['Référence', 'CMD-0012'],
-      ['Commande du', '1 décembre 2026 à 10:05'],
-      ['Émis le', '18 décembre 2026 à 09:30'],
+      ['Date de commande', '1 décembre 2026 à 10:05'],
+      ["Date d'émission", '18 décembre 2026 à 09:30'],
     ]);
   });
 
@@ -128,6 +128,31 @@ describe('contenu du reçu', () => {
     expect(autre.paiement).toBe('Espèces à la livraison');
     expect(autre.statut).toBe('Payée');
     expect(autre.nomFichier).toBe('Recu-CMD-0012-ete-a-kaloum.pdf');
+  });
+});
+
+describe('mise en page du reçu', () => {
+  const pages = (pdf) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+  const article = (i) => ({ nom: `${i}. Ensemble boubou bazin riche brodé main, finitions dorées, taille XXL, coloris bleu nuit avec foulard assorti`, quantite: 1, prix_unitaire: 275000, prix_normal: null, sous_total: 275000 });
+  const commandeDe = (n) => ({
+    reference: 'CMD-0099', statut: 'payee', cree_le: new Date('2026-12-01T10:05:00Z'), mode_paiement: 'orange_money',
+    montant_total: 275000 * n, promotion: null, client: { nom: 'Moussa', telephone: '+224623000000' },
+    articles: Array.from({ length: n }, (_, i) => article(i + 1)),
+  });
+  const boutique = { nom: 'Mode Fanta', slug: 'mode-fanta', telephone: null, whatsapp: null, ville: null };
+  const pdfDe = (n) => genererRecuPdf({ contenu: contenuRecu({ boutique, commande: commandeDe(n), emisLe: new Date() }), logoBoutique: null });
+
+  test('une commande courte tient sur une page', async () => {
+    expect(pages(await pdfDe(1))).toBe(1);
+  });
+
+  test('beaucoup d\'articles aux noms longs : plusieurs pages, sans erreur', async () => {
+    expect(pages(await pdfDe(28))).toBeGreaterThanOrEqual(3);
+  });
+
+  test('logo de boutique illisible : le reçu sort quand même', async () => {
+    const pdf = await genererRecuPdf({ contenu: contenuRecu({ boutique, commande: commandeDe(1), emisLe: new Date() }), logoBoutique: Buffer.from('pas une image') });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });
 

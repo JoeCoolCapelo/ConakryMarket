@@ -38,6 +38,15 @@ de la boutique. Seul le vendeur produit et envoie le reçu ; l'acheteur le reço
 - Mode de paiement (libellés de la vitrine) et statut « Payée » ou « Livrée ».
 - Pied de page : **logo CM** (logo de la plateforme) + « Propulsé par ConakryMarket ».
 
+## Mise en page (refonte du 2026-12-18)
+
+Présentation seule, données inchangées : en-tête (identité de la boutique, petite marque ConakryMarket, « REÇU DE
+COMMANDE » et référence en grand), bande d'informations sur trois colonnes (référence, date de commande, date
+d'émission), bloc client sur fond clair, tableau Désignation / Qté / Prix unitaire / Sous-total aligné à droite pour
+les montants, encadré sombre du total, mode de paiement et badge de statut, pied de page sur chaque page (logo CM,
+« Propulsé par ConakryMarket », « Page x / n »). Pages suivantes : rappel boutique + référence et en-tête du tableau ;
+le récapitulatif n'est jamais coupé entre deux pages.
+
 ## Décisions laissées au constructeur (prises)
 
 - Logo de la boutique : téléchargé seulement depuis `res.cloudinary.com` (pas d'URL arbitraire côté serveur),
