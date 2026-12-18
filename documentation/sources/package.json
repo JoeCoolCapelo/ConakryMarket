@@ -1,0 +1,12 @@
+{
+  "name": "conakrymarket-documentation",
+  "private": true,
+  "description": "Génération de la documentation technique et du guide utilisateur (DOCX + PDF).",
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "puppeteer-core": "^24.43.1"
+  }
+}
