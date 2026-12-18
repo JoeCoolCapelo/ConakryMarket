@@ -12,7 +12,6 @@ import { BoutiqueContext } from '../hooks/useBoutique';
 import { texteSurCouleur, couleurTexteSurClair } from '../utils/contraste';
 import * as vitrine from '../services/vitrine';
 import { imageOptimisee } from '../utils/imageCloudinary';
-import { retenirBoutique } from '../utils/derniereBoutique';
 import { retenirBoutiqueVisitee } from '../utils/boutiquesVisitees';
 
 const COULEUR_PAR_DEFAUT = '#EA580C';
@@ -36,10 +35,8 @@ const VitrineLayout = () => {
     try {
       const donnees = await vitrine.infosBoutique(slug, { silencieux: true });
       setInfos(donnees);
-      // Retenue pour l'accueil public, qui ne montrera que cette boutique.
+      // Retenue pour « Mon espace » de l'application installée (jamais pour l'accueil public).
       if (donnees?.disponible) {
-        retenirBoutique(slug);
-        // Et pour « Mon espace » de l'application installée.
         retenirBoutiqueVisitee({ slug, nom: donnees.boutique?.nom, logo_url: donnees.boutique?.logo_url });
       }
       setErreur(null);

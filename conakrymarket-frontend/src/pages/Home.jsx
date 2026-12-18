@@ -5,11 +5,7 @@ import { motion } from 'framer-motion';
 import { PrixFormule, BadgePromo } from '../components/PrixFormule';
 import * as plateforme from '../services/plateforme';
 import ColisAnime from '../components/accueil/ColisAnime';
-import LineupBoutiques from '../components/accueil/LineupBoutiques';
 import QuestionFaq from '../components/accueil/QuestionFaq';
-import { infosBoutique } from '../services/vitrine';
-import { lireDerniereBoutique, oublierBoutique } from '../utils/derniereBoutique';
-import { lireBoutiqueVendeur } from '../utils/boutiquesVisitees';
 
 // Hook d'animation de compteur
 const useCounter = (target, duration = 1500, started = false) => {
@@ -54,7 +50,6 @@ const FAQ = [
 
 const Home = () => {
   const [formules, setFormules] = useState(null); // null : chargement ; [] : échec ou aucune formule
-  const [boutique, setBoutique] = useState(null); // la boutique d'où vient le visiteur, s'il y en a une
   const [chiffres, setChiffres] = useState({ boutiques: 0, produits: 0, commandes: 0 });
   const [statsVisible, setStatsVisible] = useState(false);
   const statsRef = useRef(null);
@@ -64,17 +59,7 @@ const Home = () => {
     // Chaque bloc se charge seul : l'échec d'un appel ne vide pas les autres sections.
     plateforme.formules().then((d) => actif && setFormules(d.formules || [])).catch(() => actif && setFormules([]));
     plateforme.chiffres().then((d) => actif && setChiffres(d)).catch(() => {});
-    // Aucune liste publique : seule la boutique du vendeur de ce téléphone, sinon la dernière visitée, est rappelée.
-    const slug = lireBoutiqueVendeur()?.slug || lireDerniereBoutique();
-    if (slug) {
-      infosBoutique(slug, { silencieux: true })
-        .then((d) => {
-          if (!actif) return;
-          if (d.disponible) setBoutique(d.boutique);
-          else oublierBoutique();
-        })
-        .catch((e) => { if (e?.response?.status === 404) oublierBoutique(); });
-    }
+    // Aucune boutique n'apparaît sur l'accueil public : un acheteur arrive par le lien de la boutique.
     return () => { actif = false; };
   }, []);
 
@@ -121,9 +106,6 @@ const Home = () => {
     <div className="min-h-screen bg-[#FDFDFD]">
       {/* Ouverture : colis animé au défilement */}
       <ColisAnime />
-
-      {/* La boutique d'où vient le visiteur (jamais la liste des boutiques) */}
-      {boutique && <LineupBoutiques boutique={boutique} />}
 
       {/* Avantages */}
       <section className="py-16 bg-[#FDFDFD] relative z-20 rounded-t-3xl shadow-sm">
