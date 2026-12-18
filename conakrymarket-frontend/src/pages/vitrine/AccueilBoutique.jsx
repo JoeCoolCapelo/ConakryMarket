@@ -50,7 +50,7 @@ const AccueilBoutique = () => {
     <div>
       <DiaporamaAccueil
         photos={photos} cadrage={boutique.cadrage_accueil} assombrissement={boutique.assombrissement_accueil}
-        className="flex items-end min-h-[70vh] md:min-h-[520px]"
+        className="flex items-end hauteur-ecran-vitrine"
       >
         <div className="relative w-full max-w-7xl mx-auto px-4 pb-14 md:pb-16">
           <h1 className={`font-titre-vitrine leading-tight max-w-3xl line-clamp-4 ${titre.length > 80 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{titre}</h1>

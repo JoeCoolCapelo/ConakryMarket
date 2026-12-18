@@ -63,3 +63,17 @@
     to { transform: translateX(100%); }
   }
 }
+
+/* Accueil d'une boutique : la photo occupe tout l'écran visible, sous l'en-tête (4rem) et, sur téléphone, au-dessus
+   des onglets du bas (4rem). svh = hauteur avec les barres du navigateur affichées : rien ne saute au défilement.
+   La première ligne sert aux navigateurs anciens. Le contenu peut agrandir le bloc (téléphone à l'horizontale). */
+.hauteur-ecran-vitrine {
+  min-height: calc(100vh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100svh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .hauteur-ecran-vitrine {
+    min-height: calc(100vh - 4rem - env(safe-area-inset-top));
+    min-height: calc(100svh - 4rem - env(safe-area-inset-top));
+  }
+}

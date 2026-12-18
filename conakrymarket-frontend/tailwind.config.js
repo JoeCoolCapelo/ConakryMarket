@@ -3,6 +3,10 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
+      screens: {
+        // Écran large et tenu en largeur (ordinateur, tablette à l'horizontale).
+        'ecran-large': { raw: '(min-width: 768px) and (orientation: landscape)' },
+      },
       colors: {
         primary: {
           light: '#F97316',

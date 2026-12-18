@@ -120,6 +120,14 @@ describe('catalogue et fiche produit', () => {
       monter('/b/b/accueil');
     };
 
+    it('accueil : la photo occupe tout l\'écran visible, quel que soit l\'appareil', async () => {
+      monterAccueil(infosBoutique());
+      const titre = await screen.findByRole('heading', { level: 1, name: 'Chez Awa' });
+      const accueil = titre.closest('section');
+      expect(accueil).toHaveClass('hauteur-ecran-vitrine');
+      expect(accueil.className).not.toMatch(/min-h-\[/);
+    });
+
     it('accueil : photo de la boutique avec voile, nom en titre, description en sous-titre, bouton « Voir la collection »', async () => {
       const base = infosBoutique();
       monterAccueil(infosBoutique({ boutique: { ...base.boutique, banniere_url: 'https://images.unsplash.com/ban.jpg' } }));

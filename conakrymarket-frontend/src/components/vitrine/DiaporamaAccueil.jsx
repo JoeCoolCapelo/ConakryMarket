@@ -83,12 +83,12 @@ const DiaporamaAccueil = ({ photos, cadrage = 'centre', assombrissement = 'moyen
           key={url}
           className={`absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none ${i === index ? 'opacity-100' : 'opacity-0'}`}
         >
-          {/* Sur ordinateur, le cadre est large et bas : la photo est montrée en entier (contain)
-              sur un fond flou fait de la même photo, au lieu d'être rognée. Sur téléphone, elle remplit le cadre. */}
+          {/* Écran large tenu en largeur (ordinateur, tablette couchée) : la photo est montrée en entier (contain)
+              sur un fond flou fait de la même photo, au lieu d'être rognée. Écran en hauteur : elle remplit le cadre. */}
           <div
             aria-hidden="true"
             data-testid="fond-flou"
-            className="hidden md:block absolute inset-0 bg-cover bg-center blur-2xl scale-110 opacity-80"
+            className="hidden ecran-large:block absolute inset-0 bg-cover bg-center blur-2xl scale-110 opacity-80"
             style={{ backgroundImage: `url("${imageOptimisee(url, 400)}")` }}
           />
           <img
@@ -101,7 +101,7 @@ const DiaporamaAccueil = ({ photos, cadrage = 'centre', assombrissement = 'moyen
             draggable={false}
             loading={i === 0 ? 'eager' : 'lazy'}
             fetchpriority={i === 0 ? 'high' : undefined}
-            className={`absolute inset-0 h-full w-full object-cover md:object-contain ${POSITIONS[cadrage] || POSITIONS.centre}`}
+            className={`absolute inset-0 h-full w-full object-cover ecran-large:object-contain ${POSITIONS[cadrage] || POSITIONS.centre}`}
           />
         </div>
       ))}
