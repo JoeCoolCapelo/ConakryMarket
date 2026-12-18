@@ -29,7 +29,7 @@ module.exports = [
 
   // ------------------------------------------------------------------
   h1('Présentation générale du projet'),
-  p('ConakryMarket est une plateforme e-commerce **multi-boutiques** (SaaS) pensée pour les commerçants de Conakry. Un commerçant crée en quelques minutes sa boutique en ligne, accessible à l\'adresse `/b/<slug>`, qu\'il partage ensuite à ses clients, principalement par WhatsApp.'),
+  p('ConakryMarket est une plateforme e-commerce **multi-boutiques** (SaaS) pensée pour les commerçants de Conakry. Un commerçant crée en quelques minutes sa boutique en ligne, accessible à l\'adresse `/b/<slug>`, qu\'il partage ensuite à ses clients, principalement par WhatsApp. La page d\'accueil de ConakryMarket ne liste **aucune boutique** : un acheteur arrive toujours par le lien d\'une boutique, et seul l\'administrateur voit la liste complète.'),
   p('Les acheteurs n\'ont pas de compte : ils parcourent la vitrine, remplissent un panier, passent commande avec leur nom, leur téléphone et leur adresse, puis suivent leur commande grâce à un lien personnel. Le paiement ne passe pas par la plateforme : il se fait à la livraison ou par transfert Orange Money / MTN MoMo vers le numéro du marchand.'),
   p('La plateforme se rémunère par **abonnement** : chaque boutique démarre par un essai gratuit, puis le marchand paie une formule (mensuelle ou annuelle) par Orange Money au numéro de la plateforme. Un administrateur valide le paiement, ce qui prolonge l\'abonnement.'),
   image('images/captures/01-accueil.jpg', 'Page d\'accueil publique de ConakryMarket (environnement local de démonstration).', 15),
@@ -64,6 +64,7 @@ module.exports = [
     ['Connexion, mot de passe oublié, confirmation d\'email', 'Implémenté', 'Limiteurs de débit ; jetons à usage unique hachés en base.'],
     ['Double authentification (TOTP) administrateur', 'Implémenté', 'Obligatoire pour le rôle admin ; 10 codes de secours.'],
     ['Alertes de sécurité (échecs, nouvel appareil…)', 'Implémenté', 'Envoi WhatsApp : Non vérifié (dépend de CallMeBot).'],
+    ['Accueil public sans liste de boutiques (accès par lien uniquement)', 'Implémenté', 'Seul « Mon espace » rappelle les boutiques déjà visitées sur ce téléphone.'],
     ['Vitrine, catalogue, recherche, filtres, tri', 'Implémenté', ''],
     ['Panier et commande sans compte', 'Implémenté', 'Panier stocké dans le navigateur.'],
     ['Paiement à la livraison / Orange Money / MTN MoMo', 'Partiel', 'Transfert manuel vers le numéro du marchand ; aucune vérification automatique du paiement.'],

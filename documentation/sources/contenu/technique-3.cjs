@@ -216,6 +216,7 @@ cd ../conakrymarket-backend && npm start        # sert l'API et dist/ sur le por
     ['Pas de suppression de boutique depuis l\'administration', 'Suppression uniquement en SQL.'],
     ['Code historique `legacy/` et branche `master`', 'Confusion possible avec l\'ancienne version MongoDB.'],
     ['Dépendance `express-validator` inutilisée', 'Poids et surface d\'attaque inutiles.'],
+    ['Réglage `boutiques_vitrines` encore accepté par l\'API', 'Vestige de l\'ancienne liste de boutiques à la une : enregistré mais sans effet, et absent de la page Réglages de l\'administration.'],
   ], [2.6, 4]),
   h2('Recommandations'),
   etapes([
@@ -223,6 +224,7 @@ cd ../conakrymarket-backend && npm start        # sert l'API et dist/ sur le por
     'Masquer l\'option « domaine personnalisé » des formules ou l\'implémenter.',
     'Vérifier et documenter les sauvegardes Supabase ; tester une restauration.',
     'Traiter les constats de l\'audit des secrets (branche `master`, photos de profil).',
+    'Retirer le réglage `boutiques_vitrines` du backend.',
     'Retirer `express-validator` et archiver le dossier `legacy/` hors de la branche principale.',
     'Étudier une intégration de paiement mobile money (API Orange Money) pour automatiser la validation.',
     'Ajouter une suppression de boutique contrôlée dans l\'administration.',
@@ -246,6 +248,7 @@ cd ../conakrymarket-backend && npm start        # sert l'API et dist/ sur le por
   liste([
     '`docs/deploiement.md` demande de passer `plan: starter` à `plan: free` et de retirer `preDeployCommand` : `render.yaml` est déjà en `plan: free` avec les migrations dans le build. Le texte décrit donc une étape déjà faite.',
     '`docs/deploiement.md` appelle `node scripts/createAdmin.js` alors que le `README.md` utilise `npm run admin:create` : les deux sont équivalents.',
+    '`docs/deploiement.md` demande de vider le réglage `boutiques_vitrines` « depuis l\'administration » : ce réglage n\'est plus affiché dans l\'administration et n\'a plus d\'effet, l\'accueil ne listant aucune boutique.',
     'Le dossier `conakrymarket-backend/legacy/` et la branche `origin/master` contiennent l\'ancienne version MongoDB, non référencée par le code actuel.',
   ]),
 
