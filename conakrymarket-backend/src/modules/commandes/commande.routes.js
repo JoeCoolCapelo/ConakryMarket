@@ -8,6 +8,7 @@ function creerRoutesCommandes() {
   const router = express.Router();
   router.get('/', validate({ query: listeQuery }), controller.lister);
   router.get('/:id', validate({ params: idParams }), controller.lire);
+  router.get('/:id/recu', validate({ params: idParams }), controller.recu);
   router.patch('/:id/statut', validate({ params: idParams, body: statutBody }), controller.changerStatut);
   return router;
 }

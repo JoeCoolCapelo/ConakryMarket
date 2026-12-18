@@ -6,6 +6,7 @@ const { formaterReference } = require('./reference');
 const { transitionAutorisee } = require('./transitions');
 const { analyserRecherche, numeroValide } = require('../../core/recherche');
 const evenements = require('../notifications/evenements');
+const { contenuRecu, chargerLogoBoutique, genererRecuPdf } = require('./recuPdf');
 
 
 const introuvable = () => new AppError('Commande introuvable.', 404, 'COMMANDE_INTROUVABLE');
@@ -82,6 +83,24 @@ async function lire(boutique, id) {
   return withBoutique(boutique.id, (tx) => chargerDetail(tx, boutique.id, id));
 }
 
+// Reçu PDF : seulement pour une commande payée ou livrée de la boutique.
+const STATUTS_RECU = ['payee', 'livree'];
+async function recu(boutique, id) {
+  const { commande, infos } = await withBoutique(boutique.id, async (tx) => ({
+    ...(await chargerDetail(tx, boutique.id, id)),
+    infos: await tx.boutique.findUnique({
+      where: { id: boutique.id },
+      select: { nom: true, slug: true, telephone: true, whatsapp: true, ville: true, logo_url: true, couleur_principale: true },
+    }),
+  }));
+  if (!STATUTS_RECU.includes(commande.statut)) {
+    throw new AppError('Le reçu est disponible une fois la commande payée ou livrée.', 409, 'RECU_INDISPONIBLE');
+  }
+  const contenu = contenuRecu({ boutique: infos, commande, emisLe: new Date() });
+  const pdf = await genererRecuPdf({ contenu, logoBoutique: await chargerLogoBoutique(infos.logo_url) });
+  return { nomFichier: contenu.nomFichier, pdf };
+}
+
 // Remise en stock et mise à jour de la fiche client d'une commande annulée.
 // Verrouille les produits encore existants dans l'ordre des id (même ordre que la création),
 // ne verrouille jamais la ligne boutiques.
@@ -142,4 +161,4 @@ async function changerStatut(boutiqueId, commandeId, vers, { par, attendu } = {}
   });
 }
 
-module.exports = { lister, lire, changerStatut, formeListe };
+module.exports = { lister, lire, recu, changerStatut, formeListe };
