@@ -1,0 +1,46 @@
+# Reçus PDF des commandes — design
+
+## Intention
+
+Le vendeur envoie à son client, sur WhatsApp, un reçu PDF de la commande : une preuve d'achat propre, aux couleurs
+de la boutique. Seul le vendeur produit et envoie le reçu ; l'acheteur le reçoit comme un fichier.
+
+## Règles (décidées avec le propriétaire)
+
+- Bouton **« Reçu PDF »** uniquement dans le détail d'une commande de l'espace vendeur.
+- Visible seulement quand la commande est **payée** ou **livrée**. Le serveur refuse aussi (409) pour tout autre
+  statut, même par accès direct.
+- Un vendeur n'obtient que les reçus de sa boutique (commande d'une autre boutique → 404).
+- Rien côté acheteur (pas de bouton sur la page de suivi, pas de lien public vers le reçu).
+
+## Approches
+
+1. **PDF fabriqué par le serveur (retenue).** Même document partout, chiffres lus dans la commande enregistrée,
+   aucun poids ajouté au site des acheteurs. Coût : une dépendance serveur (pdfkit).
+2. PDF fabriqué dans le téléphone (jsPDF). Pas de charge serveur, mais lent et fragile sur les vieux Android,
+   alourdit le bundle, et les chiffres viennent du navigateur.
+
+## Partage
+
+- Téléphone (partage de fichiers disponible) : menu « Partager » du système avec le PDF joint → WhatsApp.
+- Sinon (ordinateur) : téléchargement du fichier.
+- Si le navigateur refuse le partage après le chargement (geste utilisateur expiré), le reçu reste prêt et un
+  second appui le partage.
+- Nom du fichier : `Recu-CMD-0012-<nom-boutique>.pdf` (caractères sûrs uniquement).
+
+## Contenu (A4)
+
+- En-tête : logo de la boutique (si disponible), nom, téléphone/WhatsApp, ville.
+- Titre « Reçu », référence (CMD-0012), date de la commande, date d'émission (heure de Conakry).
+- Client : nom, téléphone, lieu de livraison (ville, quartier, précisions).
+- Tableau : article, quantité, prix unitaire (prix normal barré/indiqué si promo), sous-total ; promo éventuelle ;
+  total en GNF (séparateur de milliers : espace).
+- Mode de paiement (libellés de la vitrine) et statut « Payée » ou « Livrée ».
+- Pied de page : **logo CM** (logo de la plateforme) + « Propulsé par ConakryMarket ».
+
+## Décisions laissées au constructeur (prises)
+
+- Logo de la boutique : téléchargé seulement depuis `res.cloudinary.com` (pas d'URL arbitraire côté serveur),
+  converti en JPEG par Cloudinary, délai et taille bornés ; en cas d'échec, le reçu sort sans logo.
+- Logo CM : copie du `logo.jpg` du site dans les fichiers du serveur.
+- Polices intégrées de pdfkit (Helvetica), qui couvrent les accents français.
