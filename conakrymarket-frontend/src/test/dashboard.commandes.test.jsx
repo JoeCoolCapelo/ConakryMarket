@@ -120,6 +120,23 @@ describe('CommandeDetail', () => {
     expect(screen.getByText('Robe wax')).toBeInTheDocument();
     expect(screen.getAllByText('150 000 GNF').length).toBeGreaterThan(0);
   });
+
+  it('chaque article montre la photo du produit, qui s\'ouvre en grand ; sans photo, un emplacement vide', async () => {
+    const donnees = commande('nouvelle');
+    donnees.commande.articles = [
+      { id: 'a1', produit_id: 'p1', nom: 'Robe wax', prix_unitaire: 75000, quantite: 1, sous_total: 75000, image: 'https://res.cloudinary.com/demo/image/upload/v1/robe.jpg' },
+      { id: 'a2', produit_id: null, nom: 'Sac supprimé', prix_unitaire: 75000, quantite: 1, sous_total: 75000, image: null },
+    ];
+    api.get.mockResolvedValue({ data: donnees });
+    monterDetail();
+    const photo = await screen.findByRole('img', { name: 'Robe wax' });
+    expect(photo.getAttribute('src')).toContain('robe.jpg');
+    const lien = screen.getByRole('link', { name: /Voir la photo de Robe wax/ });
+    expect(lien).toHaveAttribute('href', 'https://res.cloudinary.com/demo/image/upload/v1/robe.jpg');
+    expect(lien).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('img', { name: 'Sac supprimé' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('sans-photo-a2')).toBeInTheDocument();
+  });
 });
 
 const liste = (commandes, total = commandes.length) => ({ commandes, total, page: 1, par_page: 20 });

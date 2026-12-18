@@ -134,6 +134,19 @@ describe('détail', () => {
     expect(d.historique.map((h) => [h.statut, h.par])).toEqual([['nouvelle', 'client'], ['confirmee', user.id]]);
   });
 
+  test('GET /:id → photo de chaque article (1re photo du produit) ; null si le produit est supprimé ou sans photo', async () => {
+    const { boutique, auth } = await marchandAvecBoutique();
+    const avecPhotos = await creerProduit(boutique.id, { nom: 'A robe', images: ['https://res.cloudinary.com/x/robe1.jpg', 'https://res.cloudinary.com/x/robe2.jpg'] });
+    const sansPhoto = await creerProduit(boutique.id, { nom: 'B sac', images: [] });
+    const supprime = await creerProduit(boutique.id, { nom: 'C pagne', images: ['https://res.cloudinary.com/x/pagne.jpg'] });
+    const c = await creerCommande(boutique.id, { articles: [{ produit: avecPhotos, quantite: 1 }, { produit: sansPhoto, quantite: 1 }, { produit: supprime, quantite: 1 }] });
+    await prismaAdmin.commandeArticle.updateMany({ where: { commande_id: c.id, produit_id: supprime.id }, data: { produit_id: null } });
+    const d = (await get(auth, c.id)).body.commande;
+    expect(d.articles.map((a) => [a.nom, a.image])).toEqual([
+      ['A robe', 'https://res.cloudinary.com/x/robe1.jpg'], ['B sac', null], ['C pagne', null],
+    ]);
+  });
+
   test('GET /:id d\'une commande en promo → prix_normal par article et promotion', async () => {
     const { boutique, auth } = await marchandAvecBoutique();
     const p = await creerProduit(boutique.id, { prix: 150000n });

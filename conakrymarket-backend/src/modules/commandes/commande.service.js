@@ -52,7 +52,11 @@ async function lister(boutique, q) {
 async function chargerDetail(tx, boutiqueId, id) {
   const c = await tx.commande.findFirst({
     where: { id, boutique_id: boutiqueId },
-    include: { articles: { orderBy: { nom: 'asc' } }, historique: { orderBy: { date: 'asc' } } },
+    include: {
+      // La photo vient du produit encore existant (la commande n'en garde pas de copie).
+      articles: { orderBy: { nom: 'asc' }, include: { produit: { select: { images: true } } } },
+      historique: { orderBy: { date: 'asc' } },
+    },
   });
   if (!c) throw introuvable();
   const { slug } = await tx.boutique.findUnique({ where: { id: boutiqueId }, select: { slug: true } });
@@ -66,7 +70,7 @@ async function chargerDetail(tx, boutiqueId, id) {
       },
       articles: c.articles.map((a) => ({
         id: a.id, produit_id: a.produit_id, nom: a.nom, prix_unitaire: a.prix_unitaire, prix_normal: prixNormal(a),
-        quantite: a.quantite, sous_total: a.sous_total,
+        quantite: a.quantite, sous_total: a.sous_total, image: a.produit?.images?.[0] ?? null,
       })),
       historique: c.historique.map((h) => ({ statut: h.statut, date: h.date, par: h.par })),
       lien_suivi: `/b/${slug}/suivi/${c.jeton_suivi}`,

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FiArrowLeft, FiPhone, FiMapPin } from 'react-icons/fi';
+import { FiArrowLeft, FiPhone, FiMapPin, FiImage } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { lireCommande, changerStatutCommande } from '../../services/marchand';
 import { formatPrice } from '../../utils/formatPrice';
+import { imageOptimisee } from '../../utils/imageCloudinary';
 import { libelleMoyen } from '../../components/vitrine/InstructionsPaiement';
 import StatutCommande, { STATUTS_COMMANDE } from '../../components/dashboard/StatutCommande';
 import { versInternational } from '../../components/vitrine/BoutonWhatsApp';
@@ -146,9 +147,19 @@ const CommandeDetail = () => {
         <h2 className="font-bold text-gray-800 mb-3">Articles</h2>
         <ul className="divide-y divide-gray-100">
           {commande.articles.map((a) => (
-            <li key={a.id} className="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="font-semibold text-gray-800">{a.nom}</p>
+            <li key={a.id} className="py-3 flex items-center gap-3">
+              {/* Photo du produit (la première) : un appui l'ouvre en grand. Produit supprimé ou sans photo : emplacement vide. */}
+              {a.image ? (
+                <a href={a.image} target="_blank" rel="noopener noreferrer" aria-label={`Voir la photo de ${a.nom} en grand`} className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <img src={imageOptimisee(a.image, 160)} alt={a.nom} loading="lazy" className="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100" />
+                </a>
+              ) : (
+                <div data-testid={`sans-photo-${a.id}`} className="shrink-0 w-16 h-16 rounded-xl bg-gray-100 border border-gray-100 flex items-center justify-center text-gray-400">
+                  <FiImage size={22} aria-hidden="true" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-800 break-words">{a.nom}</p>
                 <p className="text-xs text-gray-500">
                   {a.quantite} × {formatPrice(a.prix_unitaire)}
                   {a.prix_normal != null && <span className="ml-2 text-gray-400 line-through">{formatPrice(a.prix_normal)}</span>}
