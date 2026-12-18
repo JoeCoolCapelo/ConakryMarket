@@ -45,9 +45,9 @@ function contenuRecu({ boutique, commande, emisLe }) {
   };
 }
 
-// Logo de la boutique : seulement depuis Cloudinary (jamais une adresse arbitraire côté serveur), en JPEG réduit.
-// Toute anomalie (adresse, délai, taille, réponse) donne null : le reçu sort alors sans logo.
-async function chargerLogoBoutique(url) {
+// Image depuis Cloudinary uniquement (jamais une adresse arbitraire côté serveur), en JPEG réduit par Cloudinary.
+// Toute anomalie (adresse, délai, taille, réponse) donne null : le reçu sort alors sans cette image.
+async function chargerImageCloudinary(url, transformation) {
   let u;
   try {
     u = new URL(url);
@@ -55,7 +55,7 @@ async function chargerLogoBoutique(url) {
     return null;
   }
   if (u.protocol !== 'https:' || u.hostname !== 'res.cloudinary.com' || !u.pathname.includes('/image/upload/')) return null;
-  const cible = `https://res.cloudinary.com${u.pathname.replace('/image/upload/', '/image/upload/f_jpg,w_200,h_200,c_limit/')}`;
+  const cible = `https://res.cloudinary.com${u.pathname.replace('/image/upload/', `/image/upload/${transformation}/`)}`;
   try {
     const rep = await fetch(cible, { signal: AbortSignal.timeout(LOGO_DELAI_MS) });
     if (!rep.ok || Number(rep.headers.get('content-length') || 0) > LOGO_MAX_OCTETS) return null;
@@ -64,6 +64,23 @@ async function chargerLogoBoutique(url) {
   } catch {
     return null;
   }
+}
+
+const chargerLogoBoutique = (url) => chargerImageCloudinary(url, 'f_jpg,w_200,h_200,c_limit');
+
+// Photo de chaque article (première photo du produit), dans l'ordre des articles. Au-delà de PHOTOS_MAX articles,
+// pas de photo, pour que le reçu reste rapide ; téléchargements par paquets de PHOTOS_EN_PARALLELE.
+const PHOTOS_MAX = 40;
+const PHOTOS_EN_PARALLELE = 6;
+async function chargerPhotosArticles(urls) {
+  const photos = urls.map(() => null);
+  const aCharger = urls.slice(0, PHOTOS_MAX);
+  for (let i = 0; i < aCharger.length; i += PHOTOS_EN_PARALLELE) {
+    const paquet = aCharger.slice(i, i + PHOTOS_EN_PARALLELE);
+    const charges = await Promise.all(paquet.map((u) => (u ? chargerImageCloudinary(u, 'f_jpg,w_120,h_120,c_fill') : null)));
+    charges.forEach((p, j) => { photos[i + j] = p; });
+  }
+  return photos;
 }
 
 // Les polices intégrées (Helvetica) ne connaissent que le latin occidental : tout autre caractère devient « ? ».
@@ -77,7 +94,7 @@ const TRAIT = '#e7e5e4';
 const FOND = '#f7f6f4';
 const ORANGE_CM = '#EA580C';
 
-function genererRecuPdf({ contenu, logoBoutique }) {
+function genererRecuPdf({ contenu, logoBoutique, photos = [] }) {
   return new Promise((resolve, reject) => {
     const reference = contenu.infos[0][1];
     const doc = new PDFDocument({
@@ -102,10 +119,14 @@ function genererRecuPdf({ contenu, logoBoutique }) {
     let y = 44;
     let xNom = G;
     if (logoBoutique) {
+      doc.save(); // la découpe arrondie est toujours refermée, même si l'image est illisible
       try {
-        doc.image(logoBoutique, G, y, { fit: [54, 54], align: 'center', valign: 'center' });
+        doc.roundedRect(G, y, 54, 54, 8).clip();
+        doc.image(logoBoutique, G, y, { cover: [54, 54], align: 'center', valign: 'center' });
         xNom = G + 68;
-      } catch { /* image illisible : en-tête sans logo */ }
+      } catch { /* image illisible : en-tête sans logo */ } finally {
+        doc.restore();
+      }
     }
     const largeurNom = 270 - (xNom - G);
     doc.font('Helvetica-Bold').fontSize(17).fillColor(ENCRE)
@@ -153,6 +174,21 @@ function genererRecuPdf({ contenu, logoBoutique }) {
       { titre: 'Prix unitaire', x: D - 230, l: 110, align: 'right' },
       { titre: 'Sous-total', x: D - 110, l: 110, align: 'right' },
     ];
+    // Photo du produit en vignette carrée à coins arrondis ; case grise si absente ou illisible.
+    const PHOTO = 36;
+    const DECALAGE_NOM = PHOTO + 12;
+    const vignette = (photo, x, yv) => {
+      doc.save();
+      doc.roundedRect(x, yv, PHOTO, PHOTO, 5).clip();
+      doc.rect(x, yv, PHOTO, PHOTO).fill(FOND);
+      if (photo) {
+        try {
+          doc.image(photo, x, yv, { cover: [PHOTO, PHOTO], align: 'center', valign: 'center' });
+        } catch { /* photo illisible : la case reste vide */ }
+      }
+      doc.restore();
+      doc.roundedRect(x, yv, PHOTO, PHOTO, 5).lineWidth(0.5).strokeColor(TRAIT).stroke();
+    };
     const enteteTableau = () => {
       COLS.forEach((c) => libelle(c.titre, c.x, y, { width: c.l, align: c.align }));
       y += 14;
@@ -168,15 +204,16 @@ function genererRecuPdf({ contenu, logoBoutique }) {
       y += 30;
     };
     enteteTableau();
-    contenu.articles.forEach((a) => {
+    contenu.articles.forEach((a, i) => {
       doc.font('Helvetica').fontSize(9.5);
-      const hautNom = doc.heightOfString(texte(a.nom), { width: COLS[0].l - 8, lineGap: 1 });
-      const hauteur = Math.max(hautNom, a.prixNormal ? 24 : 12);
+      const hautNom = doc.heightOfString(texte(a.nom), { width: COLS[0].l - DECALAGE_NOM - 8, lineGap: 1 });
+      const hauteur = Math.max(hautNom, a.prixNormal ? 24 : 12, PHOTO);
       if (y + hauteur + 12 > LIMITE) {
         nouvellePage();
         enteteTableau();
       }
-      doc.font('Helvetica').fontSize(9.5).fillColor(ENCRE).text(texte(a.nom), COLS[0].x, y, { width: COLS[0].l - 8, lineGap: 1 });
+      vignette(photos[i], COLS[0].x, y);
+      doc.font('Helvetica').fontSize(9.5).fillColor(ENCRE).text(texte(a.nom), COLS[0].x + DECALAGE_NOM, y, { width: COLS[0].l - DECALAGE_NOM - 8, lineGap: 1 });
       doc.fillColor(DOUX).text(a.quantite, COLS[1].x, y, { width: COLS[1].l, align: 'right', lineBreak: false });
       doc.text(a.prix, COLS[2].x, y, { width: COLS[2].l, align: 'right', lineBreak: false });
       if (a.prixNormal) doc.fontSize(8).fillColor(PALE).text(a.prixNormal, COLS[2].x, y + 13, { width: COLS[2].l, align: 'right', strike: true, lineBreak: false });
@@ -225,4 +262,4 @@ function genererRecuPdf({ contenu, logoBoutique }) {
   });
 }
 
-module.exports = { contenuRecu, chargerLogoBoutique, genererRecuPdf };
+module.exports = { contenuRecu, chargerLogoBoutique, chargerPhotosArticles, genererRecuPdf };

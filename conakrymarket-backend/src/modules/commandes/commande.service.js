@@ -6,7 +6,7 @@ const { formaterReference } = require('./reference');
 const { transitionAutorisee } = require('./transitions');
 const { analyserRecherche, numeroValide } = require('../../core/recherche');
 const evenements = require('../notifications/evenements');
-const { contenuRecu, chargerLogoBoutique, genererRecuPdf } = require('./recuPdf');
+const { contenuRecu, chargerLogoBoutique, chargerPhotosArticles, genererRecuPdf } = require('./recuPdf');
 
 
 const introuvable = () => new AppError('Commande introuvable.', 404, 'COMMANDE_INTROUVABLE');
@@ -97,7 +97,11 @@ async function recu(boutique, id) {
     throw new AppError('Le reçu est disponible une fois la commande payée ou livrée.', 409, 'RECU_INDISPONIBLE');
   }
   const contenu = contenuRecu({ boutique: infos, commande, emisLe: new Date() });
-  const pdf = await genererRecuPdf({ contenu, logoBoutique: await chargerLogoBoutique(infos.logo_url) });
+  const [logoBoutique, photos] = await Promise.all([
+    chargerLogoBoutique(infos.logo_url),
+    chargerPhotosArticles(commande.articles.map((a) => a.image)),
+  ]);
+  const pdf = await genererRecuPdf({ contenu, logoBoutique, photos });
   return { nomFichier: contenu.nomFichier, pdf };
 }
 

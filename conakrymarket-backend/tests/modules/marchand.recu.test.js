@@ -2,7 +2,7 @@ const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { prismaAdmin } = require('../../src/core/db/admin');
 const { viderCacheReglages } = require('../../src/modules/reglages/reglages.service');
-const { contenuRecu, chargerLogoBoutique, genererRecuPdf } = require('../../src/modules/commandes/recuPdf');
+const { contenuRecu, chargerLogoBoutique, chargerPhotosArticles, genererRecuPdf } = require('../../src/modules/commandes/recuPdf');
 const { resetDb, disconnect } = require('../helpers/db');
 const { jetonMarchand, creerMarchand, creerBoutique, creerProduit, creerCommande } = require('../helpers/factories');
 
@@ -150,9 +150,47 @@ describe('mise en page du reçu', () => {
     expect(pages(await pdfDe(28))).toBeGreaterThanOrEqual(3);
   });
 
+  test('photos des produits (et photo illisible ou absente) : le reçu sort, une case vide remplace la photo manquante', async () => {
+    const jpeg = require('fs').readFileSync(require('path').join(__dirname, '../../assets/logo-cm.jpg'));
+    const contenu = contenuRecu({ boutique, commande: commandeDe(3), emisLe: new Date() });
+    const pdf = await genererRecuPdf({ contenu, logoBoutique: null, photos: [jpeg, null, Buffer.from('pas une image')] });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    // Logo CM du pied de page + la photo lisible : deux images dans le document.
+    expect((pdf.toString('latin1').match(/\/Subtype \/Image/g) || []).length).toBeGreaterThanOrEqual(2);
+  });
+
   test('logo de boutique illisible : le reçu sort quand même', async () => {
     const pdf = await genererRecuPdf({ contenu: contenuRecu({ boutique, commande: commandeDe(1), emisLe: new Date() }), logoBoutique: Buffer.from('pas une image') });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+});
+
+describe('photos des produits', () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const reponse = () => ({ ok: true, headers: { get: () => String(jpeg.length) }, arrayBuffer: async () => jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.length) });
+
+  test('une photo par article, dans l\'ordre ; hors Cloudinary ou absente → null sans appel réseau', async () => {
+    const fetchEspion = jest.spyOn(global, 'fetch').mockImplementation(async () => reponse());
+    const photos = await chargerPhotosArticles([
+      'https://res.cloudinary.com/demo/image/upload/v1/robe.jpg', null, 'https://images.unsplash.com/photo-1.jpg',
+      'https://res.cloudinary.com/demo/image/upload/v2/sac.png',
+    ]);
+    expect(photos).toEqual([jpeg, null, null, jpeg]);
+    expect(fetchEspion.mock.calls.map(([u]) => u)).toEqual([
+      'https://res.cloudinary.com/demo/image/upload/f_jpg,w_120,h_120,c_fill/v1/robe.jpg',
+      'https://res.cloudinary.com/demo/image/upload/f_jpg,w_120,h_120,c_fill/v2/sac.png',
+    ]);
+    fetchEspion.mockRestore();
+  });
+
+  test('au-delà de 40 articles, les suivants n\'ont pas de photo (reçu rapide)', async () => {
+    const fetchEspion = jest.spyOn(global, 'fetch').mockImplementation(async () => reponse());
+    const photos = await chargerPhotosArticles(Array.from({ length: 45 }, (_, i) => `https://res.cloudinary.com/d/image/upload/v1/p${i}.jpg`));
+    expect(photos).toHaveLength(45);
+    expect(photos.filter(Boolean)).toHaveLength(40);
+    expect(photos.slice(40)).toEqual([null, null, null, null, null]);
+    expect(fetchEspion).toHaveBeenCalledTimes(40);
+    fetchEspion.mockRestore();
   });
 });
 

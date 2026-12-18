@@ -47,6 +47,10 @@ les montants, encadré sombre du total, mode de paiement et badge de statut, pie
 « Propulsé par ConakryMarket », « Page x / n »). Pages suivantes : rappel boutique + référence et en-tête du tableau ;
 le récapitulatif n'est jamais coupé entre deux pages.
 
+Photos des produits : vignette carrée à gauche de chaque article (première photo du produit, Cloudinary seulement,
+120 px), case grise si le produit n'a plus de photo ; au-delà de 40 articles, pas de photo. Logo de la boutique à
+coins arrondis dans l'en-tête.
+
 ## Décisions laissées au constructeur (prises)
 
 - Logo de la boutique : téléchargé seulement depuis `res.cloudinary.com` (pas d'URL arbitraire côté serveur),
